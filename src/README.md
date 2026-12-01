@@ -25,6 +25,8 @@ Nu se publică: cursa de bărcuțe (2028), proiectul de depozitare bagaje, acți
    e setată în Cloudflare (Worker → Settings → Variables), altfel prin FormSubmit, de pe server.
    Din 27 nov 2026, fiecare cerere se salvează întâi în D1 (tabelul `formulare`; `trimis`=1 dacă a plecat și emailul), deci vizitatorul
    primește confirmarea chiar dacă emailul eșuează. Adresa de destinație poate fi pusă și în D1: `setari.form_dest`.
+   Din 1 dec 2026 destinația este `contact@jci-brasov.com` (implicit în cod, `DEST_DEFAULT`, și în `setari.form_dest`); coloanele `dest` și
+   `eroare` din `formulare` arată pe ce cale a plecat emailul și de ce a eșuat, dacă a eșuat.
 
 
 security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune în CSP din public/_headers. Orice script inline nou sau modificat cere rularea lui după deploy.py.

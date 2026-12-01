@@ -12,13 +12,15 @@ import { domClean, domLabel, parseTinte, ensureDomCols, syncVipDomenii, paidVipC
 
 const SITE = "https://jci-brasov.com";
 const FROM = "formular@jci-brasov.com";
-const FORMSUBMIT = "https://formsubmit.co/ajax/brasovjci@gmail.com";
+// Toate formularele ajung la contact@jci-brasov.com (1 dec 2026).
+const DEST_DEFAULT = "contact@jci-brasov.com";
+const FORMSUBMIT = "https://formsubmit.co/ajax/" + DEST_DEFAULT;
 
 // Adresa la care ajung toate formularele: variabila DEST din Cloudflare sau setarea form_dest din D1 (tabelul setari).
 async function formDest(env) {
   if (env.DEST) return env.DEST;
-  if (!env.DB) return "";
-  try { const r = await env.DB.prepare("SELECT valoare FROM setari WHERE cheie='form_dest'").first(); return (r && r.valoare) || ""; } catch (e) { return ""; }
+  if (!env.DB) return DEST_DEFAULT;
+  try { const r = await env.DB.prepare("SELECT valoare FROM setari WHERE cheie='form_dest'").first(); return (r && r.valoare) || DEST_DEFAULT; } catch (e) { return DEST_DEFAULT; }
 }
 
 export default {
@@ -184,16 +186,17 @@ async function handleForm(request, env) {
   let savedId = 0;
   if (env.DB) {
     try {
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS formulare (id INTEGER PRIMARY KEY AUTOINCREMENT, creat TEXT NOT NULL DEFAULT (datetime('now')), subiect TEXT, email TEXT, date TEXT, trimis INTEGER NOT NULL DEFAULT 0)").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS formulare (id INTEGER PRIMARY KEY AUTOINCREMENT, creat TEXT NOT NULL DEFAULT (datetime('now')), subiect TEXT, email TEXT, date TEXT, trimis INTEGER NOT NULL DEFAULT 0, dest TEXT, eroare TEXT)").run();
       const ins = await env.DB.prepare("INSERT INTO formulare (subiect, email, date) VALUES (?, ?, ?)").bind(subject, email, JSON.stringify(Object.fromEntries(fields))).run();
       savedId = (ins.meta && ins.meta.last_row_id) || 0;
     } catch (e) { console.log("formulare save:", e && e.message); }
   }
-  const sent = async () => {
-    if (savedId) { try { await env.DB.prepare("UPDATE formulare SET trimis=1 WHERE id=?").bind(savedId).run(); } catch (e) {} }
+  const dest = await formDest(env);
+  const errs = []; // de ce nu a plecat emailul, salvat lângă cerere (coloana eroare)
+  const sent = async (cale) => {
+    if (savedId) { try { await env.DB.prepare("UPDATE formulare SET trimis=1, dest=?, eroare=? WHERE id=?").bind(cale + " -> " + dest, errs.join(" | ") || null, savedId).run(); } catch (e) {} }
     return redirect();
   };
-  const dest = await formDest(env);
 
   // 1) Cloudflare Email Routing
   if (env.MAIL && dest) {
@@ -212,9 +215,10 @@ async function handleForm(request, env) {
         b64(body),
       ].join("\r\n");
       await env.MAIL.send(new EmailMessage(FROM, dest, raw));
-      return sent();
+      return sent("email routing");
     } catch (e) {
       console.log("email routing failed, falling back:", e && e.message);
+      errs.push("email routing: " + String((e && e.message) || e).slice(0, 300));
     }
   }
 
@@ -231,11 +235,14 @@ async function handleForm(request, env) {
       body: JSON.stringify(payload),
     });
     const j = await r.json().catch(() => ({}));
-    if (r.ok && String(j.success) === "true") return sent();
+    if (r.ok && String(j.success) === "true") { errs.push("formsubmit: " + String(j.message || "ok").slice(0, 200)); return sent("formsubmit"); }
     console.log("formsubmit:", r.status, JSON.stringify(j));
+    errs.push("formsubmit: " + r.status + " " + JSON.stringify(j).slice(0, 300));
   } catch (e) {
     console.log("formsubmit error:", e && e.message);
+    errs.push("formsubmit: " + String((e && e.message) || e).slice(0, 300));
   }
+  if (savedId) { try { await env.DB.prepare("UPDATE formulare SET dest=?, eroare=? WHERE id=?").bind(dest, errs.join(" | "), savedId).run(); } catch (e) {} }
   // Emailul nu a plecat, dar cererea e salvată (trimis=0): vizitatorul primește confirmarea.
   if (savedId) return redirect();
   return new Response(
