@@ -1,6 +1,7 @@
 // JCI Brașov: servește site-ul static și primește formularele pe același domeniu (/api/form).
-// Trimitere: 1) direct prin Cloudflare Email Routing, dacă variabila DEST e setată în Cloudflare
-//            (adresă de destinație verificată în Email Routing); 2) altfel, prin FormSubmit, de pe server.
+// Trimitere (din 1 dec 2026): cererea se salvează în D1 (tabelul formulare), iar scriptul din Gmail (worker/invitatii.js,
+// src/gmail/Invitatii.gs) o trimite pe email în cel mult 5 minute. FormSubmit a fost scos (limita de cereri, 18 s de așteptare).
+// Dacă variabila DEST e setată în Cloudflare (adresă verificată în Email Routing), se încearcă întâi trimiterea directă.
 import { EmailMessage } from "cloudflare:email";
 import { systemPrompt } from "./kb.js";
 import { handleCheckin } from "./checkin.js";
@@ -14,7 +15,6 @@ const SITE = "https://jci-brasov.com";
 const FROM = "formular@jci-brasov.com";
 // Toate formularele ajung la contact@jci-brasov.com (1 dec 2026).
 const DEST_DEFAULT = "contact@jci-brasov.com";
-const FORMSUBMIT = "https://formsubmit.co/ajax/" + DEST_DEFAULT;
 
 // Adresa la care ajung toate formularele: variabila DEST din Cloudflare sau setarea form_dest din D1 (tabelul setari).
 async function formDest(env) {
@@ -199,7 +199,7 @@ async function handleForm(request, env) {
   };
 
   // 1) Cloudflare Email Routing
-  if (env.MAIL && dest) {
+  if (env.MAIL && env.DEST) {
     try {
       const raw = [
         `From: "Formular JCI Brasov" <${FROM}>`,
@@ -222,28 +222,8 @@ async function handleForm(request, env) {
     }
   }
 
-  // 2) FormSubmit, apelat de pe server (vizitatorul nu trimite date către alt domeniu)
-  const payload = Object.fromEntries(fields);
-  payload._subject = subject;
-  payload._replyto = email;
-  payload._template = "table";
-  payload._captcha = "false";
-  try {
-    const r = await fetch(FORMSUBMIT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", Origin: SITE, Referer: SITE + "/" },
-      body: JSON.stringify(payload),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok && String(j.success) === "true") { errs.push("formsubmit: " + String(j.message || "ok").slice(0, 200)); return sent("formsubmit"); }
-    console.log("formsubmit:", r.status, JSON.stringify(j));
-    errs.push("formsubmit: " + r.status + " " + JSON.stringify(j).slice(0, 300));
-  } catch (e) {
-    console.log("formsubmit error:", e && e.message);
-    errs.push("formsubmit: " + String((e && e.message) || e).slice(0, 300));
-  }
-  if (savedId) { try { await env.DB.prepare("UPDATE formulare SET dest=?, eroare=? WHERE id=?").bind(dest, errs.join(" | "), savedId).run(); } catch (e) {} }
-  // Emailul nu a plecat, dar cererea e salvată (trimis=0): vizitatorul primește confirmarea.
+  if (savedId && errs.length) { try { await env.DB.prepare("UPDATE formulare SET eroare=? WHERE id=?").bind(errs.join(" | "), savedId).run(); } catch (e) {} }
+  // 2) Cererea e salvată (trimis=0): pleacă pe email prin scriptul din Gmail, la următoarea rulare. Vizitatorul primește confirmarea.
   if (savedId) return redirect();
   return new Response(
     "Mesajul nu a putut fi trimis acum. Vă rugăm să ne scrieți la contact@jci-brasov.com sau să ne sunați la +40 790 827 426.",
@@ -352,26 +332,11 @@ async function handleEventSignup(request, env, ctx) {
 }
 
 async function notify(env, subject, lines, replyTo) {
-  const body = lines.map(([k, v]) => `${k}: ${v}`).join("\n") + `\n\n--\n${SITE}`;
-  const dest = await formDest(env);
-  if (env.MAIL && dest) {
-    try {
-      const raw = [
-        `From: "Formular JCI Brasov" <${FROM}>`, `To: <${dest}>`, `Reply-To: <${replyTo}>`,
-        `Subject: =?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(subject)))}?=`,
-        `Message-ID: <${crypto.randomUUID()}@jci-brasov.com>`, `Date: ${new Date().toUTCString()}`,
-        "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64(body),
-      ].join("\r\n");
-      await env.MAIL.send(new EmailMessage(FROM, dest, raw));
-      return true;
-    } catch (e) { console.log("notify email routing:", e && e.message); }
-  }
+  // Notificările către organizatori intră în aceeași coadă (tabelul formulare) și pleacă prin scriptul din Gmail.
   try {
-    const payload = Object.fromEntries(lines);
-    Object.assign(payload, { _subject: subject, _replyto: replyTo, _template: "table", _captcha: "false" });
-    const r = await fetch(FORMSUBMIT, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", Origin: SITE, Referer: SITE + "/" }, body: JSON.stringify(payload) });
-    return r.ok;
-  } catch (e) { console.log("notify formsubmit:", e && e.message); return false; }
+    await env.DB.prepare("INSERT INTO formulare (subiect, email, date) VALUES (?, ?, ?)").bind(String(subject).slice(0, 150), String(replyTo || ""), JSON.stringify(Object.fromEntries(lines))).run();
+    return true;
+  } catch (e) { console.log("notify:", e && e.message); return false; }
 }
 
 

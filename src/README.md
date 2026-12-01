@@ -27,6 +27,10 @@ Nu se publică: cursa de bărcuțe (2028), proiectul de depozitare bagaje, acți
    primește confirmarea chiar dacă emailul eșuează. Adresa de destinație poate fi pusă și în D1: `setari.form_dest`.
    Din 1 dec 2026 destinația este `contact@jci-brasov.com` (implicit în cod, `DEST_DEFAULT`, și în `setari.form_dest`); coloanele `dest` și
    `eroare` din `formulare` arată pe ce cale a plecat emailul și de ce a eșuat, dacă a eșuat.
+   Tot din 1 dec 2026: Cloudflare (plan gratuit) refuză trimiterea către adrese neverificate, iar FormSubmit limita cererile, deci emailul
+   pleacă prin scriptul din Gmail (brasovjci@gmail.com, la 5 minute): `/api/invitatii/de-trimis` dă întâi rândurile `formulare` cu `trimis`=0,
+   cu id `-(1000000000 + id)`, către `setari.form_dest` plus o copie la brasovjci@gmail.com; `/api/invitatii/trimis` pune `trimis`=1.
+   `trimis`=2 înseamnă test, netrimis; 3 înseamnă adresă refuzată de Gmail. FormSubmit a fost scos. `notify()` folosește aceeași coadă.
 
 
 security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune în CSP din public/_headers. Orice script inline nou sau modificat cere rularea lui după deploy.py.

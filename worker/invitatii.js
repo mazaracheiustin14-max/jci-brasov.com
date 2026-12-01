@@ -10,6 +10,29 @@ import { paidVipCond } from "./domenii.js";
 const EVENT = "beyond-2026";
 const SITE = "https://jci-brasov.com";
 const BATCH = 15;
+// Formularele de pe site (tabelul formulare, trimis=0) pleacă prin același script, înaintea invitațiilor.
+// Id-ul lor este -(FORM_BASE + id), ca scriptul din Gmail să le confirme fără nicio modificare.
+const FORM_BASE = 1000000000;
+const FORM_DEST = "contact@jci-brasov.com";
+// Copie în căsuța din care trimite scriptul: dacă contact@ se redirecționează chiar în acest Gmail, Gmail nu mai arată
+// mesajul în Inbox, așa că a doua adresă garantează sosirea.
+const FORM_COPY = "brasovjci@gmail.com";
+async function pendingForms(env) {
+  let rows = [];
+  try { rows = (await env.DB.prepare("SELECT id, creat, subiect, email, date FROM formulare WHERE trimis=0 ORDER BY id LIMIT 10").all()).results || []; } catch (e) { return []; }
+  let dest = FORM_DEST;
+  try { const r = await env.DB.prepare("SELECT valoare FROM setari WHERE cheie='form_dest'").first(); if (r && r.valoare) dest = r.valoare; } catch (e) {}
+  const to = dest.toLowerCase() === FORM_COPY ? dest : dest + "," + FORM_COPY;
+  return rows.map((x) => {
+    let d = {}; try { d = JSON.parse(x.date || "{}"); } catch (e) {}
+    const lines = Object.entries(d).filter(([, v]) => v !== "" && v != null);
+    const text = lines.map(([k, v]) => `${k}: ${v}`).join("\n") + `\n\nRăspundeți la: ${x.email}\nPrimit pe ${SITE} la ${x.creat} UTC (cererea nr. ${x.id})`;
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#130F2D"><table cellpadding="8" cellspacing="0" style="border-collapse:collapse">` +
+      lines.map(([k, v]) => `<tr><td style="border:1px solid #d9dbe8;background:#f4f6fb;font-weight:bold;vertical-align:top">${esc(k)}</td><td style="border:1px solid #d9dbe8">${esc(v).replace(/\n/g, "<br>")}</td></tr>`).join("") +
+      `</table><p>Răspundeți la: <a href="mailto:${esc(x.email)}">${esc(x.email)}</a></p><p style="color:#6b6e85;font-size:13px">Primit pe jci-brasov.com la ${esc(x.creat)} UTC (cererea nr. ${x.id})</p></div>`;
+    return { id: -(FORM_BASE + x.id), email: to, nume: "Formular site", subject: x.subiect || "Mesaj nou de pe jci-brasov.com", text, html };
+  });
+}
 const REM_BATCH = 40; // reamintiri pe rulare (scriptul rulează la 5 minute, cu limita de 6 minute)
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -240,6 +263,8 @@ export async function handleInvitatii(request, env, url) {
   if (!ok) return json({ error: "auth" }, 401);
 
   if (p === "/api/invitatii/de-trimis") {
+    const forms = await pendingForms(env);
+    if (forms.length) return json({ mod: "formulare", items: forms });
     await env.DB.prepare("UPDATE inscrieri SET token = lower(hex(randomblob(16))) WHERE token IS NULL").run();
     const mod = (await setting(env, "invit_mod")) || "test";
     const allowed = ((await setting(env, "invit_test")) || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
@@ -267,6 +292,11 @@ export async function handleInvitatii(request, env, url) {
   const id = Number(b.id);
   if (!Number.isInteger(id)) return json({ error: "id" }, 400);
   const val = b.ok ? new Date().toISOString().slice(0, 19).replace("T", " ") : "eroare: " + String(b.eroare || "").slice(0, 200);
+  if (id <= -FORM_BASE) {
+    // trimis=1: a plecat; trimis=3: Gmail a refuzat adresa (nu se mai reîncearcă)
+    await env.DB.prepare("UPDATE formulare SET trimis=?, dest=?, eroare=? WHERE id=? AND trimis=0").bind(b.ok ? 1 : 3, "gmail, " + val, b.ok ? null : String(b.eroare || "").slice(0, 200), -id - FORM_BASE).run();
+    return json({ ok: true });
+  }
   if (id < 0) {
     await env.DB.prepare("UPDATE inscrieri SET reamintire_trimisa=? WHERE id=? AND reamintire_trimisa IS NULL").bind(val, -id).run();
     return json({ ok: true });
