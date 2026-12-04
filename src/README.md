@@ -268,3 +268,11 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - După eveniment (28 nov 2026), tot în `galerie.py`: Ciprian Văcaru nu a participat și e scos de pe pagină (card și date structurate); Rareș Zlătaru apare cu „Panelul I și II”;
   „opt invitați” devine „șapte invitați”. Linkul înregistrării Panelului I (`YT1`) apare în program și deasupra galeriei. `spk.py`, `build*.py`, `seo2.py` l-ar readuce pe Văcaru; după ele se rulează `galerie.py`.
 - Hero pe prima pagină (28 nov 2026, în `galerie.py`): titlul „Lideri tineri, impact real.” înlocuiește „JCI revine în Brașov.”; text actualizat (organizație cu drepturi depline din noiembrie 2026); titlu mai mic și cu interlinie 1.12, ca diacriticele să nu atingă rândul de sus. Poza echipei: `echipa-jci-brasov` (cadrul fără mâna mișcată).
+
+## Formular de aderare nelistat (4 dec 2026)
+- `src/aderare.py` (după `formular.py`; idempotent, fără scripturi inline noi, deci nu cere `security.py`): construiește din `public/inscriere.html`
+  pagina `/aderare-k7m2x9qp`, trimisă personal celor care vor să intre în asociație. Nu apare în meniu, sitemap sau llms.txt, are meta robots noindex,
+  nu încarcă pixelul Meta, iar `worker/index.js` pune `X-Robots-Tag: noindex` și `Cache-Control: no-cache` pe `/aderare-*`.
+- Câmpuri: nume, vârstă, telefon, email, localitate, domeniu, firmă și funcție (opționale), arie de interes, motivație, contribuție și experiență
+  (opționale), membrul care a trimis formularul, acordul pentru cotizație și cel pentru date. Trimite la `/api/form` (D1 `formulare` și email).
+- Adresa se schimbă din constanta `SLUG`; fișierul vechi din `public/` se șterge de mână.

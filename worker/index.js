@@ -47,6 +47,15 @@ export default {
       else if (r.status === 200 && url.searchParams.has("v")) h.headers.set("Cache-Control", "public, max-age=31536000, immutable");
       return h;
     }
+    // Formularul de aderare nelistat (src/aderare.py): se trimite personal, nu se indexează și nu rămâne în cache
+    if (url.pathname.startsWith("/aderare-")) {
+      const r = await env.ASSETS.fetch(request);
+      const h = new Response(r.body, r);
+      h.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      h.headers.set("Referrer-Policy", "same-origin");
+      h.headers.set("Cache-Control", "no-cache");
+      return h;
+    }
     // Invitații automate pe email (worker/invitatii.js): coada pentru Gmail și imaginea QR a biletului
     if (/^\/bilet\/[a-f0-9]{32}\/qr\.png$|^\/api\/invitatii\//.test(url.pathname) && env.DB) {
       const r = await handleInvitatii(request, env, url);
