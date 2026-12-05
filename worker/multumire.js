@@ -5,6 +5,8 @@
 const SITE = "https://jci-brasov.com";
 const WA = "https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs";
 const YT = "https://youtu.be/vVvcE72qQ74";
+const YT2 = "https://youtu.be/9VKBMc5N24Q";
+const YT_SENATORI = "https://youtu.be/PdW2Zlbyy28";
 const CORAMA = "https://docs.google.com/forms/d/e/1FAIpQLScbA5xM8C2VCtPTxMTYJMhb8RLn3NgUKwT0vBk5QcCvSWfOiw/viewform";
 export const MULT_BASE = 500000000; // id în coadă: -(MULT_BASE + id); formularele încep de la -1000000000
 
@@ -19,7 +21,7 @@ export function buildMultumire(row, cid = false) {
   const nume = numeCurat(row.nume);
   const hi = nume ? `Dragă ${esc(nume)},` : "Bună,";
   const subject = "Mulțumim că ai fost alături de noi la Beyond the Initiative";
-  const pre = "Două minute pentru părerea ta, Panelul I pe YouTube, proiectul Dar din Dar și un dar pentru tine.";
+  const pre = "Trei minute pentru părerea ta, panelurile pe YouTube, proiectul Dar din Dar și un dar pentru tine.";
   const img = (k, f) => (cid ? "cid:" + k : `${SITE}/assets/img/${f}`);
   const F = "font-family:'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif";
   const INK = "#130F2D", BLUE = "#0097D7", TEAL = "#57BCBC", TXT = "#130F2D", NAVY = "#1F4789";
@@ -76,8 +78,10 @@ ${acopera.map((t) => `<div style="${F};font-size:15px;line-height:1.5;color:${TX
 
 <tr><td style="padding:10px 32px 40px">
 ${num("02", "CE ȚI-AM PROMIS")}${h2("Retrăiește discuția")}
-<div style="${P};margin-top:14px">Panelul I, „Puterea comunității”, este disponibil integral pe YouTube, pentru cei care vor să revadă discuția sau au ratat o parte din ea. Îi regăsești pe Mădălina Okur, Sorin Peligrad și Rareș Zlătaru, alături de Ana Feodot, invitat special din partea BCR Asigurări de Viață. Programul complet și toți invitații serii te așteaptă pe pagina evenimentului.</div>
+<div style="${P};margin-top:14px">Ambele paneluri sunt disponibile integral pe YouTube, pentru cei care vor să revadă discuțiile sau au ratat o parte din ele. În Panelul I, „Puterea comunității”, îi regăsești pe Mădălina Okur, Sorin Peligrad și Rareș Zlătaru, alături de Ana Feodot, invitat special din partea BCR Asigurări de Viață. În Panelul II, „Tehnologia care ne schimbă viața”, pe Florin Dragoslav, Alexandru Chirilă, Bogdan Costaș și Rareș Zlătaru. Am adăugat și momentul senatorilor JCI. Programul complet te așteaptă pe pagina evenimentului.</div>
 <div style="margin-top:24px">${btn(YT, "Urmărește Panelul I", INK)}</div>
+<div style="margin-top:12px">${btn(YT2, "Urmărește Panelul II", INK)}</div>
+<div style="margin-top:12px">${btn(YT_SENATORI, "Momentul senatorilor JCI", BLUE)}</div>
 <div style="margin-top:22px"><a href="${SITE}/eveniment" style="${F};font-size:15px;font-weight:700;color:${BLUE};text-decoration:none;border-bottom:1px solid ${BLUE};padding-bottom:5px">Pagina evenimentului &rarr;</a></div></td></tr>
 ${line}
 <tr><td style="padding:40px 32px 14px">
@@ -116,7 +120,7 @@ ${line}
   const solid = (h) => h.replace(/<(body|table|td)([^>]*?) style="background:(#[0-9A-Fa-f]{6})/g, '<$1$2 bgcolor="$3" style="background-color:$3').replace(/background:(#[0-9A-Fa-f]{6})/g, "background-color:$1");
   const text = [hi, "", "Mulțumim că ai fost alături de noi la Beyond the Initiative, pe 26 noiembrie, la CATTIA Brașov. Seara a marcat lansarea JCI Brașov, iar prezența ta i-a dat greutate.", "",
     "01 PĂREREA TA", "Cum ți s-a părut seara? Chestionarul durează în jur de trei minute:", fb(0), "",
-    "02 CE ȚI-AM PROMIS", "Panelul I, „Puterea comunității”, este disponibil integral pe YouTube:", YT, "Pagina evenimentului: " + SITE + "/eveniment", "",
+    "02 CE ȚI-AM PROMIS", "Ambele paneluri sunt disponibile integral pe YouTube.", "Panelul I, „Puterea comunității”: " + YT, "Panelul II, „Tehnologia care ne schimbă viața”: " + YT2, "Momentul senatorilor JCI: " + YT_SENATORI, "Pagina evenimentului: " + SITE + "/eveniment", "",
     "03 PROIECT NOU: DAR DIN DAR", "Un cozonac pe masa ta, un dar pentru un copil. Cozonac tradițional 75 lei, babka 90 lei. O parte din fiecare comandă devine cadou pentru copii din familii defavorizate.", "Comenzile se fac în comunitatea noastră de WhatsApp: " + WA, "",
     "04 UN DAR PENTRU TINE", "Antonela Coroama, de la Corama Clinica Integrativă, le oferă participanților o evaluare personală, fără niciun cost:", CORAMA, "",
     "Cu drag,", "Echipa JCI Brașov", "contact@jci-brasov.com | +40 790 827 426 | jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
