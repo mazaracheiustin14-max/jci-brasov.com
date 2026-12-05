@@ -6,6 +6,7 @@
 // Setări în D1 (tabelul setari): invit_key (cheia scriptului), invit_mod („test” sau „live”), invit_test (adrese permise în modul test).
 import qrcode from "./qrcode.mjs";
 import { paidVipCond } from "./domenii.js";
+import { buildMultumire, MULT_BASE } from "./multumire.js";
 
 const EVENT = "beyond-2026";
 const SITE = "https://jci-brasov.com";
@@ -250,6 +251,23 @@ export async function handleInvitatii(request, env, url) {
     const png = await qrPng(`${SITE}/c/${m[1]}`);
     return new Response(png, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "X-Robots-Tag": "noindex" } });
   }
+  // Dezabonarea din e-mailurile JCI Brașov: pagina cere o apăsare (POST), ca verificările automate de linkuri să nu dezaboneze pe nimeni.
+  m = p.match(/^\/dezabonare\/([a-f0-9]{32})$/);
+  if (m) {
+    const page = (t, body) => new Response(`<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${t} | JCI Brașov</title>
+<style>body{margin:0;background:#130F2D;color:#fff;font:17px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+main{max-width:520px;width:100%;background:#1F4789;border-radius:18px;padding:28px}h1{font-size:24px;margin:0 0 10px}p{margin:0 0 18px}
+button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:none;font:700 16px "Plus Jakarta Sans",system-ui,sans-serif;border:0;border-radius:12px;padding:13px 20px;cursor:pointer}</style></head>
+<body><main><h1>${t}</h1>${body}</main></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+    const row = await env.DB.prepare("SELECT id FROM inscrieri WHERE token=?").bind(m[1]).first();
+    if (!row) return page("Link nevalid", `<p>Scrie-ne la contact@jci-brasov.com și te scoatem noi din listă.</p>`);
+    if (request.method === "POST") {
+      try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN dezabonat TEXT").run(); } catch (e) { /* există */ }
+      await env.DB.prepare("UPDATE inscrieri SET dezabonat=datetime('now') WHERE id=? AND dezabonat IS NULL").bind(row.id).run();
+      return page("Te-am dezabonat", `<p>Nu vei mai primi e-mailuri de informare de la JCI Brașov pe această adresă.</p><a class="b" href="/">Înapoi la site</a>`);
+    }
+    return page("Dezabonare", `<p>Confirmi că nu mai vrei să primești e-mailuri de informare de la JCI Brașov?</p><form method="POST"><button type="submit">Da, dezabonează-mă</button></form>`);
+  }
   if (p !== "/api/invitatii/de-trimis" && p !== "/api/invitatii/trimis") return null;
 
   const key = await setting(env, "invit_key");
@@ -276,6 +294,19 @@ export async function handleInvitatii(request, env, url) {
     if (mod !== "live") rows = rows.filter((x) => allowed.includes(String(x.email).toLowerCase()));
     else rows = rows.filter((x) => x.status === "confirmat" || allowed.includes(String(x.email).toLowerCase()));
     rows = rows.slice(0, BATCH);
+    // E-mailul de mulțumire de după eveniment (worker/multumire.js): doar când nu mai sunt invitații de trimis.
+    // multumire_mod = test: doar adresele din invit_test; live: toți cei scanați la intrare, cu adresă reală, nedezabonați.
+    const mm = rows.length ? null : await setting(env, "multumire_mod");
+    if (mm === "test" || mm === "live") {
+      for (const c of ["multumire_trimisa", "dezabonat"]) { try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN " + c + " TEXT").run(); } catch (e) { /* există */ } }
+      let mr = (await env.DB.prepare(
+        "SELECT id, nume, email, token, status, prezent_la FROM inscrieri WHERE eveniment=? AND status IN ('confirmat','test') AND multumire_trimisa IS NULL AND dezabonat IS NULL AND email LIKE '%_@_%._%' AND email NOT LIKE '%@invitatie.jci-brasov.com' ORDER BY id LIMIT 400"
+      ).bind(EVENT).all()).results || [];
+      if (mm === "test") mr = mr.filter((x) => allowed.includes(String(x.email).toLowerCase()));
+      else mr = mr.filter((x) => x.status === "confirmat" && x.prezent_la);
+      mr = mr.slice(0, BATCH);
+      if (mr.length) return json({ mod: "multumire-" + mm, items: mr.map((x) => ({ id: -(MULT_BASE + x.id), email: x.email, nume: x.nume, ...buildMultumire(x, url.searchParams.get("v") === "2") })) });
+    }
     if (!rows.length && mod === "live" && (await setting(env, "invit_reamintire")) === "1") {
       try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN reamintire_trimisa TEXT").run(); } catch (e) { /* există */ }
       const rr = (await env.DB.prepare(
@@ -295,6 +326,10 @@ export async function handleInvitatii(request, env, url) {
   if (id <= -FORM_BASE) {
     // trimis=1: a plecat; trimis=3: Gmail a refuzat adresa (nu se mai reîncearcă)
     await env.DB.prepare("UPDATE formulare SET trimis=?, dest=?, eroare=? WHERE id=? AND trimis=0").bind(b.ok ? 1 : 3, "gmail, " + val, b.ok ? null : String(b.eroare || "").slice(0, 200), -id - FORM_BASE).run();
+    return json({ ok: true });
+  }
+  if (id <= -MULT_BASE) {
+    await env.DB.prepare("UPDATE inscrieri SET multumire_trimisa=? WHERE id=? AND multumire_trimisa IS NULL").bind(val, -id - MULT_BASE).run();
     return json({ ok: true });
   }
   if (id < 0) {

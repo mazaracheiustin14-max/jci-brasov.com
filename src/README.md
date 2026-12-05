@@ -276,3 +276,18 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Câmpuri: nume, vârstă, telefon, email, localitate, domeniu, firmă și funcție (opționale), arie de interes, motivație, contribuție și experiență
   (opționale), membrul care a trimis formularul, acordul pentru cotizație și cel pentru date. Trimite la `/api/form` (D1 `formulare` și email).
 - Adresa se schimbă din constanta `SLUG`; fișierul vechi din `public/` se șterge de mână.
+
+## Feedback și e-mailul de mulțumire după Beyond the Initiative (5 dec 2026)
+- `src/feedback.py` (după formular.py și aderare.py; idempotent, fără scripturi inline): generează `/feedback` (din inscriere.html) și `/feedback-multumim`
+  (din multumim.html), plus `assets/css/feedback.css` și `assets/js/feedback.js`. Pagini neindexate, fără pixel, în afara meniului și a sitemap-ului.
+- `worker/feedback.js`: `POST /api/feedback` (formularul; doar nota generală e obligatorie) și `POST /api/feedback/nota` (nota 1-5 din e-mail, salvată imediat).
+  D1, tabelul `feedback` (creat automat): un rând pe `rid` (cod aleator din pagină, fără legătură cu persoana); `complet`=1 după trimiterea formularului.
+  Răspunsurile sunt anonime; cine completează contactul la întrebarea 15 intră și în coada `formulare`, deci ajunge pe e-mail la contact@jci-brasov.com.
+- `worker/multumire.js`: e-mailul (`buildMultumire`), cu butoanele 1-5 către `/feedback?n=`, Panelul I pe YouTube, Dar din Dar și formularul Google al
+  Corama Clinica Integrativă. Imaginile atașate: `public/assets/img/email/parteneri.png`, `sponsori.png` (Hillden și Digi Hub Marketing), `corama.png` și logoul site-ului.
+- Trimiterea: prin scriptul Gmail existent, fără modificări în script. `/api/invitatii/de-trimis` dă mulțumirile când nu mai sunt invitații de trimis și
+  `setari.multumire_mod` este `test` (doar adresele din `invit_test`) sau `live` (status confirmat, `prezent_la` completat, adresă reală, nedezabonat).
+  Lipsa setării = oprit. Id în coadă: `-(500000000 + id)`; confirmarea scrie `inscrieri.multumire_trimisa`.
+  Pentru a retrimite testul: `UPDATE inscrieri SET multumire_trimisa=NULL WHERE email='...'`.
+- Dezabonare: `/dezabonare/<cod>` (pagină cu buton, POST) scrie `inscrieri.dezabonat`; mulțumirile îi sar pe cei dezabonați.
+- Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.

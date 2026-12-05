@@ -7,6 +7,7 @@ import { systemPrompt } from "./kb.js";
 import { handleCheckin } from "./checkin.js";
 import { handleInvitatii } from "./invitatii.js";
 import { handleApp } from "./app.js";
+import { handleFeedback } from "./feedback.js";
 import { EVENT, CAPACITY, DEADLINE, EMAIL_RE, countRegistrations, registerPerson } from "./inscriere-core.js";
 import { sendRegistration } from "./meta-capi.js";
 import { domClean, domLabel, parseTinte, ensureDomCols, syncVipDomenii, paidVipCond } from "./domenii.js";
@@ -57,7 +58,7 @@ export default {
       return h;
     }
     // Invitații automate pe email (worker/invitatii.js): coada pentru Gmail și imaginea QR a biletului
-    if (/^\/bilet\/[a-f0-9]{32}\/qr\.png$|^\/api\/invitatii\//.test(url.pathname) && env.DB) {
+    if (/^\/bilet\/[a-f0-9]{32}\/qr\.png$|^\/api\/invitatii\/|^\/dezabonare\/[a-f0-9]{32}$/.test(url.pathname) && env.DB) {
       const r = await handleInvitatii(request, env, url);
       if (r) return r;
     }
@@ -75,6 +76,17 @@ export default {
       if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
       if (await overLimit(request, env, "vipdom", 8, 20)) return tooMany(request);
       return handleVipDomenii(request, env);
+    }
+    // Chestionarul de feedback de după eveniment (worker/feedback.js); paginile /feedback nu se indexează
+    if (url.pathname === "/api/feedback" || url.pathname === "/api/feedback/nota") {
+      const r = await handleFeedback(request, env, url, overLimit);
+      if (r) return r;
+    }
+    if (url.pathname === "/feedback" || url.pathname === "/feedback-multumim") {
+      const r = await env.ASSETS.fetch(request);
+      const h = new Response(r.body, r);
+      h.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return h;
     }
     if (url.pathname === "/api/stats") return handleStats(request, env, ctx);
     if (url.pathname === "/api/chat") {
