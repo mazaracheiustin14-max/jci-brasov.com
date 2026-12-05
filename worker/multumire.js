@@ -111,13 +111,16 @@ ${line}
 </td></tr>
 </table></td></tr></table></body></html>`;
 
+  // Fundalurile se dau și ca atribut bgcolor, și ca background-color: unele căi de trimitere și unii clienți de e-mail
+  // elimină proprietatea scurtă „background”, iar textul alb rămâne pe alb.
+  const solid = (h) => h.replace(/<(body|table|td)([^>]*?) style="background:(#[0-9A-Fa-f]{6})/g, '<$1$2 bgcolor="$3" style="background-color:$3').replace(/background:(#[0-9A-Fa-f]{6})/g, "background-color:$1");
   const text = [hi, "", "Mulțumim că ai fost alături de noi la Beyond the Initiative, pe 26 noiembrie, la CATTIA Brașov. Seara a marcat lansarea JCI Brașov, iar prezența ta i-a dat greutate.", "",
     "01 PĂREREA TA", "Cum ți s-a părut seara? Chestionarul durează în jur de trei minute:", fb(0), "",
     "02 CE ȚI-AM PROMIS", "Panelul I, „Puterea comunității”, este disponibil integral pe YouTube:", YT, "Pagina evenimentului: " + SITE + "/eveniment", "",
     "03 PROIECT NOU: DAR DIN DAR", "Un cozonac pe masa ta, un dar pentru un copil. Cozonac tradițional 75 lei, babka 90 lei. O parte din fiecare comandă devine cadou pentru copii din familii defavorizate.", "Comenzile se fac în comunitatea noastră de WhatsApp: " + WA, "",
     "04 UN DAR PENTRU TINE", "Antonela Coroama, de la Corama Clinica Integrativă, le oferă participanților o evaluare personală, fără niciun cost:", CORAMA, "",
     "Cu drag,", "Echipa JCI Brașov", "contact@jci-brasov.com | +40 790 827 426 | jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
-  const out = { subject, html, text };
+  const out = { subject, html: solid(html), text };
   if (cid) out.inline = { logo: `${SITE}/assets/img/logo-jci-brasov-invers.png`, parteneri: `${SITE}/assets/img/email/parteneri.png`, sponsori: `${SITE}/assets/img/email/sponsori.png`, corama: `${SITE}/assets/img/email/corama.png` };
   return out;
 }
