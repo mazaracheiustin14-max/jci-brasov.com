@@ -4,8 +4,10 @@
 // Imaginile stau în public/assets/img/email/ și se atașează în e-mail (cid), ca la invitații.
 const SITE = "https://jci-brasov.com";
 const WA = "https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs";
-// Comenzile de cozonaci: WhatsApp-ul lui Iustin, cu mesaj precompletat (cerut pe 6 dec 2026)
-const WA_COZONAC = "https://wa.me/40741059061?text=" + encodeURIComponent("Bună ziua! Aș dori să comand un cozonac din proiectul Dar din Dar.");
+// Comenzile de cozonaci: WhatsApp-ul lui Iustin, cu mesaj precompletat pe fiecare produs (cerut pe 6 dec 2026)
+const waCozonac = (t) => "https://wa.me/40741059061?text=" + encodeURIComponent(t);
+const WA_TRADITIONAL = waCozonac("Bună ziua! Aș dori să comand un cozonac tradițional (75 lei) din proiectul Dar din Dar.");
+const WA_BABKA = waCozonac("Bună ziua! Aș dori să comand o babka (90 lei) din proiectul Dar din Dar.");
 const YT = "https://youtu.be/vVvcE72qQ74";
 const YT2 = "https://youtu.be/9VKBMc5N24Q";
 const YT_SENATORI = "https://youtu.be/PdW2Zlbyy28";
@@ -39,10 +41,11 @@ export function buildMultumire(row, cid = false, web = false) {
   const fb = (n) => `${SITE}/feedback${n ? "?n=" + n : ""}`;
   const nota = [1, 2, 3, 4, 5].map((n) => `<td width="20%" align="center" style="padding:0 2px"><a href="${fb(n)}" style="display:block;width:44px;height:44px;line-height:44px;border-radius:22px;border:1px solid ${BLUE};background:#FFFFFF;${F};font-size:17px;font-weight:700;color:${INK};text-decoration:none;text-align:center">${n}</a></td>`).join("");
   const acopera = ["Panelul I, „Puterea comunității”", "Panelul II, „Tehnologia care ne schimbă viața”", "Blitz Networking și legăturile pe care le-ai creat", "Locația, programul și organizarea", "Temele pe care ți le dorești în continuare"];
-  const produs = (t, d, pret, c) => `<td width="50%" valign="top" style="padding:0 5px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:1px solid ${c};border-top:3px solid ${c}"><tr><td style="padding:18px 14px 20px">
+  const produs = (t, d, pret, c, wa) => `<td width="50%" valign="top" style="padding:0 5px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:1px solid ${c};border-top:3px solid ${c}"><tr><td style="padding:18px 14px 20px">
 <div style="${F};font-size:16px;font-weight:700;color:${INK}">${t}</div>
 <div style="${F};font-size:13px;color:${NAVY};margin-top:6px">${d}</div>
-<div style="${F};font-size:28px;font-weight:300;color:${INK};margin-top:14px">${pret} <span style="font-size:14px;font-weight:600">lei</span></div></td></tr></table></td>`;
+<div style="${F};font-size:28px;font-weight:300;color:${INK};margin-top:14px">${pret} <span style="font-size:14px;font-weight:600">lei</span></div>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr><td style="background:${BLUE};border-radius:4px"><a href="${wa}" style="display:inline-block;padding:11px 18px;${F};font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none">Comandă</a></td></tr></table></td></tr></table></td>`;
   const pas = (n, t) => `<tr><td valign="top" width="26" style="${F};font-size:16px;font-weight:700;color:${BLUE};padding:0 0 12px">${n}</td><td style="${P};padding:0 0 12px">${t}</td></tr>`;
   const line = `<tr><td style="padding:0 32px"><div style="border-top:1px solid ${TEAL};font-size:0;line-height:0">&nbsp;</div></td></tr>`;
   const flink = (href, t) => `<a href="${href}" style="${F};font-size:14px;color:${TEAL};text-decoration:none;margin-right:22px">${t}</a>`;
@@ -93,8 +96,8 @@ ${line}
 ${num("03", "PROIECT NOU: DAR DIN DAR")}${h2("Un cozonac pe masa ta,<br>un dar pentru un copil")}
 <div style="${P};margin-top:14px">Primul nostru proiect după lansare are gust de sărbătoare. Pregătim cozonaci de casă, într-o bucătărie profesională și cu ingrediente alese, iar o parte din fiecare comandă devine cadou pentru copii din familii defavorizate. Un gest mic la masa ta, o bucurie mare pentru ei.</div></td></tr>
 <tr><td style="padding:10px 19px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-${produs("Cozonac tradițional", "Aluat de casă, rețetă clasică", "75", BLUE)}${produs("Babka", "Împletită, cu nucă și cacao", "90", TEAL)}</tr></table></td></tr>
-<tr><td style="padding:26px 32px 40px"><div style="${P};margin-bottom:18px">Comenzile se fac direct pe WhatsApp, printr-un mesaj.</div>${btn(WA_COZONAC, "Comandă un cozonac", BLUE)}</td></tr>
+${produs("Cozonac tradițional", "Aluat de casă, rețetă clasică", "75", BLUE, WA_TRADITIONAL)}${produs("Babka", "Împletită, cu nucă și cacao", "90", TEAL, WA_BABKA)}</tr></table></td></tr>
+<tr><td style="padding:22px 32px 40px"><div style="${P}">Apasă pe „Comandă” la produsul dorit: se deschide WhatsApp, cu mesajul gata scris.</div></td></tr>
 ${line}
 <tr><td style="padding:40px 32px 18px">${num("04", "UN DAR PENTRU TINE")}</td></tr>
 <tr><td style="padding:0 32px 36px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${TEAL}"><tr><td style="padding:26px 26px 30px">
@@ -126,7 +129,7 @@ ${web ? "" : `<div style="${F};font-size:12px;line-height:1.7;color:#FFFFFF;marg
   const text = [hi, "", "Mulțumim că ai fost alături de noi la Beyond the Initiative, pe 26 noiembrie, la CATTIA Brașov. Seara a marcat lansarea JCI Brașov, iar prezența ta i-a dat greutate.", "",
     "01 PĂREREA TA", "Cum ți s-a părut seara? Chestionarul durează în jur de trei minute:", fb(0), "",
     "02 CE ȚI-AM PROMIS", "Ambele paneluri sunt disponibile integral pe YouTube.", "Panelul I, „Puterea comunității”: " + YT, "Panelul II, „Tehnologia care ne schimbă viața”: " + YT2, "Momentul senatorilor JCI: " + YT_SENATORI, "Pagina evenimentului: " + SITE + "/eveniment", "",
-    "03 PROIECT NOU: DAR DIN DAR", "Un cozonac pe masa ta, un dar pentru un copil. Cozonac tradițional 75 lei, babka 90 lei. O parte din fiecare comandă devine cadou pentru copii din familii defavorizate.", "Comenzile se fac pe WhatsApp: " + WA_COZONAC, "",
+    "03 PROIECT NOU: DAR DIN DAR", "Un cozonac pe masa ta, un dar pentru un copil. Cozonac tradițional 75 lei, babka 90 lei. O parte din fiecare comandă devine cadou pentru copii din familii defavorizate.", "Comandă cozonacul tradițional: " + WA_TRADITIONAL, "Comandă babka: " + WA_BABKA, "",
     "04 UN DAR PENTRU TINE", "Antonela Coroama, de la Corama Clinica Integrativă, le oferă participanților o evaluare personală, fără niciun cost:", CORAMA, "",
     "Cu drag,", "Echipa JCI Brașov", "contact@jci-brasov.com | +40 790 827 426 | jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
   const out = { subject, html: solid(html), text };
