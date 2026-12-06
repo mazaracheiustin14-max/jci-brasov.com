@@ -13,8 +13,9 @@ export const MULT_BASE = 500000000; // id în coadă: -(MULT_BASE + id); formula
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export function numeCurat(n) {
   let nume = String(n || "").replace(/[^\p{L}\p{M}\s.\-]/gu, "").replace(/\s+/g, " ").trim();
-  if (nume && (nume === nume.toUpperCase() || nume === nume.toLowerCase())) nume = nume.toLowerCase().replace(/(^|[\s\-])\p{L}/gu, (m) => m.toUpperCase());
-  return nume;
+  if (nume && (nume === nume.toUpperCase() || nume === nume.toLowerCase())) nume = nume.toLowerCase();
+  // fiecare cuvânt începe cu majusculă („Ana brinzea” devine „Ana Brinzea”)
+  return nume.replace(/\s*-\s*/g, "-").replace(/(^|[\s\-])\p{L}/gu, (m) => m.toUpperCase());
 }
 
 export function buildMultumire(row, cid = false) {
