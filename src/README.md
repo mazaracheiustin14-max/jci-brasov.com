@@ -289,5 +289,6 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
   `setari.multumire_mod` este `test` (doar adresele din `invit_test`) sau `live` (status confirmat, `prezent_la` completat, adresă reală, nedezabonat).
   Lipsa setării = oprit. Id în coadă: `-(500000000 + id)`; confirmarea scrie `inscrieri.multumire_trimisa`.
   Pentru a retrimite testul: `UPDATE inscrieri SET multumire_trimisa=NULL WHERE email='...'`.
+- Pagina `/beyond-multumim` (worker): același e-mail ca pagină web, cu „Bună,” în loc de nume și fără dezabonare, pentru linkul din comunitatea de WhatsApp.
 - Dezabonare: `/dezabonare/<cod>` (pagină cu buton, POST) scrie `inscrieri.dezabonat`; mulțumirile îi sar pe cei dezabonați.
 - Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.

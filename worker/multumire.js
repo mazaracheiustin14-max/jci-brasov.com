@@ -8,6 +8,8 @@ const YT = "https://youtu.be/vVvcE72qQ74";
 const YT2 = "https://youtu.be/9VKBMc5N24Q";
 const YT_SENATORI = "https://youtu.be/PdW2Zlbyy28";
 const CORAMA = "https://docs.google.com/forms/d/e/1FAIpQLScbA5xM8C2VCtPTxMTYJMhb8RLn3NgUKwT0vBk5QcCvSWfOiw/viewform";
+// Varianta de pagină a e-mailului, pentru distribuire pe WhatsApp: /beyond-multumim (fără nume și fără dezabonare)
+const WEB_HEAD = `<meta name="robots" content="noindex"><meta name="description" content="Panelurile pe YouTube, chestionarul de feedback, proiectul Dar din Dar și un dar pentru participanți."><meta property="og:type" content="website"><meta property="og:title" content="Mulțumim că ai fost alături de noi la Beyond the Initiative"><meta property="og:description" content="Panelurile pe YouTube, chestionarul de feedback, proiectul Dar din Dar și un dar pentru participanți."><meta property="og:url" content="${SITE}/beyond-multumim"><meta property="og:image" content="${SITE}/assets/img/beyond-og-ro.jpg"><link rel="icon" href="/favicon.ico">`;
 export const MULT_BASE = 500000000; // id în coadă: -(MULT_BASE + id); formularele încep de la -1000000000
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -18,7 +20,7 @@ export function numeCurat(n) {
   return nume.replace(/\s*-\s*/g, "-").replace(/(^|[\s\-])\p{L}/gu, (m) => m.toUpperCase());
 }
 
-export function buildMultumire(row, cid = false) {
+export function buildMultumire(row, cid = false, web = false) {
   const nume = numeCurat(row.nume);
   const hi = nume ? `Dragă ${esc(nume)},` : "Bună,";
   const subject = "Mulțumim că ai fost alături de noi la Beyond the Initiative";
@@ -44,7 +46,7 @@ export function buildMultumire(row, cid = false) {
   const flink = (href, t) => `<a href="${href}" style="${F};font-size:14px;color:${TEAL};text-decoration:none;margin-right:22px">${t}</a>`;
   const dez = row.token ? `${SITE}/dezabonare/${row.token}` : `mailto:contact@jci-brasov.com?subject=Dezabonare`;
 
-  const html = `<!DOCTYPE html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(subject)}</title></head>
+  const html = `<!DOCTYPE html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(subject)}</title>${web ? WEB_HEAD : ""}</head>
 <body style="margin:0;padding:0;background:#FFFFFF">
 ${cid ? "" : `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(pre)}</div>`}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF"><tr><td align="center" style="padding:24px 8px">
@@ -112,7 +114,7 @@ ${line}
 <div style="${F};font-size:17px;font-weight:700;color:#FFFFFF">JCI Brașov</div>
 <div style="${F};font-size:14px;line-height:1.9;color:#FFFFFF;margin-top:6px"><a href="mailto:contact@jci-brasov.com" style="color:#FFFFFF;text-decoration:none">contact@jci-brasov.com</a><br>+40 790 827 426</div>
 <div style="margin-top:18px">${flink(SITE, "Website")}${flink("https://www.instagram.com/jcibrasov", "Instagram")}${flink("https://www.facebook.com/share/1G4xX5D4Mi/", "Facebook")}${flink(WA, "WhatsApp")}</div>
-<div style="${F};font-size:12px;line-height:1.7;color:#FFFFFF;margin-top:22px">Primești acest e-mail pentru că ai participat la Beyond the Initiative, 26 noiembrie 2026.<br><a href="${dez}" style="color:${TEAL};text-decoration:underline">Dezabonare</a></div>
+${web ? "" : `<div style="${F};font-size:12px;line-height:1.7;color:#FFFFFF;margin-top:22px">Primești acest e-mail pentru că ai participat la Beyond the Initiative, 26 noiembrie 2026.<br><a href="${dez}" style="color:${TEAL};text-decoration:underline">Dezabonare</a></div>`}
 </td></tr>
 </table></td></tr></table></body></html>`;
 

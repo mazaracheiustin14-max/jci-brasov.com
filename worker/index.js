@@ -8,6 +8,7 @@ import { handleCheckin } from "./checkin.js";
 import { handleInvitatii } from "./invitatii.js";
 import { handleApp } from "./app.js";
 import { handleFeedback } from "./feedback.js";
+import { buildMultumire } from "./multumire.js";
 import { EVENT, CAPACITY, DEADLINE, EMAIL_RE, countRegistrations, registerPerson } from "./inscriere-core.js";
 import { sendRegistration } from "./meta-capi.js";
 import { domClean, domLabel, parseTinte, ensureDomCols, syncVipDomenii, paidVipCond } from "./domenii.js";
@@ -76,6 +77,10 @@ export default {
       if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
       if (await overLimit(request, env, "vipdom", 8, 20)) return tooMany(request);
       return handleVipDomenii(request, env);
+    }
+    // E-mailul de mulțumire ca pagină, pentru distribuire pe WhatsApp (fără nume și fără dezabonare)
+    if (url.pathname === "/beyond-multumim") {
+      return new Response(buildMultumire({}, false, true).html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" } });
     }
     // Chestionarul de feedback de după eveniment (worker/feedback.js); paginile /feedback nu se indexează
     if (url.pathname === "/api/feedback" || url.pathname === "/api/feedback/nota") {
