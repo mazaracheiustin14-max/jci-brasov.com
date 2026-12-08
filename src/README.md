@@ -317,3 +317,14 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Calendar: `/banca/calendar.ics` și linkul Google Calendar (`GCAL`) din `worker/banca.js`, cu ora de final presupusă 17:00. Imediat după înscriere,
   biletul (`?nou=1`) deschide singur calendarul după 3 secunde (`assets/js/banca-bilet.js`, cu „Nu acum”); un site nu poate scrie în calendar fără atingerea omului.
 - Test: `node --no-warnings src/tests/banca.test.mjs`. De actualizat manual: `worker/kb.js` și `llms.txt`.
+
+## Dar din Dar, comenzile de cozonaci (8 dec 2026)
+- Pagina `/cozonaci` (RO/EN) are formular de comandă (`#comanda`): nume, telefon, e-mail opțional, bucăți din fiecare sortiment, punct de preluare, plată, acord.
+  Butoanele „Comandă” de la sortimente pun o bucată în formular. Textele sunt în `T`, formularul în `main_html`, logica în `assets/js/cozonaci.js` (fără script inline).
+- Date stabilite de Iustin: comenzi până pe 16 decembrie 2026 inclusiv; distribuire din 16 decembrie; 19 decembrie, punct de preluare la Râșnov; punctul din Brașov urmează
+  să fie comunicat (când se află, se schimbă `o_b`, `i` și pasul 3 în `T`, plus `L.*.loc.brasov` și `pick_b` în `worker/cozonaci.js`, `worker/kb.js` și `llms.txt`).
+- Termenul e în trei locuri: `end` în JS-ul din `cozonaci.py` (cronometrul și închiderea formularului), `TERMEN` în `worker/cozonaci.js` (refuză comenzile după), textele din `T`.
+- `worker/cozonaci.js`, tabel propriu în D1, `cozonaci_comenzi` (se creează singur): `/api/cozonaci` salvează comanda și duce la `/cozonaci/comanda/<cod>`
+  (ce s-a comandat, totalul, butonul Revolut, preluarea). Prețurile: `PRET`; linkul Revolut: `REVOLUT` (același și în `cozonaci.py`). Organizatorii primesc anunțul prin coada de formulare.
+- Panoul echipei: `/checkin/cozonaci` (totaluri pe sortimente și pe puncte de preluare, cine a comandat, plătit pe Revolut sau numerar, predat, anulare, export CSV cu `?csv=1`).
+- Test: `node --no-warnings src/tests/cozonaci.test.mjs`. Rulare: `python3 src/cozonaci.py && python3 src/galerie.py && python3 src/banca.py && python3 src/security.py`.

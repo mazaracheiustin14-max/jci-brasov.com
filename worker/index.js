@@ -9,6 +9,7 @@ import { handleInvitatii } from "./invitatii.js";
 import { handleApp } from "./app.js";
 import { handleFeedback } from "./feedback.js";
 import { handleBanca } from "./banca.js";
+import { handleCozonaci } from "./cozonaci.js";
 import { buildMultumire } from "./multumire.js";
 import { EVENT, CAPACITY, DEADLINE, EMAIL_RE, countRegistrations, registerPerson } from "./inscriere-core.js";
 import { sendRegistration } from "./meta-capi.js";
@@ -67,6 +68,11 @@ export default {
     // Banca Dorințelor, 20 decembrie 2026 (worker/banca.js): înscriere, bilet cu QR, donație, intrare
     if (/^\/banca\/|^\/api\/banca(\/staff)?$|^\/checkin\/banca$/.test(url.pathname)) {
       const r = await handleBanca(request, env, url, ctx, { overLimit, tooMany, formErrorPage });
+      if (r) return r;
+    }
+    // Dar din Dar (worker/cozonaci.js): comenzile de cozonaci, confirmarea cu plata pe Revolut, panoul echipei
+    if (/^\/cozonaci\/comanda\/|^\/api\/cozonaci(\/staff)?$|^\/checkin\/cozonaci$/.test(url.pathname)) {
+      const r = await handleCozonaci(request, env, url, ctx, { overLimit, tooMany, formErrorPage });
       if (r) return r;
     }
     // Bilete nominale cu QR și check-in la intrare (worker/checkin.js)

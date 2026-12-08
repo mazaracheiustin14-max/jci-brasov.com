@@ -23,13 +23,36 @@
 .coz-gal img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
 .coz-gal figcaption{font-size:14px;color:#B9BBD6;margin-top:10px}
 .coz-sort{max-width:820px;margin-inline:auto;grid-template-columns:1fr 1fr}
-.coz .steps{grid-template-columns:repeat(3,1fr)}
+.coz .steps{grid-template-columns:repeat(4,1fr)}
 .coz-proverb{margin-top:48px}
 .coz-note{color:#B9BBD6;font-size:15px;text-align:center;margin-top:22px}
 .countdown .cta-row{justify-content:center;margin-top:22px}
 .ev-next{display:block;margin:0 0 26px;padding:14px 18px;border-radius:14px;background:rgba(239,196,15,.10);border:1px solid rgba(239,196,15,.45);color:#fff;text-decoration:none;font-weight:600}
 .ev-next b{color:#EFC40F}
 .ev-done{color:#B9BBD6;margin:0 0 28px;max-width:44em}
-@media(max-width:900px){.coz .steps,.coz-sort{grid-template-columns:1fr}.coz-grid{grid-template-columns:1fr;gap:28px}.coz-hero{padding:28px 0 44px}.coz-gal{grid-template-columns:1fr 1fr}.coz-gal figure:first-child{grid-column:1/-1}.coz-gal figure:first-child img{aspect-ratio:4/3}}
+.coz-sort .pack .btn{margin-top:22px;align-self:flex-start}
+.coz-order{display:grid;grid-template-columns:.85fr 1.15fr;gap:48px;align-items:start;margin-top:36px}
+.coz-info dl{margin:0;border-top:1px solid rgba(255,255,255,.14)}
+.coz-info dl div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.coz-info dt{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#57BCBC;padding-top:3px}
+.coz-info dd{margin:0;font-weight:600;color:#fff}
+.coz-pay{margin-top:24px;padding:20px;border-radius:16px;background:rgba(239,196,15,.08);border:1px solid rgba(239,196,15,.45)}
+.coz-pay p{margin:12px 0 0;font-size:14px;color:#B9BBD6}
+.coz-form{display:grid;grid-template-columns:1fr 1fr;gap:18px;background:#14113A;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:28px}
+.coz-form .full{grid-column:1/-1}
+.coz-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.coz-form legend{font-weight:600;font-size:15px;color:#fff;padding:0;margin-bottom:8px}
+.coz-form small{font-size:13px;color:#B9BBD6}
+.coz-opts{display:grid;gap:8px}
+.coz-opts label{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;padding:12px 14px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:#0F0C2C;color:#fff;font-size:15px;cursor:pointer}
+.coz-opts input{width:20px;height:20px;margin:1px 0 0;accent-color:#0097D7}
+.coz-opts label:has(input:checked){border-color:#0097D7;box-shadow:0 0 0 2px rgba(0,151,215,.3)}
+.coz-total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:16px 18px;border-radius:14px;background:#0B0920;border:1px solid rgba(239,196,15,.45);color:#B9BBD6;font-weight:600}
+.coz-total b{font-size:30px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.coz-form .btn{width:100%;justify-content:center;text-align:center}
+.coz-form.closed{display:block}
+@media(max-width:1100px){.coz .steps{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.coz .steps,.coz-sort,.coz-order{grid-template-columns:1fr}.coz-order{gap:28px}.coz-grid{grid-template-columns:1fr;gap:28px}.coz-hero{padding:28px 0 44px}.coz-gal{grid-template-columns:1fr 1fr}.coz-gal figure:first-child{grid-column:1/-1}.coz-gal figure:first-child img{aspect-ratio:4/3}}
+@media(max-width:560px){.coz-form{grid-template-columns:1fr;padding:20px}}
 @media(max-width:420px){.coz-prices b{font-size:28px}}
 .teasers.coz-four{grid-template-columns:repeat(4,1fr)}@media(max-width:1100px){.teasers.coz-four{grid-template-columns:1fr 1fr}}@media(max-width:640px){.teasers.coz-four{grid-template-columns:1fr}}

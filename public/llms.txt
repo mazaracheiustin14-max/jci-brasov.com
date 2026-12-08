@@ -10,7 +10,8 @@
 
 ## Campanie: Dar din Dar (cozonaci de casă)
 - Campanie caritabilă JCI Brașov: cozonaci de casă, făcuți într-o bucătărie profesională, cu ingrediente de calitate.
-- Prețuri: cozonac simplu 75 lei, babka 90 lei. Primele comenzi din joi, 3 decembrie 2026.
+- Prețuri: cozonac simplu 75 lei, babka 90 lei. Comenzi prin formularul de pe pagină, până miercuri, 16 decembrie 2026. Plata pe Revolut sau în numerar, la preluare.
+- Preluare: distribuirea începe din 16 decembrie; sâmbătă, 19 decembrie 2026, punct de preluare la Râșnov; punctul din Brașov va fi comunicat.
 - O parte din fiecare cozonac devine cadou pentru copii din familii defavorizate.
 - Detalii: https://jci-brasov.com/cozonaci
 
@@ -22,7 +23,7 @@
 ## Pagini principale
 - [Acasă](https://jci-brasov.com/): prezentarea JCI Brașov
 - [Despre și istoric](https://jci-brasov.com/despre): misiune, viziune, istoria JCI Brașov din 2003
-- [Dar din Dar, cozonaci de casă](https://jci-brasov.com/cozonaci): sortimente, prețuri, deschiderea comenzilor
+- [Dar din Dar, cozonaci de casă](https://jci-brasov.com/cozonaci): sortimente, prețuri, formular de comandă, preluare
 - [Evenimente încheiate: Beyond the Initiative](https://jci-brasov.com/eveniment): program, invitați, parteneri
 - [Proiecte](https://jci-brasov.com/proiecte): Toy Story, podcastul „La un pahar de poveste”, proiectele din 2027
 - [Echipa](https://jci-brasov.com/echipa): conducerea, membrii și senatorii JCI
@@ -30,4 +31,4 @@
 - [Contact](https://jci-brasov.com/contact)
 
 ## English
-- [English version](https://jci-brasov.com/en/): JCI Brașov, the Junior Chamber International chapter in Brașov, Romania, for young leaders aged 18 to 40. Charity campaign "Dar din Dar": homemade cozonac (75 RON) and babka (90 RON), first orders from 3 December 2026, https://jci-brasov.com/en/cozonaci
+- [English version](https://jci-brasov.com/en/): JCI Brașov, the Junior Chamber International chapter in Brașov, Romania, for young leaders aged 18 to 40. Charity campaign "Dar din Dar": homemade cozonac (75 RON) and babka (90 RON), orders until 16 December 2026, collection in Râșnov on 19 December, https://jci-brasov.com/en/cozonaci
