@@ -8,6 +8,7 @@ import { handleCheckin } from "./checkin.js";
 import { handleInvitatii } from "./invitatii.js";
 import { handleApp } from "./app.js";
 import { handleFeedback } from "./feedback.js";
+import { handleBanca } from "./banca.js";
 import { buildMultumire } from "./multumire.js";
 import { EVENT, CAPACITY, DEADLINE, EMAIL_RE, countRegistrations, registerPerson } from "./inscriere-core.js";
 import { sendRegistration } from "./meta-capi.js";
@@ -61,6 +62,11 @@ export default {
     // Invitații automate pe email (worker/invitatii.js): coada pentru Gmail și imaginea QR a biletului
     if (/^\/bilet\/[a-f0-9]{32}\/qr\.png$|^\/api\/invitatii\/|^\/dezabonare\/[a-f0-9]{32}$/.test(url.pathname) && env.DB) {
       const r = await handleInvitatii(request, env, url);
+      if (r) return r;
+    }
+    // Banca Dorințelor, 20 decembrie 2026 (worker/banca.js): înscriere, bilet cu QR, donație, intrare
+    if (/^\/banca\/|^\/api\/banca(\/staff)?$|^\/checkin\/banca$/.test(url.pathname)) {
+      const r = await handleBanca(request, env, url, ctx, { overLimit, tooMany, formErrorPage });
       if (r) return r;
     }
     // Bilete nominale cu QR și check-in la intrare (worker/checkin.js)

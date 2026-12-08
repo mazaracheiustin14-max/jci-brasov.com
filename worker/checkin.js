@@ -28,7 +28,7 @@ function eqConst(a, b) {
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function oraRo(utc) {
   if (!utc) return "";
   const d = new Date(utc.replace(" ", "T") + "Z");
@@ -41,7 +41,7 @@ const SEC_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Cache-Control": "no-store",
 };
-function html(body, status = 200, extra = {}) {
+export function html(body, status = 200, extra = {}) {
   return new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", ...SEC_HEADERS, ...extra } });
 }
 function json(obj, status = 200, extra = {}) {
@@ -271,7 +271,7 @@ function readCookie(request, name) {
   const m = c.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   return m ? decodeURIComponent(m[1]) : null;
 }
-async function staffSession(request, env) {
+export async function staffSession(request, env) {
   const v = readCookie(request, COOKIE);
   if (!v) return null;
   const [exp, who, sig] = v.split(".");
@@ -287,7 +287,7 @@ async function makeSession(env, who) {
   const sig = await hmac(await setting(env, "cookie_secret"), exp + "." + w);
   return `${COOKIE}=${encodeURIComponent(exp + "." + w + "." + sig)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_HOURS * 3600}`;
 }
-function sameOrigin(request) {
+export function sameOrigin(request) {
   const o = request.headers.get("Origin");
   return !o || o === new URL(request.url).origin || /^https:\/\/(www\.)?jci-brasov\.com$/.test(o) || /^http:\/\/localhost:\d+$/.test(o);
 }
@@ -520,7 +520,7 @@ async function exportCsv(env) {
 }
 
 // ---------- pagini ----------
-const CSS = `
+export const CHECKIN_CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
 @font-face{font-family:P;src:url(/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format('woff2');font-weight:200 800;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
 @font-face{font-family:P;src:url(/assets/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2) format('woff2');font-weight:200 800;unicode-range:U+0100-02AF,U+0218-021B,U+1E00-1EFF}
@@ -623,7 +623,7 @@ textarea{min-height:96px;resize:vertical}
 function shell(title, inner, scripts = "", bodyClass = "", head = "") {
   return `<!DOCTYPE html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#130F2D"><title>${esc(title)}</title>${head}
-<link rel="icon" href="/assets/img/favicon-32.png"><style>${CSS}</style></head><body${bodyClass ? ` class="${bodyClass}"` : ""}><div class="w">
+<link rel="icon" href="/assets/img/favicon-32.png"><style>${CHECKIN_CSS}</style></head><body${bodyClass ? ` class="${bodyClass}"` : ""}><div class="w">
 <div class="top"><img src="/assets/img/logo-jci-brasov-invers.png" alt="JCI Brașov"><span class="pill">BEYOND THE INITIATIVE</span></div>
 ${inner}</div>${scripts}</body></html>`;
 }
@@ -742,6 +742,7 @@ function dashboardPage(s) {
 <div class="card mt"><p class="lab">BLOCURI, CÂȚI AU PRIMIT ECUSON</p><p class="val" style="color:#fff" id="blk">Nimeni încă.</p></div>
 <div class="card mt"><p class="lab">CAUTĂ DUPĂ NUME, EMAIL SAU TELEFON</p><input id="q" class="mt" placeholder="ex. Popescu" autocomplete="off" enterkeyhint="search"><div id="rez"></div></div>
 <div class="card mt"><p class="lab">ULTIMELE INTRĂRI</p><div id="ult"><p class="muted mt">Nimeni încă.</p></div></div>
+<a class="btn b-green mt" href="/checkin/banca">Banca Dorințelor, 20 decembrie</a>
 <a class="btn b-red mt" href="/checkin/plecari">Plecări și mutări la Blitz Networking</a>
 <a class="btn b-blue mt" href="/checkin/print">Stația de printare ecusoane (laptop)</a>
 <a class="btn b-blue mt" href="/checkin/apeluri">Apeluri și contacte</a>

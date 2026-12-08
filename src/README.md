@@ -292,3 +292,16 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Pagina `/beyond-multumim` (worker): același e-mail ca pagină web, cu „Bună,” în loc de nume și fără dezabonare, pentru linkul din comunitatea de WhatsApp.
 - Dezabonare: `/dezabonare/<cod>` (pagină cu buton, POST) scrie `inscrieri.dezabonat`; mulțumirile îi sar pe cei dezabonați.
 - Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.
+
+## Banca Dorințelor, 20 decembrie 2026 (8 dec 2026)
+- `banca.py` (după `cozonaci.py`; idempotent; fără script inline nou, deci nu cere `security.py`): generează `/banca-dorintelor` pe scheletul paginii `/cozonaci`,
+  cu `assets/css/banca.css` și `assets/js/banca.js` (totalul donației și verificarea formularului). Pagina are temă proprie, deschisă, cu titluri în Roboto Slab
+  (`assets/fonts/roboto-slab-*`; Arvo nu are ă, ș, ț). Textele sunt în script (CARDS, STEPS, INFO, FAQ, main_html).
+- Bilet: donație de 50 lei de adult, copiii gratuit, pe Revolut (revolut.me/iustinmazarache) sau numerar la intrare. Prețul și linkul stau în două locuri:
+  `PRET`/`REVOLUT` în `banca.py` și `PRET_ADULT`/`REVOLUT` în `worker/banca.js`.
+- `worker/banca.js`, tabel propriu în D1, `banca_inscrieri` (creat la prima cerere): `/api/banca` salvează înscrierea și duce la `/banca/bilet/<cod>` (QR, suma, butonul Revolut).
+  O adresă deja înscrisă nu vede biletul; i se retrimite pe e-mail. QR-ul duce la `/banca/c/<cod>`: pentru echipa conectată la `/checkin` e fișa de la intrare
+  (donație primită în numerar sau pe Revolut, confirmarea intrării, anulări), pentru oricine altcineva duce la bilet. Panoul: `/checkin/banca` (totaluri, căutare, export CSV cu `?csv=1`).
+- E-mailul cu biletul pleacă prin scriptul din Gmail: `/api/invitatii/de-trimis` dă, după formulare, rândurile cu `email_trimis` NULL (mod „banca”, id `-(2000000000 + id)`).
+  Organizatorii primesc anunțul fiecărei înscrieri prin coada `formulare`.
+- Test: `node --no-warnings src/tests/banca.test.mjs`. De actualizat manual când se publică: `worker/kb.js`, `llms.txt`, meniul și prima pagină (încă nelegate).

@@ -7,6 +7,7 @@
 import qrcode from "./qrcode.mjs";
 import { paidVipCond } from "./domenii.js";
 import { buildMultumire, MULT_BASE } from "./multumire.js";
+import { pendingBanca, markBanca, BANCA_BASE } from "./banca.js";
 
 const EVENT = "beyond-2026";
 const SITE = "https://jci-brasov.com";
@@ -283,6 +284,9 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
   if (p === "/api/invitatii/de-trimis") {
     const forms = await pendingForms(env);
     if (forms.length) return json({ mod: "formulare", items: forms });
+    // Biletele Banca Dorințelor (worker/banca.js): pleacă imediat după formulare, indiferent de modul invitațiilor.
+    const banca = await pendingBanca(env, url.searchParams.get("v") === "2");
+    if (banca.length) return json({ mod: "banca", items: banca });
     await env.DB.prepare("UPDATE inscrieri SET token = lower(hex(randomblob(16))) WHERE token IS NULL").run();
     const mod = (await setting(env, "invit_mod")) || "test";
     const allowed = ((await setting(env, "invit_test")) || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
@@ -323,6 +327,10 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
   const id = Number(b.id);
   if (!Number.isInteger(id)) return json({ error: "id" }, 400);
   const val = b.ok ? new Date().toISOString().slice(0, 19).replace("T", " ") : "eroare: " + String(b.eroare || "").slice(0, 200);
+  if (id <= -BANCA_BASE) {
+    await markBanca(env, id, val);
+    return json({ ok: true });
+  }
   if (id <= -FORM_BASE) {
     // trimis=1: a plecat; trimis=3: Gmail a refuzat adresa (nu se mai reîncearcă)
     await env.DB.prepare("UPDATE formulare SET trimis=?, dest=?, eroare=? WHERE id=? AND trimis=0").bind(b.ok ? 1 : 3, "gmail, " + val, b.ok ? null : String(b.eroare || "").slice(0, 200), -id - FORM_BASE).run();
