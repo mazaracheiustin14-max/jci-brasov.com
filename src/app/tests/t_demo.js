@@ -183,7 +183,7 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
   setRole(d,'u-m1');await sleep(150);
   ok(d.window.document.querySelectorAll('nav.tabs button').length===4,'membru are 4 sectiuni');
   ok(!/Tablou|Cotizații|Cheltuieli/.test(d.window.document.querySelector('nav.tabs').textContent),'membrul nu vede sectiuni financiare');
-  click(d,'nav.tabs [data-id="profil"]');await sleep(80);
+  click(d,'[data-act="goprofil"]');await sleep(80);
   ok(/Membru activ/.test(txt(d)),'membru isi vede insigna');
   ok(!/RON/.test(txt(d)),'membrul nu vede nicio suma');
 
@@ -205,7 +205,7 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
   click(d,'[data-act="goprofil"]');await sleep(80);
   ok(/Funcția mea/.test(txt(d))&&/Vicepreședinte trezorier/.test(txt(d)),'trezorier: Functia mea');
   setRole(d,'u-m1');await sleep(150);
-  click(d,'nav.tabs [data-id="profil"]');await sleep(80);
+  click(d,'[data-act="goprofil"]');await sleep(80);
   ok(!/Funcția mea/.test(txt(d)),'membrul nu are Functia mea');
 
   // ===== evenimente si voturi: membru =====
@@ -695,6 +695,63 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     const mf=JSON.parse(fs.readFileSync(path.join(A,'manifest.webmanifest'),'utf8'));
     ok(mf.name==='JCI Business'&&mf.short_name==='JIB'&&mf.start_url==='/app'&&mf.scope==='/app'&&mf.display==='standalone'&&mf.icons.some(i=>i.purpose==='maskable'&&i.sizes==='512x512')&&mf.icons.some(i=>i.sizes==='192x192')&&mf.icons.every(i=>fs.existsSync(path.join(A,'img',path.basename(i.src)))),'instalare: manifestul are nume, start_url, scope, standalone si pictogramele');
     ok(/rel="manifest" href="\/app\/manifest\.webmanifest"/.test(fs.readFileSync(path.join(A,'index.html'),'utf8'))&&/apple-touch-icon/.test(fs.readFileSync(path.join(A,'index.html'),'utf8')),'instalare: pagina leaga manifestul si apple-touch-icon');
+  }
+
+  /* ===== NOTIFICARI PE TELEFON ===== */
+  {
+    const swSrc=fs.readFileSync(path.join(__dirname,'..','sw.js'),'utf8');
+    const swCode=swSrc.replace(/\/\*[\s\S]*?\*\//g,'');
+    ok(/addEventListener\("push"/.test(swCode)&&/addEventListener\("notificationclick"/.test(swCode)&&(swCode.match(/addEventListener\(/g)||[]).length===2,'notificari: service worker-ul are doar push si notificationclick');
+    ok(!/fetch|caches|importScripts|skipWaiting|clients\.claim/.test(swCode),'notificari: service worker-ul nu are fetch, cache, skipWaiting sau claim');
+    ok(fs.readFileSync(path.join(A,'..','..','public','app','sw.js'),'utf8')===swSrc&&!/·/.test(swSrc),'notificari: sw.js construit e cel din sursa, fara punct de mijloc');
+    /* demo: elementul se vede, dar nu activeaza nimic */
+    let x=await mk();
+    click(x,'[data-act="goprofil"]');await sleep(100);
+    ok(/Notificări pe telefon/.test(txt(x))&&x.window.document.querySelector('[data-act="pushon"]'),'notificari (demo): pe Profil apare elementul cu „Activează notificările”');
+    click(x,'[data-act="pushon"]');await sleep(60);
+    ok(/modul demonstrativ/.test(x.window.document.getElementById('toast').textContent),'notificari (demo): apasarea explica ca nu se poate activa in demo');
+    click(x,'nav.tabs [data-id="director"]');await sleep(80);
+    ok(!x.window.document.getElementById('pushbox'),'notificari: elementul apare doar pe Profil');
+    ok(!/·/.test(x.window.document.getElementById('app').textContent),'notificari: niciun punct de mijloc');
+    /* server simulat, cu service worker si push simulate */
+    const mkS=async(o)=>{
+      o=o||{};const st={calls:[],perm:o.perm||'default',reqPerm:0,register:null,subscribed:null,unsubscribed:0,sub:null};
+      const fakeFetch=async(url,b)=>{const body=b&&b.body?JSON.parse(b.body):null;st.calls.push([url,body]);const j=(v,s=200)=>({status:s,json:async()=>v});
+        if(url==='/api/app/me')return j({id:'m1',isOwner:false,name:'Membru Fictiv',state:'active',branch:'Brașov',role:o.role||'member',title:'',needCred:false});
+        if(url==='/api/app/push')return body.op==='key'?j({ok:true,key:'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}):j({ok:true});
+        if(url==='/api/app/pull'){const out={rev:{},data:{},errors:{}};body.paths.forEach(p=>{out.rev[p]=1;out.data[p]=p==='roles'?[{id:'m1',role:o.role||'member',branch:'Brașov',name:'Membru Fictiv'}]:p==='branchlist'?[{id:'brasov',name:'Brașov'}]:p==='profiles'?[{id:'m1',name:'Membru Fictiv',branch:'Brașov',consent:{}}]:p==='badges'?[{id:'m1',verified:true,active:true,branch:'Brașov'}]:[]});return j(out)}
+        return j({});};
+      const subObj=()=>({endpoint:'https://fcm.googleapis.com/fcm/send/abc',toJSON(){return{endpoint:this.endpoint,keys:{p256dh:'P',auth:'A'}}},unsubscribe:async()=>{st.unsubscribed++;st.sub=null;return true}});
+      const reg={installing:null,waiting:null,active:{state:'activated'},pushManager:{getSubscription:async()=>st.sub,subscribe:async(a)=>{st.subscribed=a;st.sub=subObj();return st.sub}}};
+      const d=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/app',beforeParse(w){w.scrollTo=()=>{};w.matchMedia=()=>({matches:!!o.standalone});w.fetch=fakeFetch;
+        if(o.ua)Object.defineProperty(w.navigator,'userAgent',{value:o.ua});
+        if(o.supported!==false){w.PushManager=function(){};w.Notification={get permission(){return st.perm},requestPermission:async()=>{st.reqPerm++;st.perm=o.answer||'granted';return st.perm}};
+          Object.defineProperty(w.navigator,'serviceWorker',{value:{register:async(u,op)=>{st.register=[u,op];return reg},getRegistration:async()=>reg,addEventListener(){}},configurable:true});}}});
+      await sleep(500);return{d,st};
+    };
+    let {d,st}=await mkS();click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(/Primiți o notificare pe telefon pentru voturi și evenimente noi din filială\./.test(txt(d))&&!/cereri noi de contactat/.test(txt(d)),'notificari: membrul simplu vede doar voturi si evenimente');
+    ok(d.window.document.querySelector('[data-act="pushon"]')&&st.reqPerm===0&&!st.register,'notificari: nicio cerere de permisiune si niciun service worker inainte de apasare');
+    click(d,'[data-act="pushon"]');await sleep(300);
+    ok(st.reqPerm===1&&st.register&&st.register[0]==='/app/sw.js'&&st.register[1].scope==='/app/','notificari: la apasare se cere permisiunea o data si se inregistreaza /app/sw.js cu scope /app/');
+    ok(st.subscribed&&st.subscribed.userVisibleOnly===true&&st.subscribed.applicationServerKey.length===65,'notificari: abonare cu userVisibleOnly si cheia VAPID de 65 de octeti');
+    ok(st.calls.some(c=>c[0]==='/api/app/push'&&c[1].op==='key')&&st.calls.some(c=>c[0]==='/api/app/push'&&c[1].op==='subscribe'&&c[1].sub.endpoint==='https://fcm.googleapis.com/fcm/send/abc'&&c[1].sub.keys.auth==='A'),'notificari: abonamentul se trimite serverului');
+    ok(/Notificările sunt active pe acest telefon/.test(txt(d))&&d.window.document.querySelector('[data-act="pushoff"]')&&!d.window.document.querySelector('[data-act="pushon"]'),'notificari: dupa activare apare starea activa si „Dezactivează”');
+    click(d,'[data-act="pushoff"]');await sleep(300);
+    ok(st.unsubscribed===1&&st.calls.some(c=>c[0]==='/api/app/push'&&c[1].op==='unsubscribe'&&c[1].endpoint==='https://fcm.googleapis.com/fcm/send/abc')&&d.window.document.querySelector('[data-act="pushon"]'),'notificari: dezactivarea sterge abonamentul din browser si de pe server');
+    ok(!/·/.test(d.window.document.getElementById('app').textContent),'notificari: niciun punct de mijloc (server)');
+    ({d,st}=await mkS({role:'president'}));click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(/voturi și evenimente noi din filială și cereri noi de contactat/.test(txt(d)),'notificari: presedintele vede si cererile noi de contactat');
+    ({d,st}=await mkS({perm:'denied'}));click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(/blocate în setările telefonului/.test(txt(d))&&!d.window.document.querySelector('[data-act="pushon"]'),'notificari: permisiune blocata: explicatie, fara buton');
+    ({d,st}=await mkS({answer:'denied'}));click(d,'[data-act="goprofil"]');await sleep(300);click(d,'[data-act="pushon"]');await sleep(300);
+    ok(st.reqPerm===1&&!st.register&&/blocate/.test(txt(d)),'notificari: refuzul la cerere nu inregistreaza nimic');
+    ({d,st}=await mkS({supported:false,ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'}));click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(/doar în aplicația instalată pe ecranul principal/.test(txt(d))&&/Instalați mai întâi aplicația/.test(txt(d))&&!d.window.document.querySelector('[data-act="pushon"]'),'notificari: iPhone neinstalat (Safari): text ca aplicatia trebuie instalata mai intai, fara buton');
+    ({d,st}=await mkS({supported:false}));click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(!d.window.document.getElementById('pushbox'),'notificari: browser fara suport: elementul nu apare');
+    ({d,st}=await mkS({ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',standalone:true}));click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(d.window.document.querySelector('[data-act="pushon"]'),'notificari: iPhone cu aplicatia instalata: butonul apare');
   }
 
   /* ===== CATALOGUL DE COMPONENTE (/app?ui) ===== */

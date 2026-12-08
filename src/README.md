@@ -332,3 +332,11 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
   (ce s-a comandat, totalul, butonul Revolut, preluarea). Prețurile: `PRET`; linkul Revolut: `REVOLUT` (același și în `cozonaci.py`). Organizatorii primesc anunțul prin coada de formulare.
 - Panoul echipei: `/checkin/cozonaci` (totaluri pe sortimente și pe puncte de preluare, cine a comandat, plătit pe Revolut sau numerar, predat, anulare, export CSV cu `?csv=1`).
 - Test: `node --no-warnings src/tests/cozonaci.test.mjs`. Rulare: `python3 src/cozonaci.py && python3 src/galerie.py && python3 src/banca.py && python3 src/security.py`.
+
+## Notificări push în aplicația /app (9 dec 2026)
+- Detalii și tabelul cu destinatari: `src/app/README.md`, secțiunea „Notificări pe telefon”. Pe scurt: Web Push standard (VAPID), fără servicii terțe, cu `worker/push.js`.
+- Declanșatoare în site: `worker/index.js` (formularele de înscriere și aderare, după salvare) și `worker/feedback.js` (prima trimitere completă cu contact), ambele prin `ctx.waitUntil`,
+  în `try/catch`, fără efect asupra răspunsului. `worker/app.js` trimite la evenimente și voturi noi.
+- Service worker-ul `/app/sw.js` are scope `/app/`, fără fetch și fără cache; paginile publice nu îl încarcă și nu pot fi afectate. `_headers` și `security.py` nu s-au schimbat
+  (CSP `default-src 'self'` acoperă `worker-src`); `worker/index.js` pune `Cache-Control: no-cache` pe `/app/sw.js`, ca să se actualizeze la fiecare deschidere.
+- Cheile VAPID se generează pe server la prima folosire (`setari`: `app_vapid_pub`, `app_vapid_jwk`). Nu se pun în depozit.

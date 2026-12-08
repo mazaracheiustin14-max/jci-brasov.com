@@ -733,6 +733,131 @@ r=await W(VPP,RP,"l5",fisa({type:"membri",name:"Ana",phone:"0700000101",email:""
 r=await L(VPP);ok(r.j.members.length===0&&nm(r.j.volunteers)==="Ana Fictiva","L6 fisa de membri pentru Ana: lista de membri goala, Ana ramane la voluntari");
 r=await W(VPP,RP,"l6",fisa({type:"membri",name:"Ref",leadKey:"x".repeat(81)}));ok(r.status===400,"L7 referinta prea lunga respinsa");
 }
+// ---------- notificari pe telefon (Web Push): cine primeste ce, abonare, stergere, continut, criptare ----------
+{
+const {createECDH,randomBytes,hkdfSync,createDecipheriv,webcrypto}=await import("node:crypto");
+const {notifyNewLead}=await import("../../../worker/app.js");
+const {handleFeedback}=await import("../../../worker/feedback.js");
+const {encryptPayload,b64u,endpointOk}=await import("../../../worker/push.js");
+const {register}=await import("node:module");register(new URL("./cf-hook.mjs",import.meta.url));
+const worker=(await import("../../../worker/index.js")).default;
+const bu=(b)=>Buffer.from(b).toString("base64url");
+const mkSub=(name)=>{const e=createECDH("prime256v1");e.generateKeys();return{name,ecdh:e,pub:e.getPublicKey(),auth:randomBytes(16),endpoint:"https://fcm.googleapis.com/fcm/send/"+name}};
+const subBody=(s)=>({op:"subscribe",sub:{endpoint:s.endpoint,keys:{p256dh:bu(s.pub),auth:bu(s.auth)}}});
+const PSH=(ck,b)=>api("/api/app/push",{cookie:ck,body:b});
+// decriptare independenta (node:crypto) dupa RFC 8291, cu cheia privata a abonatului de test
+const decrypt=(body,s)=>{body=Buffer.from(body);const salt=body.subarray(0,16),rs=body.readUInt32BE(16),idl=body[20],asPub=body.subarray(21,21+idl),ct=body.subarray(21+idl);
+ const ecdh=s.ecdh.computeSecret(asPub);
+ const ikm=Buffer.from(hkdfSync("sha256",ecdh,s.auth,Buffer.concat([Buffer.from("WebPush: info\0"),s.pub,asPub]),32));
+ const cek=Buffer.from(hkdfSync("sha256",ikm,salt,"Content-Encoding: aes128gcm\0",16)),nonce=Buffer.from(hkdfSync("sha256",ikm,salt,"Content-Encoding: nonce\0",12));
+ const d=createDecipheriv("aes-128-gcm",cek,nonce);d.setAuthTag(ct.subarray(ct.length-16));
+ const pt=Buffer.concat([d.update(ct.subarray(0,ct.length-16)),d.final()]);
+ const end=pt.lastIndexOf(2);return{rs,idl,json:JSON.parse(pt.subarray(0,end).toString("utf8")),pad:pt.subarray(end+1)}};
+const SENT=[];let mode=()=>201;const realFetch=globalThis.fetch;
+globalThis.fetch=async(u,init)=>{u=String(u);if(/^https:\/\/fcm\.googleapis\.com\//.test(u)){const s={url:u,init};SENT.push(s);const m=mode(s);if(m==="throw")throw new Error("retea cazuta");return new Response(null,{status:m})}return new Response("{}",{status:500})};
+const who=()=>[...new Set(SENT.map(s=>s.url.split("/").pop()))].sort().join(",");
+const rows_=(q,...a)=>env.DB._db.prepare(q).all(...a);
+const SUBS={};for(const [id,ck] of [["ana",ANA2],["vpp",VPP],["mia",MIA],["tim",TIM],["nic",NIC],["clu1",CLU1],["pcluj",PCLUJ],["nat",NAT],["cora",CORA]]){SUBS[id]=mkSub(id);SUBS[id].ck=ck}
+// abonare
+r=await api("/api/app/push",{body:{op:"key"}});ok(r.status===401,"P1 fara sesiune: 401");
+r=await PSH(MOD,{op:"key"});ok(r.status===403,"P1 administratorul tehnic nu are notificari");
+r=await PSH(ANA2,{op:"key"});ok(r.status===200&&/^[A-Za-z0-9_-]{87}$/.test(r.j.key),"P1 cheia publica VAPID (65 de octeti, base64url) se genereaza la prima cerere");
+const K1=r.j.key;r=await PSH(MIA,{op:"key"});ok(r.j.key===K1,"P1 aceeasi cheie la a doua cerere (generata o singura data)");
+ok(rows_("SELECT cheie FROM setari WHERE cheie IN ('app_vapid_pub','app_vapid_jwk')").length===2,"P1 cheile VAPID sunt in tabelul setari, nu in cod");
+for(const id of Object.keys(SUBS)){r=await PSH(SUBS[id].ck,subBody(SUBS[id]));ok(r.status===200,"P2 abonare "+id)}
+ok(rows_("SELECT * FROM app_push").length===Object.keys(SUBS).length,"P2 cate un abonament pe cont");
+for(const [nm,b] of [["adresa pe alt server",{endpoint:"https://exemplu.ro/push/1"}],["http",{endpoint:"http://fcm.googleapis.com/fcm/send/x"}],["gazda inselatoare",{endpoint:"https://fcm.googleapis.com.exemplu.ro/x"}],["cu parola in adresa",{endpoint:"https://u:p@fcm.googleapis.com/x"}],["cu port",{endpoint:"https://fcm.googleapis.com:8443/x"}],["adresa interna",{endpoint:"https://127.0.0.1/x"}]]){
+  r=await PSH(MIA,{op:"subscribe",sub:{...b,keys:{p256dh:bu(SUBS.mia.pub),auth:bu(SUBS.mia.auth)}}});ok(r.status===400,"P3 abonament respins: "+nm)}
+r=await PSH(MIA,{op:"subscribe",sub:{endpoint:"https://fcm.googleapis.com/fcm/send/x",keys:{p256dh:"scurt",auth:bu(SUBS.mia.auth)}}});ok(r.status===400,"P3 cheie publica invalida respinsa");
+r=await PSH(MIA,{op:"subscribe",sub:{endpoint:"https://fcm.googleapis.com/fcm/send/x",keys:{p256dh:bu(SUBS.mia.pub),auth:"scurt"}}});ok(r.status===400,"P3 secret de autentificare invalid respins");
+r=await PSH(MIA,{op:"nimic"});ok(r.status===400,"P3 operatie necunoscuta respinsa");
+ok(endpointOk("https://web.push.apple.com/x")&&endpointOk("https://updates.push.services.mozilla.com/wpush/v2/x")&&endpointOk("https://wns2-par02p.notify.windows.com/x"),"P3 serviciile Apple, Mozilla si Windows sunt acceptate");
+// limita de 5 pe cont
+{const extra=[1,2,3,4,5,6,7].map(i=>mkSub("lim"+i));for(const s of extra){r=await PSH(OLI,subBody(s));await new Promise(x=>setTimeout(x,3))}
+ const mine=rows_("SELECT endpoint FROM app_push WHERE user_id='oli'");ok(mine.length===5,"P4 cel mult 5 abonamente pe cont");
+ ok(mine.some(x=>x.endpoint.endsWith("lim7"))&&!mine.some(x=>x.endpoint.endsWith("lim1")),"P4 se pastreaza cele mai noi, cele mai vechi se sterg");
+ env.DB._db.prepare("DELETE FROM app_push WHERE user_id='oli'").run();}
+// un abonament apartine unui singur cont (telefon care trece la alt cont)
+{const s=mkSub("mutat");await PSH(MIA,subBody(s));await PSH(NIC,subBody(s));const x=rows_("SELECT user_id FROM app_push WHERE endpoint=?",s.endpoint);ok(x.length===1&&x[0].user_id==="nic","P4 acelasi abonament la alt cont se muta, nu se dubleaza");
+ r=await PSH(MIA,{op:"unsubscribe",endpoint:s.endpoint});ok(rows_("SELECT 1 FROM app_push WHERE endpoint=?",s.endpoint).length===1,"P4 un cont nu sterge abonamentul altui cont");
+ r=await PSH(NIC,{op:"unsubscribe",endpoint:s.endpoint});ok(r.status===200&&rows_("SELECT 1 FROM app_push WHERE endpoint=?",s.endpoint).length===0,"P4 dezabonare: abonamentul se sterge");}
+// (a) cerere noua de contactat: doar presedintele si VP Proiecte din Brasov
+SENT.length=0;await notifyNewLead(env);
+ok(who()==="ana,vpp","P5 cerere de contactat: doar presedintele si VP Proiecte din Brasov (nu membrii, trezorierul, board cu alt titlu, nici cei din Cluj, nici nationalul)");
+{const m=SENT.find(s=>s.url.endsWith("/vpp"));const h=m.init.headers;const d=decrypt(m.init.body,SUBS.vpp);
+ ok(h["Content-Encoding"]==="aes128gcm"&&h.TTL==="86400"&&d.rs===4096&&d.idl===65,"P5 antete si structura aes128gcm (RFC 8188/8291)");
+ ok(d.json.title==="Cerere nouă de contactat"&&d.json.body==="O persoană nouă așteaptă să fie contactată. Deschideți fila Recrutare."&&d.json.url==="/app#recrutare","P5 continutul decriptat cu cheia privata a abonatului e cel generic");
+ ok(Object.keys(d.json).sort().join()==="body,tag,title,url"&&!/[0-9]{4}|@|Fictiv|Persoana/.test(JSON.stringify(d.json)),"P5 fara date personale in continut");
+ const am=/^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)$/.exec(h.Authorization);ok(!!am&&am[4]===K1,"P5 antet VAPID cu cheia publica a serverului");
+ const claims=JSON.parse(Buffer.from(am[2],"base64url"));ok(JSON.parse(Buffer.from(am[1],"base64url")).alg==="ES256"&&claims.aud==="https://fcm.googleapis.com"&&claims.exp>Date.now()/1000&&claims.exp<=Date.now()/1000+12*3600+5&&/^mailto:/.test(claims.sub),"P5 JWT: ES256, aud = originea serviciului, exp sub 12 ore, sub mailto");
+ const pk=await webcrypto.subtle.importKey("raw",Buffer.from(K1,"base64url"),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+ ok(await webcrypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},pk,Buffer.from(am[3],"base64url"),Buffer.from(am[1]+"."+am[2])),"P5 semnatura JWT se verifica cu cheia publica (ES256 r||s)");}
+// criptare: dus-intors cu mesaj lung si scurt, sare diferita la fiecare mesaj
+{const s=mkSub("rt");for(const t of ["a","Vot nou: Locație ăâîșț "+"x".repeat(300)]){const b=await encryptPayload(new TextEncoder().encode(JSON.stringify({t})),bu(s.pub),bu(s.auth));ok(decrypt(b,s).json.t===t,"P6 dus-intors aes128gcm, "+t.length+" caractere")}
+ const b1=await encryptPayload(new Uint8Array([1]),bu(s.pub),bu(s.auth)),b2=await encryptPayload(new Uint8Array([1]),bu(s.pub),bu(s.auth));ok(Buffer.compare(b1.subarray(0,16),b2.subarray(0,16))!==0,"P6 sare si cheie efemera noi la fiecare mesaj");
+ let bad=false;try{decrypt(b1,{...mkSub("alt"),auth:s.auth})}catch(e){bad=true}ok(bad,"P6 alta cheie privata nu poate decripta");}
+// (b) eveniment nou: membrii activi ai filialei, fara creator; doar la creare
+SENT.length=0;r=await W(ANA2,EVP,"pv1",evBody({title:"Eveniment cu notificare"}));ok(r.status===200,"P7 presedintele creeaza eveniment");
+ok(who()==="mia,nat,nic,tim,vpp","P7 eveniment nou: membrii Brasovului, fara creator si fara alte filiale: "+who());
+{const m=SENT.find(s=>s.url.endsWith("/mia"));const d=decrypt(m.init.body,SUBS.mia);ok(d.json.title==="Eveniment nou"&&d.json.body.startsWith("Eveniment cu notificare, ")&&/\d{2}\.\d{2}\.\d{4}$/.test(d.json.body)&&d.json.url==="/app#evenimente","P7 continut: titlul si data evenimentului")}
+SENT.length=0;r=await W(ANA2,EVP,"pv1",evBody({title:"Eveniment cu notificare",note:"Modificat"}));ok(r.status===200&&SENT.length===0,"P7 modificarea unui eveniment nu notifica din nou");
+SENT.length=0;r=await W(ANA2,EVP,"pv9",evBody({title:"A"}));ok(r.status===400&&SENT.length===0,"P7 eveniment respins: fara notificare");
+SENT.length=0;r=await W(MIA,EVP,"pv8",evBody());ok(r.status===403&&SENT.length===0,"P7 scriere fara drept: fara notificare");
+// (c) vot nou
+const NATK=(await api("/api/app/me",{method:"GET",cookie:CORA})).j.role==="national"?CORA:NAT;const natId=NATK===CORA?"cora":"nat";
+SENT.length=0;r=await W(NATK,NP,"pv2",{title:"Vot national cu notificare",options:oN,closes:fut});ok(r.status===200,"P8 nationalul creeaza vot national");
+ok(who()==="ana,pcluj","P8 vot national: doar presedintii de filiala (nu creatorul, nu membrii, nu VP): "+who());
+{const m=SENT.find(s=>s.url.endsWith("/ana"));const d=decrypt(m.init.body,SUBS.ana);ok(d.json.title==="Vot nou"&&d.json.body==="Vot national cu notificare"&&d.json.url==="/app#voturi","P8 continut: titlul votului")}
+SENT.length=0;r=await W(NATK,NP,"pv2",{title:"Vot national cu notificare",options:oN,closes:fut,cancelled:true});ok(r.status===200&&SENT.length===0,"P8 modificarea sau anularea unui vot nu notifica");
+SENT.length=0;r=await W(ANA2,BPP,"pv3",{title:"Vot de filiala cu notificare",options:oB,closes:fut});ok(r.status===200,"P8 presedintele creeaza vot de filiala");
+ok(who()==="mia,nat,nic,tim,vpp"&&natId==="cora","P8 vot de filiala: membrii activi ai filialei, fara creator si fara presedintele national: "+who());
+// stergeri: logout, excludere, resetare acces, 404/410
+{const lo=await addM2(ANA2,"xlo","Xavi Logout","Brașov",true),ex=await addM2(ANA2,"xex","Xena Exclusa","Brașov",true),rs=await addM2(ANA2,"xrs","Xia Reset","Brașov",true);
+ const sl=mkSub("xlo"),se=mkSub("xex"),sr=mkSub("xrs"),sl2=mkSub("xlo2");
+ await PSH(lo,subBody(sl));await PSH(ex,subBody(se));await PSH(rs,subBody(sr));
+ const lo2=(await api("/api/app/passlogin",{body:CRED.xlo})).cookie;await PSH(lo2,subBody(sl2));
+ const cnt=(id)=>rows_("SELECT 1 FROM app_push WHERE user_id=?",id).length;
+ ok(cnt("xlo")===2,"P9 doua telefoane pe acelasi cont");
+ await api("/api/app/logout",{cookie:lo2,body:{}});ok(rows_("SELECT endpoint FROM app_push WHERE user_id='xlo'").map(x=>x.endpoint).join()===sl.endpoint,"P9 la iesirea din cont se sterge doar abonamentul sesiunii respective");
+ await api("/api/app/logout",{cookie:lo,body:{}});ok(cnt("xlo")===0,"P9 la iesirea din cont se sterge abonamentul");
+ r=await A(ANA2,{op:"exclude",memberId:"xex"});ok(r.status===200&&cnt("xex")===0,"P9 la excludere se sterg abonamentele");
+ r=await A(ANA2,{op:"resetAccess",memberId:"xrs"});ok(r.status===200&&cnt("xrs")===0,"P9 la resetarea accesului se sterg abonamentele");}
+// 404 si 410 sterg abonamentul; alte erori nu
+{SENT.length=0;mode=(s)=>s.url.endsWith("/mia")?410:s.url.endsWith("/tim")?404:s.url.endsWith("/nic")?500:201;
+ r=await W(ANA2,EVP,"pv4",evBody({title:"Eveniment cu abonamente moarte"}));ok(r.status===200,"P10 evenimentul se salveaza chiar daca serviciul de push raspunde cu erori");
+ const left=rows_("SELECT user_id FROM app_push").map(x=>x.user_id);ok(!left.includes("mia")&&!left.includes("tim")&&left.includes("nic")&&left.includes("vpp"),"P10 410 si 404 sterg abonamentul; 500 nu");
+ SENT.length=0;mode=()=>"throw";r=await W(ANA2,EVP,"pv5",evBody({title:"Eveniment cu retea cazuta"}));ok(r.status===200&&rows_("SELECT 1 FROM app_push").length===left.length,"P10 retea cazuta: evenimentul se salveaza, abonamentele raman");
+ mode=()=>201;}
+// formularul public si chestionarul de feedback nu se strica cand push-ul pica
+{const PEND=[];const ctx={waitUntil:(p)=>PEND.push(p)};
+ const envF={...env,MAIL:{send:async()=>{}},DEST:"destinatar@exemplu.ro"};
+ const form=(subj)=>{const f=new FormData();f.set("email","persoana.fictiva@exemplu.ro");f.set("_subject",subj);f.set("nume","Persoana Fictiva");f.set("telefon","0700000999");return new Request(ORI+"/api/form",{method:"POST",body:f,headers:{Origin:ORI,"CF-Connecting-IP":"203.0.113.9"}})};
+ for(const [nm,md] of [["serviciul de push da eroare",()=>500],["reteaua push cade",()=>"throw"],["totul merge",()=>201]]){
+  SENT.length=0;PEND.length=0;mode=md;const rr=await worker.fetch(form("Cerere nouă de înscriere JCI Brașov"),envF,ctx);
+  ok(rr.status===303,"P11 formularul de inscriere se trimite normal ("+nm+"): "+rr.status);
+  await Promise.all(PEND);ok(md()===201?who()==="ana,vpp":true,"P11 notificare de cerere noua"+(md()===201?": ana,vpp":" tentata, fara efect asupra raspunsului"));
+  ok(PEND.length===1,"P11 o singura notificare in fundal pentru o cerere");}
+ mode=()=>201;SENT.length=0;PEND.length=0;let rr=await worker.fetch(form("Mesaj de contact oarecare"),envF,ctx);await Promise.all(PEND);ok(rr.status===303&&PEND.length===0&&SENT.length===0,"P11 alt formular: fara notificare de recrutare");
+ SENT.length=0;PEND.length=0;rr=await worker.fetch(form("Feedback Beyond the Initiative: cerere de contact"),envF,ctx);await Promise.all(PEND);ok(PEND.length===0&&SENT.length===0,"P11 cererea de contact din feedback nu notifica de doua ori prin formulare");
+ env.DB._db.exec("DELETE FROM rate_log");
+ SENT.length=0;PEND.length=0;rr=await worker.fetch(form("Cerere nouă de înscriere JCI Brașov"),envF,undefined);ok(rr.status===303&&SENT.length===0,"P11 fara ctx.waitUntil formularul tot merge, fara notificare");
+ env.DB._db.exec("ALTER TABLE feedback RENAME TO feedback_leads");
+ // feedback: o singura notificare la prima trimitere completa cu contact si dorinta de implicare
+ const fb=(o)=>{const f=new URLSearchParams({total:"5",nps:"9",...o});return handleFeedback(new Request(ORI+"/api/feedback",{method:"POST",body:f}),env,new URL(ORI+"/api/feedback"),async()=>false,ctx)};
+ const rid1="ab".repeat(12);
+ SENT.length=0;PEND.length=0;rr=await fb({rid:rid1,implicare:"membru",nume:"Persoana Fictiva",contact:"0700000998"});await Promise.all(PEND);ok(rr.status===303&&PEND.length===1&&who()==="ana,vpp","P12 primul chestionar complet cu contact si implicare: o notificare");
+ SENT.length=0;PEND.length=0;rr=await fb({rid:rid1,implicare:"membru",nume:"Persoana Fictiva",contact:"0700000998",idee:"actualizare"});await Promise.all(PEND);ok(rr.status===303&&PEND.length===0&&SENT.length===0,"P12 actualizarea aceluiasi chestionar nu mai notifica");
+ for(const [nm,o] of [["fara contact",{implicare:"membru"}],["implicare nu",{implicare:"nu",contact:"0700000997"}],["fara implicare",{contact:"0700000996"}]]){
+  SENT.length=0;PEND.length=0;rr=await fb({rid:randomBytes(12).toString("hex"),...o});await Promise.all(PEND);ok(rr.status===303&&PEND.length===0&&SENT.length===0,"P12 "+nm+": fara notificare");}
+ mode=()=>500;PEND.length=0;rr=await fb({rid:randomBytes(12).toString("hex"),implicare:"voluntar",contact:"0700000995"});await Promise.all(PEND);ok(rr.status===303,"P12 chestionarul se salveaza si cand push-ul da eroare");
+ mode=()=>201;}
+// fara tabelul setari (cheile VAPID nu se pot genera): notificarile se opresc fara sa strice nimic
+{const keep=rows_("SELECT cheie, valoare FROM setari WHERE cheie LIKE 'app_vapid%'");env.DB._db.exec("DELETE FROM setari WHERE cheie LIKE 'app_vapid%'");
+ const orig=env.DB._db.exec.bind(env.DB._db);
+ SENT.length=0;await notifyNewLead(env);ok(who()==="ana,vpp","P13 daca lipsesc cheile, se genereaza din nou la prima trimitere");
+ ok(rows_("SELECT cheie FROM setari WHERE cheie LIKE 'app_vapid%'").length===2,"P13 cheile noi se salveaza");}
+globalThis.fetch=realFetch;
+}
 // predarea functiei duce si dreptul
 r=await A(VPP,{op:"handover",to:"mia"});ok(r.status===200,"R10 VP Proiecte preda functia");
 {const cm=await api("/api/app/me",{method:"GET",cookie:MIA});ok(cm.j.role==="board"&&cm.j.title.toLowerCase().includes("proiecte"),"R10 noul titular are rolul si titlul");}

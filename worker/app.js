@@ -10,8 +10,12 @@
 //    Votul e secret: tabelul app_votes nu se citește niciodată pe om, iar totalurile pe opțiuni se dau doar după închidere.
 //  - Fișele de recrutare (branches/<b>/recruit): conțin date personale ale unor persoane din afara aplicației. Le citesc și le scriu doar
 //    președintele filialei și titularul funcției „Vicepreședinte Proiecte” (rol board, cu acest titlu) din aceeași filială. Nu se șterg.
+//  - Notificări pe telefon (Web Push, worker/push.js): abonamentele sunt în app_push, legate de cont și de sesiune; trimiterea e doar efectul unor acțiuni
+//    (cerere nouă de contactat, eveniment nou, vot nou), niciodată o cerere liberă a cuiva. Conținutul e generic, fără date personale.
 //  - Persoane de contactat (POST /api/app/leads): doar citire din tabelele site-ului (feedback, formulare), cu același drept ca fișele; vezi leads().
 // Aplicația nu face legătura înapoi spre site; singura legătură este butonul de pe pagina Echipa.
+
+import { getVapid, sendPush, endpointOk, keysOk } from "./push.js";
 
 const COOKIE = "jci_app";
 const SESSION_DAYS = 60;
@@ -121,6 +125,8 @@ function ensureSchema(env) {
       "CREATE TABLE IF NOT EXISTS app_codes (hash TEXT PRIMARY KEY, member_id TEXT NOT NULL, branch TEXT NOT NULL, created_by TEXT, created TEXT, expires TEXT NOT NULL, used TEXT)",
       "CREATE TABLE IF NOT EXISTS app_state (member_id TEXT PRIMARY KEY, branch TEXT NOT NULL, valid_until TEXT, active INTEGER NOT NULL DEFAULT 0)",
       "CREATE TABLE IF NOT EXISTS app_votes (path TEXT NOT NULL, poll_id TEXT NOT NULL, voter_id TEXT NOT NULL, option_id TEXT NOT NULL, at TEXT, PRIMARY KEY (path, poll_id, voter_id))",
+      "CREATE TABLE IF NOT EXISTS app_push (endpoint TEXT PRIMARY KEY, user_id TEXT NOT NULL, session TEXT, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created TEXT NOT NULL)",
+      "CREATE INDEX IF NOT EXISTS app_push_user ON app_push (user_id)",
       "CREATE TABLE IF NOT EXISTS app_auth (member_id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, iter INTEGER NOT NULL, updated TEXT NOT NULL)",
     ];
     schemaReady = (async () => {
@@ -302,7 +308,7 @@ async function auditLog(env, by, byName, path, docId, action, summary, branch) {
 }
 
 // ---------- puncte de intrare ----------
-export async function handleApp(request, env, url) {
+export async function handleApp(request, env, url, ctx) {
   const p = url.pathname;
   if (!env.DB) return fail(503, "Baza de date nu este disponibilă.");
   try { await ensureSchema(env); } catch (e) { console.log("app schema:", e && e.message); return fail(503, "Baza de date nu este disponibilă."); }
@@ -326,6 +332,7 @@ export async function handleApp(request, env, url) {
   if (!u) return fail(401, "Neautentificat.");
   if (p === "/api/app/logout" && request.method === "POST") {
     await env.DB.prepare("DELETE FROM app_sessions WHERE hash=?").bind(u.hash).run();
+    await env.DB.prepare("DELETE FROM app_push WHERE session=?").bind(u.hash).run(); // ieșirea din cont oprește notificările acelui dispozitiv
     return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
   }
   if (u.state === "excluded") return fail(403, "Acces suspendat.", { excluded: true, reason: u.reason, validUntil: u.validUntil, branch: u.ownBranch });
@@ -338,7 +345,8 @@ export async function handleApp(request, env, url) {
   if (isMe) return me(env, u);
   if (p === "/api/app/setcred" && request.method === "POST") return setCred(env, u, body);
   if (p === "/api/app/pull" && request.method === "POST") return pull(env, u, body);
-  if (p === "/api/app/write" && request.method === "POST") return write(env, u, body);
+  if (p === "/api/app/write" && request.method === "POST") return write(env, u, body, ctx);
+  if (p === "/api/app/push" && request.method === "POST") return pushApi(env, u, body);
   if (p === "/api/app/code" && request.method === "POST") return makeCode(env, u, body);
   if (p === "/api/app/vote" && request.method === "POST") return vote(env, u, body);
   if (p === "/api/app/leads" && request.method === "POST") return leads(env, u);
@@ -560,7 +568,7 @@ function cleanDoc(o) {
   return d;
 }
 
-async function write(env, u, body) {
+async function write(env, u, body, ctx) {
   const path = body.path, id = body.id, del = body.del === true;
   const pp = parsePath(path, await getBranches(env));
   if (!pp || !ID_RE.test(String(id || ""))) return fail(400, "Cerere invalidă.");
@@ -574,7 +582,7 @@ async function write(env, u, body) {
   let d = cleanDoc(body.data);
   if (!d) return fail(400, "Date invalide sau prea mari.");
   const str = (v, n) => String(v == null ? "" : v).slice(0, n);
-  let isNewRecruit = false;
+  let isNewRecruit = false, isNewEvent = false, isNewPoll = false;
 
   if (pp.kind === "profiles") {
     d.branch = u.ownBranch || "";
@@ -586,10 +594,10 @@ async function write(env, u, body) {
     d = { at: new Date().toISOString(), by: u.id, byName: str(d.byName, 100), path: str(d.path, 120), branch: u.branch, docId: str(d.docId, 64), action: str(d.action, 40), summary: str(d.summary, 300), changes: Array.isArray(d.changes) ? d.changes.slice(0, 12).map((c) => ({ f: str(c && c.f, 40), o: str(c && c.o, 60), n: str(c && c.n, 60) })) : [] };
   } else if (pp.kind === "polls" || (pp.kind === "branch" && pp.coll === "polls")) {
     const r0 = await checkPoll(env, path, id, d, u); if (r0.err) return r0.err;
-    d = r0.doc;
+    d = r0.doc; isNewPoll = r0.isNew;
   } else if (pp.kind === "branch" && pp.coll === "events") {
     const r0 = await checkEvent(env, path, id, d, u); if (r0.err) return r0.err;
-    d = r0.doc;
+    d = r0.doc; isNewEvent = r0.isNew;
   } else if (pp.kind === "branch" && pp.coll === "attend") {
     const r0 = await checkAttend(env, pp.b, path, id, d, u); if (r0.err) return r0.err;
     d = r0.doc;
@@ -616,6 +624,9 @@ async function write(env, u, body) {
     }
   }
   await putDoc(env, path, id, d, u.id);
+  // notificări: un eveniment sau un vot NOU (nu o modificare) ajunge la cei care îl pot vedea sau vota; push-ul nu întârzie și nu poate strica scrierea
+  if (isNewEvent) await inBackground(ctx, notifyEvent(env, pp.b, u.id, d));
+  if (isNewPoll) await inBackground(ctx, notifyPoll(env, pp, u.id, d));
   // jurnal pentru fișele de recrutare, fără date personale în rezumat
   if (pp.kind === "branch" && pp.coll === "recruit")
     await auditLog(env, u.id, await actorName(env, u), path, id, isNewRecruit ? "create" : "update", (isNewRecruit ? "Fișă de recrutare creată (" : "Fișă de recrutare modificată (") + (d.type === "membri" ? "membri" : "voluntari") + ")", pp.b);
@@ -644,8 +655,109 @@ async function checkEvent(env, path, id, d, u) {
   const place = optText(d.place, 120); if (place === null) return { err: fail(400, "Locul are cel mult 120 de caractere.") };
   const note = optText(d.note, 500); if (note === null) return { err: fail(400, "Descrierea are cel mult 500 de caractere.") };
   if (d.cancelled != null && typeof d.cancelled !== "boolean") return { err: fail(400, "Cerere invalidă.") };
-  return { doc: { title, date: d.date, place, note, cancelled: d.cancelled === true, createdBy: ex && ex.createdBy ? ex.createdBy : u.id, createdAt: ex && ex.createdAt ? ex.createdAt : new Date().toISOString() } };
+  return { isNew: !ex, doc: { title, date: d.date, place, note, cancelled: d.cancelled === true, createdBy: ex && ex.createdBy ? ex.createdBy : u.id, createdAt: ex && ex.createdAt ? ex.createdAt : new Date().toISOString() } };
 }
+
+// ---------- notificări pe telefon ----------
+const PUSH_MAX_SUBS = 5; // per cont, ca la sesiuni
+const PUSH_MAX_SEND = 45; // o notificare nu trece de limita de subcereri a unei invocări
+const inBackground = (ctx, p) => (ctx && typeof ctx.waitUntil === "function" ? (ctx.waitUntil(p), null) : p);
+
+async function pushApi(env, u, body) {
+  if (u.mod) return fail(403, "Administratorul tehnic nu primește notificări.");
+  const op = String(body.op || "");
+  try {
+    if (op === "key") return json({ ok: true, key: (await getVapid(env)).pub });
+    if (op === "subscribe") {
+      const sub = body.sub && typeof body.sub === "object" ? body.sub : {};
+      const k = sub.keys && typeof sub.keys === "object" ? sub.keys : {};
+      if (!endpointOk(sub.endpoint) || !keysOk(k.p256dh, k.auth)) return fail(400, "Abonament invalid.");
+      const now = new Date().toISOString();
+      const mine = (await env.DB.prepare("SELECT endpoint FROM app_push WHERE user_id=? AND endpoint<>? ORDER BY created DESC").bind(u.id, sub.endpoint).all()).results || [];
+      for (const old of mine.slice(PUSH_MAX_SUBS - 1)) await env.DB.prepare("DELETE FROM app_push WHERE endpoint=?").bind(old.endpoint).run();
+      // aceeași adresă de abonament aparține unui singur cont: dacă telefonul trece la alt cont, se mută
+      await env.DB.prepare("INSERT INTO app_push (endpoint, user_id, session, p256dh, auth, created) VALUES (?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, session=excluded.session, p256dh=excluded.p256dh, auth=excluded.auth, created=excluded.created")
+        .bind(sub.endpoint, u.id, u.hash, k.p256dh, k.auth, now).run();
+      return json({ ok: true });
+    }
+    if (op === "unsubscribe") {
+      if (typeof body.endpoint !== "string") return fail(400, "Cerere invalidă.");
+      await env.DB.prepare("DELETE FROM app_push WHERE endpoint=? AND user_id=?").bind(body.endpoint, u.id).run();
+      return json({ ok: true });
+    }
+  } catch (e) { console.log("app push:", e && e.message); return fail(503, "Notificările nu sunt disponibile acum."); }
+  return fail(400, "Operație necunoscută.");
+}
+
+// trimite aceeași notificare tuturor abonamentelor conturilor date; erorile se înghit (se loghează), 404 și 410 șterg abonamentul
+async function pushToUsers(env, ids, payload) {
+  try {
+    ids = [...new Set(ids)];
+    if (!ids.length) return;
+    const subs = [];
+    for (let i = 0; i < ids.length; i += 80) {
+      const part = ids.slice(i, i + 80);
+      const r = await env.DB.prepare("SELECT endpoint, p256dh, auth FROM app_push WHERE user_id IN (" + part.map(() => "?").join(",") + ")").bind(...part).all();
+      subs.push(...(r.results || []));
+    }
+    if (!subs.length) return;
+    const vapid = await getVapid(env);
+    const list = subs.slice(0, PUSH_MAX_SEND);
+    if (subs.length > list.length) console.log("app push: prea multe abonamente, trimise " + list.length + " din " + subs.length);
+    for (let i = 0; i < list.length; i += 10) {
+      await Promise.all(list.slice(i, i + 10).map(async (sub) => {
+        try {
+          const res = await sendPush(sub, payload, vapid);
+          if (res === "gone") await env.DB.prepare("DELETE FROM app_push WHERE endpoint=?").bind(sub.endpoint).run();
+          else if (res === "err") console.log("app push: serviciul a refuzat mesajul");
+        } catch (e) { console.log("app push send:", e && e.message); }
+      }));
+    }
+  } catch (e) { console.log("app push:", e && e.message); }
+}
+// conturi active (inclusiv în perioada de grație) dintr-o listă de rânduri app_state
+const activeIds = (rows) => rows.filter(voterOk).map((x) => x.member_id);
+async function branchMemberIds(env, b) {
+  const r = await env.DB.prepare("SELECT member_id, valid_until, active, excluded FROM app_state WHERE branch=?").bind(b).all();
+  return activeIds(r.results || []);
+}
+
+// (a) cerere nouă de contactat: doar cei cu drept de recrutare din Brașov; conținut generic, fără nume
+export async function notifyNewLead(env) {
+  try {
+    await ensureSchema(env);
+    const r = await env.DB.prepare("SELECT r.id AS member_id, r.data AS data, s.valid_until, s.active, s.excluded FROM app_docs r JOIN app_state s ON s.member_id=r.id WHERE r.path='roles' AND json_extract(r.data,'$.branch')=s.branch AND s.branch=? AND json_extract(r.data,'$.role') IN ('president','board')").bind(LEAD_BRANCH).all();
+    const ids = [];
+    for (const x of (r.results || [])) {
+      let o; try { o = JSON.parse(x.data); } catch (e) { continue; }
+      if (!voterOk(x)) continue;
+      if (o.role === "president" || (o.role === "board" && slugOf(String(o.title || "")) === PROJECTS_VP)) ids.push(x.member_id);
+    }
+    await pushToUsers(env, ids, { title: "Cerere nouă de contactat", body: "O persoană nouă așteaptă să fie contactată. Deschideți fila Recrutare.", url: "/app#recrutare", tag: "lead" });
+  } catch (e) { console.log("app push lead:", e && e.message); }
+}
+// eveniment nou în filială: toți membrii activi ai filialei, în afară de cel care l-a creat
+async function notifyEvent(env, b, by, ev) {
+  try {
+    const ids = (await branchMemberIds(env, b)).filter((x) => x !== by);
+    await pushToUsers(env, ids, { title: "Eveniment nou", body: String(ev.title).slice(0, 100) + ", " + dro(ev.date), url: "/app#evenimente" });
+  } catch (e) { console.log("app push event:", e && e.message); }
+}
+// vot nou: doar cei care au drept de vot la acel vot (aceleași reguli ca mayVote și countVoters)
+async function notifyPoll(env, pp, by, poll) {
+  try {
+    let ids;
+    if (pp.kind === "polls") {
+      const r = await env.DB.prepare("SELECT s.member_id AS member_id, s.valid_until AS valid_until, s.active AS active, s.excluded AS excluded FROM app_docs r JOIN app_state s ON s.member_id=r.id WHERE r.path='roles' AND json_extract(r.data,'$.role')='president' AND json_extract(r.data,'$.branch')=s.branch").all();
+      ids = activeIds(r.results || []);
+    } else {
+      const nat = new Set(await rolesWhere(env, "national"));
+      ids = (await branchMemberIds(env, pp.b)).filter((x) => !nat.has(x));
+    }
+    await pushToUsers(env, ids.filter((x) => x !== by), { title: "Vot nou", body: String(poll.title).slice(0, 120), url: "/app#voturi" });
+  } catch (e) { console.log("app push poll:", e && e.message); }
+}
+const dro = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d).split("-").reverse().join(".") : String(d));
 
 // ---------- persoane de contactat ----------
 // Din chestionarul de feedback (tabelul feedback: doar rândurile cu un contact lăsat de om la ultima întrebare; chestionarul e anonim, deci
@@ -653,7 +765,7 @@ async function checkEvent(env, path, id, d, u) {
 // rândurile din „Feedback ...: cerere de contact” sunt aceleași persoane ca în feedback și nu se iau a doua oară).
 // Datele sunt ale site-ului JCI Brașov, deci doar pentru filiala Brașov. Se trimit doar nume, telefon, e-mail, sursa, răspunsul și data.
 const LEAD_BRANCH = "Brașov";
-const LEAD_FORMS = ["Cerere nouă de înscriere JCI Brașov", "Formular de aderare JCI Brașov (link direct)", "New membership application JCI Brașov (EN)"];
+export const LEAD_FORMS = ["Cerere nouă de înscriere JCI Brașov", "Formular de aderare JCI Brașov (link direct)", "New membership application JCI Brașov (EN)"];
 const LEAD_IMPL = ["membru", "afla", "voluntar"];
 const LEAD_MAX = 300;
 function normPhone(v) {
@@ -838,7 +950,7 @@ async function checkPoll(env, path, id, d, u) {
     const t = today();
     if (pollClosedByTime(ex, t) && !pollClosedByTime(doc, t)) return { err: fail(400, "Un vot închis nu se mai redeschide.") };
   }
-  return { doc };
+  return { doc, isNew: !ex };
 }
 
 async function eventRows(env, p, pp) {
@@ -1083,6 +1195,7 @@ async function admin(env, u, body) {
     if (m.excluded) return fail(400, "Membrul este exclus din aplicație.");
     await env.DB.prepare("DELETE FROM app_auth WHERE member_id=?").bind(mid).run();
     await env.DB.prepare("DELETE FROM app_sessions WHERE user_id=?").bind(mid).run();
+    await env.DB.prepare("DELETE FROM app_push WHERE user_id=?").bind(mid).run();
     const c = await issueCode(env, by, st.branch, mid); // șterge și codurile nefolosite
     await auditLog(env, by, who, cat === "president" || cat === "national" ? "roles" : path, mid, "resetAccess", "Acces resetat: " + String(m.name || "").slice(0, 100), st.branch);
     return okJ({ memberId: mid, code: c.code, expires: c.expires });
@@ -1154,6 +1267,7 @@ async function admin(env, u, body) {
       await recomputeState(env, u.branch, mid);
       // sesiunile rămân: orice cerere a celui exclus primește 403 cu reason "manual", iar aplicația îi arată ecranul de suspendare
       await env.DB.prepare("DELETE FROM app_codes WHERE member_id=? AND used IS NULL").bind(mid).run();
+      await env.DB.prepare("DELETE FROM app_push WHERE user_id=?").bind(mid).run(); // un cont exclus nu mai primește notificări
       if (cur) await dropRole(env, mid);
     } else {
       if (!m.excluded) return fail(400, "Membrul nu este exclus.");

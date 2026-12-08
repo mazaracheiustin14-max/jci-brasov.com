@@ -6,7 +6,7 @@ import { EmailMessage } from "cloudflare:email";
 import { systemPrompt } from "./kb.js";
 import { handleCheckin } from "./checkin.js";
 import { handleInvitatii } from "./invitatii.js";
-import { handleApp } from "./app.js";
+import { handleApp, notifyNewLead, LEAD_FORMS } from "./app.js";
 import { handleFeedback } from "./feedback.js";
 import { handleBanca } from "./banca.js";
 import { handleCozonaci } from "./cozonaci.js";
@@ -40,13 +40,13 @@ export default {
       if (tooBig) return new Response("Payload Too Large", { status: 413 });
     }
     // JCI Business (worker/app.js): API-ul aplicației, la /api/app/*; pagina /app e statică, cu antete de confidențialitate
-    if (url.pathname.startsWith("/api/app/")) return handleApp(request, env, url);
+    if (url.pathname.startsWith("/api/app/")) return handleApp(request, env, url, ctx);
     if (url.pathname === "/app" || url.pathname.startsWith("/app/")) {
       const r = await env.ASSETS.fetch(request);
       const h = new Response(r.body, r);
       h.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
       h.headers.set("Referrer-Policy", "same-origin");
-      if ((h.headers.get("Content-Type") || "").includes("text/html")) h.headers.set("Cache-Control", "no-cache");
+      if ((h.headers.get("Content-Type") || "").includes("text/html") || url.pathname === "/app/sw.js") h.headers.set("Cache-Control", "no-cache");
       // fișierele aplicației au ?v=<amprentă>: se schimbă adresa la fiecare modificare, deci pot sta în cache un an
       else if (r.status === 200 && url.searchParams.has("v")) h.headers.set("Cache-Control", "public, max-age=31536000, immutable");
       return h;
@@ -96,7 +96,7 @@ export default {
     }
     // Chestionarul de feedback de după eveniment (worker/feedback.js); paginile /feedback nu se indexează
     if (url.pathname === "/api/feedback" || url.pathname === "/api/feedback/nota") {
-      const r = await handleFeedback(request, env, url, overLimit);
+      const r = await handleFeedback(request, env, url, overLimit, ctx);
       if (r) return r;
     }
     if (url.pathname === "/feedback" || url.pathname === "/feedback-multumim") {
@@ -117,7 +117,7 @@ export default {
     if (url.pathname === "/api/form") {
       if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
       if (await overLimit(request, env, "form", 5, 15)) return tooMany(request);
-      return handleForm(request, env);
+      return handleForm(request, env, ctx);
     }
     return env.ASSETS.fetch(request);
   },
@@ -193,7 +193,7 @@ function backFromReferer(request, en) {
   return en ? "/en/contact" : "/contact";
 }
 
-async function handleForm(request, env) {
+async function handleForm(request, env, ctx) {
   const origin = request.headers.get("Origin");
   if (origin && !/^https:\/\/(www\.)?jci-brasov\.com$/.test(origin)) return new Response("Forbidden", { status: 403 });
 
@@ -227,6 +227,8 @@ async function handleForm(request, env) {
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS formulare (id INTEGER PRIMARY KEY AUTOINCREMENT, creat TEXT NOT NULL DEFAULT (datetime('now')), subiect TEXT, email TEXT, date TEXT, trimis INTEGER NOT NULL DEFAULT 0, dest TEXT, eroare TEXT)").run();
       const ins = await env.DB.prepare("INSERT INTO formulare (subiect, email, date) VALUES (?, ?, ?)").bind(subject, email, JSON.stringify(Object.fromEntries(fields))).run();
       savedId = (ins.meta && ins.meta.last_row_id) || 0;
+      // cerere nouă de înscriere sau aderare: notificare către cei cu drept de recrutare (după răspuns, fără să poată strica formularul)
+      if (savedId && LEAD_FORMS.includes(subject) && ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(notifyNewLead(env));
     } catch (e) { console.log("formulare save:", e && e.message); }
   }
   const dest = await formDest(env);

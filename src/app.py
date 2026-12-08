@@ -32,7 +32,8 @@ shell = (SRC / 'index.html').read_text(encoding='utf-8')
 logo, icon = (SRC / 'img' / 'logo.png').read_bytes(), (SRC / 'img' / 'icon.png').read_bytes()
 
 # ---- verificări: regulile aplicației ----
-everything = css_src + js_src + shell
+sw_src = (SRC / 'sw.js').read_text(encoding='utf-8')
+everything = css_src + js_src + shell + sw_src
 assert chr(183) not in everything, 'punct de mijloc în sursă'
 assert 'jci-brasov.com' not in everything, 'aplicația nu are voie să trimită către site'
 assert not re.search(r'\son(?:click|dblclick|change|submit|input|load|error|focus|blur|key[a-z]+|mouse[a-z]+|touch[a-z]+|pointer[a-z]+)=', js_src + shell), 'atribut de eveniment inline: CSP îl blochează'
@@ -74,6 +75,8 @@ put(OUT / 'icon.png', icon)
 # instalare pe telefon: manifest și pictograme (src/app_icons.py), doar pentru /app; paginile publice nu le încarcă
 for name in ('icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png'):
     put(OUT / name, (SRC / 'img' / name).read_bytes())
+assert 'fetch' not in re.sub(r'/\*.*?\*/', '', sw_src, flags=re.S) and 'caches' not in sw_src, 'service worker: fără fetch și fără cache'
+put(OUT / 'sw.js', sw_src)
 put(OUT / 'manifest.webmanifest', (SRC / 'manifest.webmanifest').read_text(encoding='utf-8'))
 
 # ---- varianta într-un singur fișier, pentru testele jsdom (nu se publică) ----

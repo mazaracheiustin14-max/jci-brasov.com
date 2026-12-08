@@ -1,3 +1,4 @@
+import { notifyNewLead } from "./app.js";
 // Chestionarul de feedback după Beyond the Initiative (5 dec 2026). Pagina: /feedback (src/feedback.py).
 // Răspunsurile sunt anonime: linkul din e-mail nu poartă niciun cod personal. Numele și contactul se salvează doar dacă
 // omul le scrie singur la ultima întrebare.
@@ -54,7 +55,7 @@ export function parse(get, getAll) {
   return { vals, errs };
 }
 
-export async function handleFeedback(request, env, url, overLimit) {
+export async function handleFeedback(request, env, url, overLimit, ctx) {
   const p = url.pathname;
   if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
   if (!env.DB) return new Response("Indisponibil", { status: 503 });
@@ -80,6 +81,12 @@ export async function handleFeedback(request, env, url, overLimit) {
   await ensure(env);
   let rid = clean(data.get("rid"), 40);
   if (!ridOk(rid)) rid = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  // cerere nouă de contactat: prima trimitere completă a unui chestionar cu contact și cu dorința de a deveni membru sau voluntar (nu și la actualizări)
+  let wantsContact = false;
+  if (vals.contact && ["membru", "afla", "voluntar"].includes(vals.implicare)) {
+    const prev = await env.DB.prepare("SELECT complet FROM feedback WHERE rid=?").bind(rid).first().catch(() => null);
+    wantsContact = !(prev && prev.complet === 1);
+  }
   const args = COLS.map((c) => vals[c]);
   await env.DB.prepare(
     `INSERT INTO feedback (eveniment, rid, complet, ${COLS.join(", ")}) VALUES (?,?,1,${COLS.map(() => "?").join(",")}) ` +
@@ -95,5 +102,6 @@ export async function handleFeedback(request, env, url, overLimit) {
       await env.DB.prepare("INSERT INTO formulare (subiect, email, date) VALUES (?,?,?)").bind("Feedback Beyond the Initiative: cerere de contact", vals.contact, JSON.stringify(d)).run();
     } catch (e) { console.log("feedback contact:", e && e.message); }
   }
+  if (wantsContact && ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(notifyNewLead(env));
   return Response.redirect(new URL(DONE, url).toString(), 303);
 }

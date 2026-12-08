@@ -33,6 +33,7 @@ async function onAct(act, id) {
   if (S.mode === "ui" && act !== "theme") return;
   if (act.indexOf("rec") === 0 && recAct(act, id)) return;
   if (act.indexOf("install") === 0 && (await instAct(act))) return;
+  if (act.indexOf("push") === 0 && (await pnAct(act))) return;
   var b = curBranch();
   if (WRITE_ACTS[act] && !canWrite()) {
     toast("Rolul tău poate doar consulta această evidență.");
@@ -171,6 +172,7 @@ async function onAct(act, id) {
       break;
     case "logout":
       rcClearDraft();
+      await pnDropLocal();
       try {
         await svPost("/api/app/logout", {});
       } catch (e) {}

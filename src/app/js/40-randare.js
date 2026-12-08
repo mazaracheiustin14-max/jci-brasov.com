@@ -142,6 +142,7 @@ function render() {
       : "";
   var scroll = window.scrollY;
   var inst = S.tab === "director" || S.tab === "profil" ? installHtml() : "";
+  if (S.tab === "profil" && !isMod()) inst += pushHtml();
   app.innerHTML = head + demo + '<main id="main">' + note + prompt + inst + body + "</main>" + nav;
   window.scrollTo(0, scroll);
   bindMain();

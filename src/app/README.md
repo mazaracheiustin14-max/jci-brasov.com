@@ -94,10 +94,35 @@ sau referința `leadKey` din fișă) dispare din lista aceea. Ecranul cere lista
 `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png` din `img/` sunt copiate de `python3 src/app.py` în `public/app/`; `index.html` le leagă
 (plus meta-urile iOS). Pictogramele se regenerează cu `python3 src/app_icons.py` din logoul JIB al aplicației (`logo-sursa.png`) pe fundal navy.
 Doar `/app` le încarcă; paginile publice nu. CSP: `manifest-src` și `worker-src` cad pe `default-src 'self'`, deci nu s-a schimbat nimic în `_headers`.
-Fără service worker: Chrome nu îl mai cere pentru instalare, iar un cache pe `/app` ar risca să țină date personale sau sesiuni. Elementul
+Pentru instalare nu e nevoie de service worker (Chrome nu îl mai cere) și nu se pune niciun cache pe `/app`, ca să nu rămână date personale sau sesiuni pe telefon;
+singurul service worker e cel de notificări, descris mai jos. Elementul
 „Instalează aplicația” (`js/68-instalare.js`, din `.notice` și `.btn`) apare pe Director și Profil: buton cu `beforeinstallprompt` pe Android, instrucțiunea
 „Apăsați Partajare, apoi Adaugă pe ecranul principal” pe iPhone; se ascunde în `display-mode: standalone` și 30 de zile după „Ascunde”.
 Pe iPhone aplicația instalată are cookie-uri separate de Safari: omul intră o dată în ea cu e-mail și parolă.
+
+## Notificări pe telefon (Web Push)
+
+Anunțuri nu există în aplicație (nu s-a inventat un modul). Se trimit trei feluri de notificări, toate cu text generic, fără nume și fără date de contact:
+
+| Notificare | Când | Cine o primește |
+|---|---|---|
+| „Cerere nouă de contactat” | formular de aderare sau înscriere nou (subiectele din `LEAD_FORMS`) sau prima trimitere completă a chestionarului de feedback cu contact și implicare membru, afla sau voluntar; o singură dată pe cerere | președintele și Vicepreședintele Proiecte din Brașov (aceiași ca la `recruitOf`), cu contul activ sau în grație |
+| „Eveniment nou” (titlul și data) | la crearea unui eveniment, nu la modificare | membrii activi ai filialei, în afară de cel care l-a creat |
+| „Vot nou” (titlul votului) | la crearea unui vot, nu la modificare | vot național: președinții de filială; vot de filială: membrii activi ai filialei, fără președintele național; creatorul nu primește |
+
+- Serverul: `worker/push.js` (criptare aes128gcm RFC 8291 și VAPID ES256 RFC 8292 cu Web Crypto, fără dependențe; doar gazdele FCM, Mozilla, Apple și Windows),
+  `worker/app.js` (`POST /api/app/push` cu `key`, `subscribe`, `unsubscribe`; funcțiile `notifyNewLead`, `notifyEvent`, `notifyPoll`). Nu există nicio cale de trimis
+  notificări arbitrare. Declanșatoarele rulează în `ctx.waitUntil`, cu erorile înghițite și logate; formularul public și chestionarul nu așteaptă și nu pică din cauza lor.
+- Chei: perechea VAPID se generează o singură dată, la prima folosire, și stă în tabelul `setari` (`app_vapid_pub`, `app_vapid_jwk`), niciodată în depozit.
+  Dacă se șterg rândurile, se generează altele, iar telefoanele trebuie să activeze din nou notificările.
+- Abonamente: tabelul `app_push` (se creează singur), cel mult 5 pe cont. Se șterg la ieșirea din cont (doar cel al sesiunii respective), la excludere, la resetarea
+  accesului și când serviciul de push răspunde 404 sau 410. O notificare pleacă la cel mult 45 de abonamente (limita de subcereri a unei invocări Worker).
+- Clientul: `sw.js` (scope `/app/`, copiat de `app.py` în `public/app/sw.js`) are DOAR `push` și `notificationclick`, fără fetch, fără cache, fără `skipWaiting`.
+  `js/69-notificari.js` pune elementul „Activează notificările” pe Profil (din `.notice`, `.acts`, `.btn`); permisiunea se cere doar la apăsarea butonului.
+  Pe iPhone în Safari (neinstalat) apare textul că aplicația trebuie instalată mai întâi (iOS 16.4 sau mai nou). Pagina `/app` e în afara scope-ului `/app/`, de aceea
+  codul nu folosește `navigator.serviceWorker.ready`.
+- Teste: blocul „P” din `t_backend.mjs` (cine primește ce, abonare, ștergeri, 410, formular și feedback cu push căzut, decriptare independentă cu `node:crypto`)
+  și blocul „notificari” din `t_demo.js`. Pentru `worker/index.js` testul folosește `tests/cf-hook.mjs` (înlocuiește `cloudflare:email`).
 
 ## Setul de componente
 
