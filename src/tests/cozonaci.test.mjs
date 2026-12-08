@@ -21,7 +21,7 @@ const go = (path, init = {}) => handleCozonaci(new Request(S + path, { redirect:
 const post = (path, o, headers = {}) => go(path, { method: "POST", body: new URLSearchParams(o), headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers } });
 const exp = String(TERMEN + 30 * 86400e3), who = "Ana";
 const cookie = "jci_echipa=" + encodeURIComponent(exp + "." + who + "." + createHmac("sha256", "s3cret").update(exp + "." + who).digest("hex"));
-const ok = { lang: "ro", nume: "Maria Popescu", telefon: "0722 111 222", email: "", simplu: "2", babka: "1", preluare: "rasnov", plata: "revolut", mesaj: "", acord: "1" };
+const ok = { lang: "ro", nume: "Maria Popescu", telefon: "0722 111 222", email: "", simplu: "2", babka: "1", preluare: "zarnesti", plata: "revolut", mesaj: "", acord: "1" };
 const realNow = Date.now;
 Date.now = () => TERMEN - 86400e3; // cu o zi înainte de termen
 
@@ -40,12 +40,12 @@ assert.equal(r.status, 303);
 const loc = r.headers.get("Location"); assert.match(loc, /\/cozonaci\/comanda\/[a-f0-9]{32}\?nou=1$/);
 const token = loc.match(/[a-f0-9]{32}/)[0];
 let row = db.prepare("SELECT * FROM cozonaci_comenzi").get();
-assert.equal(row.suma, 240); assert.equal(row.simplu, 2); assert.equal(row.babka, 1); assert.equal(row.preluare, "rasnov"); assert.equal(row.plata, "revolut");
+assert.equal(row.suma, 240); assert.equal(row.simplu, 2); assert.equal(row.babka, 1); assert.equal(row.preluare, "zarnesti"); assert.equal(row.plata, "revolut");
 assert.equal(db.prepare("SELECT COUNT(*) n FROM formulare").get().n, 1);
 // confirmarea: totalul, butonul Revolut, preluarea
 r = await go("/cozonaci/comanda/" + token + "?nou=1"); let t = await r.text();
 assert.equal(r.status, 200);
-assert.ok(t.includes("240 lei") && t.includes("revolut.me/iustinmazarache") && t.includes("Maria Popescu") && t.includes("DD-0001") && t.includes("Râșnov, sâmbătă, 19 decembrie"));
+assert.ok(t.includes("240 lei") && t.includes("revolut.me/iustinmazarache") && t.includes("Maria Popescu") && t.includes("DD-0001") && t.includes("Zărnești, sâmbătă, 19 decembrie"));
 assert.ok(t.includes("2 x Cozonac simplu") && t.includes("1 x Babka") && !t.includes("·"));
 writeFileSync("/tmp/cozonaci-comanda.html", t);
 assert.equal((await go("/cozonaci/comanda/" + "0".repeat(32))).status, 404);

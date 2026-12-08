@@ -3,7 +3,7 @@
 //   GET  /cozonaci/comanda/<cod>        confirmarea: ce s-a comandat, totalul, butonul Revolut, preluarea
 //   GET  /checkin/cozonaci              panoul echipei: câți cozonaci, cine i-a comandat, plăți, predări, export CSV (?csv=1)
 //   POST /api/cozonaci/staff            acțiunile echipei: plată primită, cozonaci predați, anulări
-// Comenzile se primesc până pe 16 decembrie 2026 inclusiv; distribuirea începe din 16 decembrie; pe 19 decembrie, punct de preluare la Râșnov.
+// Comenzile se primesc până pe 16 decembrie 2026 inclusiv; distribuirea începe din 16 decembrie; pe 19 decembrie, punct de preluare la Zărnești.
 import { staffSession, sameOrigin, esc, html, CHECKIN_CSS } from "./checkin.js";
 
 const SITE = "https://jci-brasov.com";
@@ -17,7 +17,7 @@ const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za
 const L = {
   ro: {
     page: "/cozonaci", simplu: "Cozonac simplu", babka: "Babka", cur: "lei",
-    loc: { rasnov: "Râșnov, sâmbătă, 19 decembrie", brasov: "Brașov, punct de preluare care va fi comunicat" },
+    loc: { zarnesti: "Zărnești, sâmbătă, 19 decembrie", brasov: "Brașov, punct de preluare care va fi comunicat" },
     e_nume: "Numele lipsește.", e_tel: "Numărul de telefon nu este complet.", e_email: "Adresa de e-mail nu este validă.",
     e_cant: "Alege cel puțin un cozonac.", e_max: `Se pot comanda cel mult ${MAX} bucăți dintr-un sortiment. Pentru comenzi mai mari, sună-ne la +40 790 827 426.`,
     e_acord: "Este nevoie de acordul pentru prelucrarea datelor.", e_save: "Comanda nu a putut fi salvată. Încearcă din nou peste câteva minute sau scrie-ne la contact@jci-brasov.com.",
@@ -25,13 +25,13 @@ const L = {
     k: "Dar din Dar", h_new: "Comanda a fost înregistrată", h: "Comanda ta", nr: "Comanda nr.", total: "TOTAL DE PLATĂ", paid: "PLATĂ PRIMITĂ", paid_p: "Mulțumim. Comanda este achitată.",
     pay_btn: "Plătește pe Revolut", pay_rev: "La detaliile plății scrie „Dar din Dar” și numele de pe comandă, ca să o putem confirma.",
     pay_cash: "Ai ales plata în numerar, la preluare. Dacă preferi, poți plăti și pe Revolut, cu mențiunea „Dar din Dar” și numele de pe comandă.",
-    pick: "PRELUARE", pick_r: "Sâmbătă, 19 decembrie, cozonacii se ridică de la punctul de preluare din Râșnov. Detaliile îți sunt comunicate la numărul de telefon din comandă.",
+    pick: "PRELUARE", pick_z: "Sâmbătă, 19 decembrie, cozonacii se ridică de la punctul de preluare din Zărnești. Detaliile îți sunt comunicate la numărul de telefon din comandă.",
     pick_b: "Punctul de preluare din Brașov îți va fi comunicat la numărul de telefon din comandă. Distribuirea începe din 16 decembrie.",
     done: "Cozonacii au fost predați. Mulțumim.", keep: "Păstrează această pagină: aici vezi oricând starea comenzii.", back: "Înapoi la campanie", q: "Întrebări: +40 790 827 426",
   },
   en: {
     page: "/en/cozonaci", simplu: "Classic cozonac", babka: "Babka", cur: "RON",
-    loc: { rasnov: "Râșnov, Saturday, 19 December", brasov: "Brașov, pick-up point to be announced" },
+    loc: { zarnesti: "Zărnești, Saturday, 19 December", brasov: "Brașov, pick-up point to be announced" },
     e_nume: "Your name is missing.", e_tel: "The phone number is incomplete.", e_email: "The email address is not valid.",
     e_cant: "Please choose at least one loaf.", e_max: `You can order up to ${MAX} of each. For larger orders, call us on +40 790 827 426.`,
     e_acord: "We need your consent to process your data.", e_save: "The order could not be saved. Please try again in a few minutes or write to contact@jci-brasov.com.",
@@ -39,7 +39,7 @@ const L = {
     k: "Dar din Dar", h_new: "Your order has been received", h: "Your order", nr: "Order no.", total: "TOTAL TO PAY", paid: "PAYMENT RECEIVED", paid_p: "Thank you. Your order is paid.",
     pay_btn: "Pay with Revolut", pay_rev: "In the payment note, write “Dar din Dar” and the name on the order, so that we can confirm it.",
     pay_cash: "You chose to pay in cash on collection. If you prefer, you can also pay with Revolut, with the note “Dar din Dar” and the name on the order.",
-    pick: "COLLECTION", pick_r: "On Saturday, 19 December, orders are collected from the pick-up point in Râșnov. We will send the details to the phone number on the order.",
+    pick: "COLLECTION", pick_z: "On Saturday, 19 December, orders are collected from the pick-up point in Zărnești. We will send the details to the phone number on the order.",
     pick_b: "We will send the Brașov pick-up point to the phone number on the order. Distribution starts on 16 December.",
     done: "The order has been handed over. Thank you.", keep: "Keep this page: you can check the status of your order here at any time.", back: "Back to the campaign", q: "Questions: +40 790 827 426",
   },
@@ -92,7 +92,7 @@ async function order(request, env, ctx, H) {
   if (Date.now() > TERMEN) return H.formErrorPage(t.e_closed, en, back, 410);
   const f = {
     nume: clean(d.get("nume"), 120), telefon: clean(d.get("telefon"), 40), email: clean(d.get("email"), 160).toLowerCase(),
-    simplu: qty(d.get("simplu")), babka: qty(d.get("babka")), preluare: clean(d.get("preluare"), 10) === "brasov" ? "brasov" : "rasnov",
+    simplu: qty(d.get("simplu")), babka: qty(d.get("babka")), preluare: clean(d.get("preluare"), 10) === "brasov" ? "brasov" : "zarnesti",
     plata: clean(d.get("plata"), 10) === "numerar" ? "numerar" : "revolut", mesaj: clean(d.get("mesaj"), 1000),
   };
   const err = [];
@@ -138,7 +138,7 @@ async function orderPage(env, token, nou) {
   return html(shell(`${t.h} ${nr(r)}`, `<p class="k">${t.k}</p><h1>${nou ? t.h_new : t.h}</h1>
 <div class="card"><p class="lab">${t.nr} ${nr(r)}</p><p class="name" style="color:#fff">${esc(r.nume)}</p>${lines}</div>
 ${pay}
-<div class="card mt"><p class="lab">${t.pick}</p><p class="val" style="color:#fff">${t.loc[r.preluare]}</p><p class="muted mt">${r.predat_la ? t.done : r.preluare === "brasov" ? t.pick_b : t.pick_r}</p></div>
+<div class="card mt"><p class="lab">${t.pick}</p><p class="val" style="color:#fff">${t.loc[r.preluare]}</p><p class="muted mt">${r.predat_la ? t.done : r.preluare === "brasov" ? t.pick_b : t.pick_z}</p></div>
 <p class="muted mt">${t.keep} ${t.q}.</p><a class="btn b-ghost mt" href="${t.page}">${t.back}</a>`, r.lang === "en" ? "en" : "ro"), 200, { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
 }
 
@@ -177,12 +177,12 @@ async function panel(env, url, s) {
   const sum = (f, rows = live) => rows.reduce((n, r) => n + f(r), 0);
   const at = (loc) => live.filter((r) => r.preluare === loc);
   const q = clean(url.searchParams.get("q"), 60).toLowerCase(), loc = clean(url.searchParams.get("loc"), 10);
-  let rows = loc === "rasnov" || loc === "brasov" ? all.filter((r) => r.preluare === loc) : all;
+  let rows = loc === "zarnesti" || loc === "brasov" ? all.filter((r) => r.preluare === loc) : all;
   if (q) rows = rows.filter((r) => [r.nume, r.email, r.telefon].some((v) => String(v || "").toLowerCase().includes(q)));
   const back = url.search && /^\?[a-z0-9=&%+.-]*$/i.test(url.search) ? url.search : "";
   const act = (r, a, label, cls = "") => `<form method="POST" action="/api/cozonaci/staff"><input type="hidden" name="token" value="${r.token}"><input type="hidden" name="a" value="${a}"><input type="hidden" name="back" value="${esc(back)}"><button class="${cls}" type="submit">${label}</button></form>`;
   const item = (r) => `<div class="it${r.anulat_la ? " x" : ""}"><b>${nr(r)}, ${esc(r.nume)}</b><span class="muted">${esc(ce(r))}, ${r.suma} lei. <a href="tel:${esc(r.telefon.replace(/[^\d+]/g, ""))}" style="color:#7FD3F7">${esc(r.telefon)}</a>${r.email ? ", " + esc(r.email) : ""}</span>${r.mesaj ? `<br><span class="muted">Observații: ${esc(r.mesaj)}</span>` : ""}<br>
-<span class="tg">${r.preluare === "brasov" ? "Brașov" : "Râșnov, 19 dec."}</span>${r.anulat_la ? '<span class="tg r">Anulată</span>' : `<span class="tg ${r.platit_la ? "g" : "y"}">${r.platit_la ? `Plătit (${r.platit_prin})` : `De încasat (${r.plata})`}</span>${r.predat_la ? '<span class="tg g">Predat</span>' : ""}`}
+<span class="tg">${r.preluare === "brasov" ? "Brașov" : "Zărnești, 19 dec."}</span>${r.anulat_la ? '<span class="tg r">Anulată</span>' : `<span class="tg ${r.platit_la ? "g" : "y"}">${r.platit_la ? `Plătit (${r.platit_prin})` : `De încasat (${r.plata})`}</span>${r.predat_la ? '<span class="tg g">Predat</span>' : ""}`}
 <div class="acts">${r.anulat_la ? act(r, "reactivat", "Reactivează comanda") : `${r.platit_la ? act(r, "neplatit", "Anulează plata") : act(r, "revolut", "Plătit pe Revolut", "a-b") + act(r, "numerar", "Plătit numerar", "a-g")}${r.predat_la ? act(r, "nepredat", "Anulează predarea") : act(r, "predat", "Predat", "a-g")}${act(r, "anulat", "Anulează comanda")}`}</div></div>`;
   const tot = (rows2) => `${sum((r) => r.simplu, rows2)} simpli, ${sum((r) => r.babka, rows2)} babka`;
   const fil = (v, label) => `<a class="${loc === v || (!loc && !v) ? "on" : ""}" href="/checkin/cozonaci${v ? "?loc=" + v : ""}">${label}</a>`;
@@ -190,10 +190,10 @@ async function panel(env, url, s) {
 <div class="card"><div class="row"><div><p class="lab">COZONAC SIMPLU</p><p class="big">${sum((r) => r.simplu)}</p></div><div><p class="lab">BABKA</p><p class="big">${sum((r) => r.babka)}</p></div></div>
 <div class="row mt"><div><p class="lab">COMENZI</p><p class="val" style="color:#fff">${live.length}</p></div><div><p class="lab">VALOARE</p><p class="val" style="color:#fff">${sum((r) => r.suma)} lei</p></div></div>
 <div class="row mt"><div><p class="lab">ÎNCASAT</p><p class="val" style="color:#fff">${sum((r) => (r.platit_la ? r.suma : 0))} lei</p></div><div><p class="lab">DE ÎNCASAT</p><p class="val" style="color:#fff">${sum((r) => (r.platit_la ? 0 : r.suma))} lei</p></div></div>
-<div class="row mt"><div><p class="lab">RÂȘNOV, 19 DEC.</p><p class="muted">${at("rasnov").length} comenzi: ${tot(at("rasnov"))}</p></div><div><p class="lab">BRAȘOV</p><p class="muted">${at("brasov").length} comenzi: ${tot(at("brasov"))}</p></div></div>
+<div class="row mt"><div><p class="lab">ZĂRNEȘTI, 19 DEC.</p><p class="muted">${at("zarnesti").length} comenzi: ${tot(at("zarnesti"))}</p></div><div><p class="lab">BRAȘOV</p><p class="muted">${at("brasov").length} comenzi: ${tot(at("brasov"))}</p></div></div>
 <p class="muted mt">Predați până acum: ${tot(live.filter((r) => r.predat_la))}. Pagina nu se actualizează singură; reîncarc-o.</p></div>
 <form method="GET" action="/checkin/cozonaci" class="card mt"><label class="lab" for="q">CAUTĂ DUPĂ NUME, E-MAIL SAU TELEFON</label><input id="q" name="q" class="mt" value="${esc(q)}" placeholder="ex. Popescu" autocomplete="off" enterkeyhint="search">${loc ? `<input type="hidden" name="loc" value="${esc(loc)}">` : ""}<button class="btn b-blue mt" type="submit">Caută</button></form>
-<div class="card mt"><div class="fil">${fil("", "Toate")}${fil("rasnov", "Râșnov")}${fil("brasov", "Brașov")}</div><p class="lab mt">${q ? "REZULTATE" : "COMENZI"} (${rows.length})</p>${rows.map(item).join("") || '<p class="muted mt">Nicio comandă.</p>'}</div>
+<div class="card mt"><div class="fil">${fil("", "Toate")}${fil("zarnesti", "Zărnești")}${fil("brasov", "Brașov")}</div><p class="lab mt">${q ? "REZULTATE" : "COMENZI"} (${rows.length})</p>${rows.map(item).join("") || '<p class="muted mt">Nicio comandă.</p>'}</div>
 <a class="btn b-ghost mt" href="/checkin/cozonaci?csv=1">Descarcă lista (Excel)</a><a class="btn b-ghost mt" href="/checkin">Panoul general</a>
 <p class="muted mt" style="text-align:center">Conectat ca ${esc(s.who)}</p>`), 200, { "Cache-Control": "no-store" });
 }

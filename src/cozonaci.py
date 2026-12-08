@@ -1,4 +1,4 @@
-# Campania „Dar din Dar” (cozonaci; comenzi prin formular până pe 16 decembrie 2026, preluare la Râșnov pe 19 decembrie) și trecerea evenimentului din 26 noiembrie la evenimente încheiate.
+# Campania „Dar din Dar” (cozonaci; comenzi prin formular până pe 16 decembrie 2026, preluare la Zărnești pe 19 decembrie) și trecerea evenimentului din 26 noiembrie la evenimente încheiate.
 # Rulează pe public/, DUPĂ toate celelalte scripturi și ÎNAINTE de security.py (scoate și adaugă scripturi inline). Idempotent.
 #   python3 src/cozonaci.py && python3 src/security.py
 # Ce face:
@@ -133,7 +133,7 @@ def ver(s):
 T = {
  'ro': dict(
   title='Dar din Dar: cozonaci de casă, comenzi până pe 16 decembrie | JCI Brașov',
-  desc='Campania caritabilă JCI Brașov: cozonac simplu 75 lei, babka 90 lei. Comenzi până pe 16 decembrie 2026, preluare la Râșnov pe 19 decembrie. O parte din fiecare cozonac devine cadou pentru copii.',
+  desc='Campania caritabilă JCI Brașov: cozonac simplu 75 lei, babka 90 lei. Comenzi până pe 16 decembrie 2026, preluare la Zărnești pe 19 decembrie. O parte din fiecare cozonac devine cadou pentru copii.',
   crumb='Cozonaci', home='Acasă', nav='Cozonaci', events='Evenimente', foot_ev='Evenimente încheiate', foot_coz='Cozonaci de casă',
   tag='Campanie caritabilă JCI Brașov', h1='Dar din Dar',
   lead='Cozonaci de casă, făcuți într-o bucătărie profesională, cu ingrediente de calitate. O parte din fiecare cozonac comandat devine cadou pentru copii din familii defavorizate.',
@@ -149,18 +149,18 @@ T = {
   c_tag='Cum funcționează', c_h='De la cuptor la un copil care primește un cadou',
   c=(('Alegi sortimentul', 'Cozonac simplu, la 75 lei, sau babka, la 90 lei.'),
      ('Trimiți comanda', 'Completezi formularul până miercuri, 16 decembrie. Plata se face pe Revolut sau în numerar, la preluare.'),
-     ('Ridici cozonacii', 'Distribuirea începe din 16 decembrie. Sâmbătă, 19 decembrie, punctul de preluare este la Râșnov; cel din Brașov va fi comunicat.'),
+     ('Ridici cozonacii', 'Distribuirea începe din 16 decembrie. Sâmbătă, 19 decembrie, punctul de preluare este la Zărnești; cel din Brașov va fi comunicat.'),
      ('Darul merge mai departe', 'O parte din fiecare cozonac devine cadou pentru copii din familii defavorizate.')),
   prov='O vorbă veche spune că dar din dar se face rai.',
   g_tag='Din bucătărie', g_h='Făcuți de mână, în serii mici',
   g=(('Babka împletită, în tăvi, înainte de cuptor', 'Împletite și așezate în tăvi'), ('Aluat de cozonac la dospit', 'Aluatul, la dospit'), ('Babka proaspăt coaptă, în tavă', 'Proaspăt scoasă din cuptor')),
   f_tag='Comandă', f_h='Comandă cozonacii tăi',
   f_lead='Completează formularul, ca să știm exact câți cozonaci pregătim și pentru cine. Durează un minut.',
-  i=(('Comenzi', 'Până miercuri, 16 decembrie 2026'), ('Distribuire', 'Începe din 16 decembrie'), ('Râșnov', 'Punct de preluare sâmbătă, 19 decembrie'),
+  i=(('Comenzi', 'Până miercuri, 16 decembrie 2026'), ('Distribuire', 'Începe din 16 decembrie'), ('Zărnești', 'Punct de preluare sâmbătă, 19 decembrie'),
      ('Brașov', 'Punctul de preluare va fi comunicat'), ('Plată', 'Pe Revolut sau în numerar, la preluare')),
   pay_btn='Plătește pe Revolut', pay_note='După ce trimiți comanda, poți plăti pe Revolut. La detaliile plății scrie „Dar din Dar” și numele de pe comandă.',
   l_nume='Nume și prenume', l_tel='Telefon', l_email='E-mail (opțional)', l_q1='Cozonac simplu, 75 lei', l_q2='Babka, 90 lei', l_qs='Număr de bucăți',
-  l_total='Total', l_loc='De unde ridici cozonacii?', o_r='Râșnov, sâmbătă, 19 decembrie', o_b='Brașov, punctul de preluare va fi comunicat',
+  l_total='Total', l_loc='De unde ridici cozonacii?', o_z='Zărnești, sâmbătă, 19 decembrie', o_b='Brașov, punctul de preluare va fi comunicat',
   l_pay='Cum plătești?', o_rev='Pe Revolut, după trimiterea comenzii', o_cash='În numerar, la preluare', l_obs='Observații', ph_obs='Opțional',
   l_gdpr='Sunt de acord cu prelucrarea datelor pentru preluarea și livrarea comenzii, conform <a href="/confidentialitate">politicii de confidențialitate</a>.',
   l_send='Trimite comanda', l_wait='Se trimite…', m_err='Completează câmpurile marcate.', m_none='Alege cel puțin un cozonac.',
@@ -168,7 +168,7 @@ T = {
   f_b2='Întrebări: +40 790 827 426',
   # prima pagină
   hero_cta='Comandă cozonaci de casă', hero_old=('Cozonaci de casă, din 3 decembrie',), t_aria='Campania Dar din Dar', t_tag='Campanie caritabilă', t_date='decembrie 2026<br>ultima zi de comenzi',
-  t_h='Dar din Dar: cozonaci de casă', t_dl=(('Cozonac simplu', '75 lei'), ('Babka', '90 lei'), ('Preluare', 'Râșnov, 19 decembrie')), t_btn='Comandă cozonaci',
+  t_h='Dar din Dar: cozonaci de casă', t_dl=(('Cozonac simplu', '75 lei'), ('Babka', '90 lei'), ('Preluare', 'Zărnești, 19 decembrie')), t_btn='Comandă cozonaci',
   cd_aria='Până la închiderea comenzilor de cozonaci', cd_btn='Comandă cozonaci',
   tz=('Comenzi până pe 16 decembrie', 'Dar din Dar', 'Cozonaci de casă: cozonac simplu la 75 lei și babka la 90 lei. O parte devine cadou pentru copii.', 'Comandă →'),
   step='Cunoaște oamenii și vezi cum lucrăm. Urmărește anunțurile din comunitate.',
@@ -186,7 +186,7 @@ T = {
  ),
  'en': dict(
   title='Dar din Dar: homemade cozonac, orders until 16 December | JCI Brașov',
-  desc='JCI Brașov charity campaign: classic cozonac 75 RON, babka 90 RON. Orders until 16 December 2026, collection in Râșnov on 19 December. Part of every loaf becomes a gift for children.',
+  desc='JCI Brașov charity campaign: classic cozonac 75 RON, babka 90 RON. Orders until 16 December 2026, collection in Zărnești on 19 December. Part of every loaf becomes a gift for children.',
   crumb='Cozonac', home='Home', nav='Cozonac', events='Events', foot_ev='Past events', foot_coz='Homemade cozonac',
   tag='JCI Brașov charity campaign', h1='Dar din Dar',
   lead='Homemade cozonac, the Romanian festive sweet bread, baked in a professional kitchen with quality ingredients. Part of every loaf ordered becomes a gift for children from disadvantaged families.',
@@ -202,25 +202,25 @@ T = {
   c_tag='How it works', c_h='From the oven to a child who receives a gift',
   c=(('Choose your loaf', 'Classic cozonac at 75 RON or babka at 90 RON.'),
      ('Send your order', 'Fill in the form by Wednesday, 16 December. Pay with Revolut or in cash on collection.'),
-     ('Collect your order', 'Distribution starts on 16 December. On Saturday, 19 December, the pick-up point is in Râșnov; the Brașov one will be announced.'),
+     ('Collect your order', 'Distribution starts on 16 December. On Saturday, 19 December, the pick-up point is in Zărnești; the Brașov one will be announced.'),
      ('The gift goes further', 'Part of every loaf becomes a gift for children from disadvantaged families.')),
   prov='An old Romanian saying goes: a gift made from a gift builds heaven.',
   g_tag='From the kitchen', g_h='Made by hand, in small batches',
   g=(('Braided babka in tins, before baking', 'Braided and set in the tins'), ('Cozonac dough proving', 'The dough, proving'), ('Freshly baked babka in its tin', 'Fresh out of the oven')),
   f_tag='Order', f_h='Order your cozonac',
   f_lead='Fill in the form, so that we know exactly how many loaves to prepare and for whom. It takes a minute.',
-  i=(('Orders', 'Until Wednesday, 16 December 2026'), ('Distribution', 'Starts on 16 December'), ('Râșnov', 'Pick-up point on Saturday, 19 December'),
+  i=(('Orders', 'Until Wednesday, 16 December 2026'), ('Distribution', 'Starts on 16 December'), ('Zărnești', 'Pick-up point on Saturday, 19 December'),
      ('Brașov', 'The pick-up point will be announced'), ('Payment', 'With Revolut or in cash on collection')),
   pay_btn='Pay with Revolut', pay_note='Once you have sent your order, you can pay with Revolut. In the payment note, write “Dar din Dar” and the name on the order.',
   l_nume='Full name', l_tel='Phone', l_email='Email (optional)', l_q1='Classic cozonac, 75 RON', l_q2='Babka, 90 RON', l_qs='Number of loaves',
-  l_total='Total', l_loc='Where will you collect your order?', o_r='Râșnov, Saturday, 19 December', o_b='Brașov, the pick-up point will be announced',
+  l_total='Total', l_loc='Where will you collect your order?', o_z='Zărnești, Saturday, 19 December', o_b='Brașov, the pick-up point will be announced',
   l_pay='How will you pay?', o_rev='With Revolut, after sending the order', o_cash='In cash, on collection', l_obs='Notes', ph_obs='Optional',
   l_gdpr='I agree to the processing of my data for handling and delivering the order, in line with the <a href="/en/confidentialitate">privacy policy</a>.',
   l_send='Send the order', l_wait='Sending…', m_err='Please fill in the marked fields.', m_none='Please choose at least one loaf.',
   m_closed='Orders for this edition closed on 16 December. For details: +40 790 827 426.', hp='Leave empty',
   f_b2='Questions: +40 790 827 426',
   hero_cta='Order homemade cozonac', hero_old=('Homemade cozonac, from 3 December',), t_aria='The Dar din Dar campaign', t_tag='Charity campaign', t_date='December 2026<br>last day for orders',
-  t_h='Dar din Dar: homemade cozonac', t_dl=(('Classic cozonac', '75 RON'), ('Babka', '90 RON'), ('Collection', 'Râșnov, 19 December')), t_btn='Order cozonac',
+  t_h='Dar din Dar: homemade cozonac', t_dl=(('Classic cozonac', '75 RON'), ('Babka', '90 RON'), ('Collection', 'Zărnești, 19 December')), t_btn='Order cozonac',
   cd_aria='Countdown to the close of cozonac orders', cd_btn='Order cozonac',
   tz=('Orders until 16 December', 'Dar din Dar', 'Homemade cozonac: classic at 75 RON and babka at 90 RON. Part becomes a gift for children.', 'Order →'),
   step='Meet the people and see how we work. Follow the announcements in the community.',
@@ -259,7 +259,7 @@ def main_html(t, a, lang='ro'):
         <div class="field"><label for="cz-simplu">{l_q1}</label><input type="number" id="cz-simplu" name="simplu" min="0" max="20" step="1" value="0" inputmode="numeric" aria-describedby="cz-qs1"><small id="cz-qs1">{l_qs}</small></div>
         <div class="field"><label for="cz-babka">{l_q2}</label><input type="number" id="cz-babka" name="babka" min="0" max="20" step="1" value="0" inputmode="numeric" aria-describedby="cz-qs2"><small id="cz-qs2">{l_qs}</small></div>
         <div class="coz-total full" aria-live="polite"><span>{l_total}</span><b id="coz-sum">0 {cur}</b></div>
-        <fieldset class="full"><legend>{l_loc}</legend><div class="coz-opts"><label><input type="radio" name="preluare" value="rasnov" checked><span>{o_r}</span></label><label><input type="radio" name="preluare" value="brasov"><span>{o_b}</span></label></div></fieldset>
+        <fieldset class="full"><legend>{l_loc}</legend><div class="coz-opts"><label><input type="radio" name="preluare" value="zarnesti" checked><span>{o_z}</span></label><label><input type="radio" name="preluare" value="brasov"><span>{o_b}</span></label></div></fieldset>
         <fieldset class="full"><legend>{l_pay}</legend><div class="coz-opts"><label><input type="radio" name="plata" value="revolut" checked><span>{o_rev}</span></label><label><input type="radio" name="plata" value="numerar"><span>{o_cash}</span></label></div></fieldset>
         <div class="field full"><label for="cz-obs">{l_obs}</label><textarea id="cz-obs" name="mesaj" maxlength="1000" placeholder="{ph_obs}"></textarea></div>
         <div class="hp" aria-hidden="true"><label for="cz-hp">{hp}</label><input type="text" id="cz-hp" name="_honey" tabindex="-1" autocomplete="off"></div>
