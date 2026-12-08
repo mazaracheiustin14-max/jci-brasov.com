@@ -304,7 +304,7 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
   (donație primită în numerar sau pe Revolut, confirmarea intrării, anulări), pentru oricine altcineva duce la bilet. Panoul: `/checkin/banca` (totaluri, căutare, export CSV cu `?csv=1`).
 - E-mailul cu biletul pleacă prin scriptul din Gmail: `/api/invitatii/de-trimis` dă, după formulare, rândurile cu `email_trimis` NULL (mod „banca”, id `-(2000000000 + id)`).
   Organizatorii primesc anunțul fiecărei înscrieri prin coada `formulare`.
-- Test: `node --no-warnings src/tests/banca.test.mjs`. De actualizat manual când se publică: `worker/kb.js`, `llms.txt`, meniul și prima pagină (încă nelegate).
+- Test: `node --no-warnings src/tests/banca.test.mjs`. `banca.py` leagă pagina și în meniu, în subsol și pe prima pagină (funcția `links`). De actualizat manual: `worker/kb.js` și `llms.txt`.
 - Biletul și e-mailul au forma cecului din capul paginii (8 dec 2026). Desenele (rozeta, semnătura, ștampila) au o singură sursă, `CEC` din `banca.py`:
   scriptul scrie și `worker/banca-cec.js` (pentru bilet), iar `python3 src/banca_img.py` (cere playwright) reface PNG-urile din `public/assets/img/banca/` pentru e-mail,
   unde Gmail nu afișează SVG. Ștampila spune „ÎNSCRIS” până la primirea donației și „DEPUS” după. Numărul cecului: `2026-` plus id-ul înscrierii.

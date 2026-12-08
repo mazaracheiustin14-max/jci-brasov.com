@@ -317,6 +317,7 @@ def page():
     s = s.replace(' aria-current="page"', '')
     s = s.replace('href="en/proiecte"', 'href="en/"')
     s = re.sub(r'<main.*?</main>', lambda m: main_html(), s, count=1, flags=re.S)
+    s = s.replace('banca-dorintelor">Banca Dorințelor</a></li><li>', 'banca-dorintelor" aria-current="page">Banca Dorințelor</a></li><li>')
     wr('banca-dorintelor.html', s)
 
 
@@ -326,6 +327,27 @@ def sitemap():
         return
     add = '  <url><loc>%s</loc><lastmod>2026-12-08</lastmod></url>\n' % URL
     wr('sitemap.xml', s.replace('  <url><loc>https://jci-brasov.com/despre</loc>', add + '  <url><loc>https://jci-brasov.com/despre</loc>', 1))
+
+
+def links():
+    # Meniul, subsolul și prima pagină (RO): legături către eveniment. Idempotent.
+    for f in sorted(os.listdir(P)):
+        if not f.endswith('.html') or f in ('app.html', 'aderare-k7m2x9qp.html'):
+            continue
+        s = rd(f)
+        o = s
+        cur = ' aria-current="page"' if f == 'banca-dorintelor.html' else ''
+        if 'banca-dorintelor">Banca Dorințelor</a></li><li>' not in s and 'banca-dorintelor" aria-current="page">Banca Dorințelor</a></li><li>' not in s:
+            s = re.sub(r'<li><a href="(/?)cozonaci"( aria-current="page")?>Cozonaci</a></li>',
+                       lambda m: m.group(0) + '<li><a href="%sbanca-dorintelor"%s>Banca Dorințelor</a></li>' % (m.group(1), cur), s)
+        if 'banca-dorintelor">Banca Dorințelor, 20 decembrie</a></li>' not in s:
+            s = re.sub(r'<li><a href="(/?)cozonaci">Cozonaci de casă</a></li>',
+                       lambda m: m.group(0) + '\n        <li><a href="%sbanca-dorintelor">Banca Dorințelor, 20 decembrie</a></li>' % m.group(1), s)
+        if f == 'index.html' and 'href="banca-dorintelor">Banca Dorințelor, 20 decembrie</a></div>' not in s:
+            s = s.replace('<a class="btn btn-blue" href="cozonaci">Vezi campania Dar din Dar</a></div>',
+                          '<a class="btn btn-blue" href="cozonaci">Vezi campania Dar din Dar</a><a class="btn btn-ghost" href="banca-dorintelor">Banca Dorințelor, 20 decembrie</a></div>', 1)
+        if s != o:
+            wr(f, s)
 
 
 def worker_parts():
@@ -343,5 +365,6 @@ if __name__ == '__main__':
     wr('assets/css/banca.css', CSS)
     wr('assets/js/banca.js', JS)
     page()
+    links()
     sitemap()
     print('banca: gata')
