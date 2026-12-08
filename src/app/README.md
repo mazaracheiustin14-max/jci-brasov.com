@@ -69,6 +69,15 @@ Totul e în același spațiu global: o funcție nouă se pune în fișierul teme
   `tests/t_backend.mjs` pentru fiecare rol care are voie și fiecare rol care nu are voie.
 - Date de probă pentru modul demonstrativ: `demoSeed` în `15-stocare.js`.
 
+## Recrutare (chestionare de apel)
+
+Ecranul `vRecruit()` din `js/66-recrutare.js`, fila „Recrutare”, vizibil doar pentru președintele filialei și pentru titularul funcției
+„Vicepreședinte Proiecte” (rolul `board` cu acest titlu, fără majuscule sau diacritice: `canRecruit()` în client, `recruitOf` în `worker/app.js`).
+Chestionarele sunt date în `RC_FORMS`; fișele stau în `branches/<filiala>/recruit` (fără ștergere, apelantul și data le pune serverul).
+Formularul e un ecran, nu o foaie: `render()` nu îl reface cât e deschis (`rcHoldRender`), iar ce se scrie se păstrează în localStorage până la salvare.
+Se compune din `inp`, `uiSection`, `uiTag`, `uiKV`, `uiChips`, `uiStats`, `row`, `.notice`, `.opt`, fără stil nou. Dacă se schimbă o întrebare cu
+opțiuni de status sau răspuns, se schimbă și `RC_STATUS` / `RC_ANSWERED` din worker.
+
 ## Setul de componente
 
 Catalog vizual, cu date fictive: `/app?ui`. Funcțiile întorc HTML.

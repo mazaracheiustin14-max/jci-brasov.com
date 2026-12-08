@@ -31,6 +31,7 @@ async function copyText(t, okMsg) {
 }
 async function onAct(act, id) {
   if (S.mode === "ui" && act !== "theme") return;
+  if (act.indexOf("rec") === 0 && recAct(act, id)) return;
   var b = curBranch();
   if (WRITE_ACTS[act] && !canWrite()) {
     toast("Rolul tău poate doar consulta această evidență.");
@@ -168,6 +169,7 @@ async function onAct(act, id) {
       copyText(id, "Telefon copiat.");
       break;
     case "logout":
+      rcClearDraft();
       try {
         await svPost("/api/app/logout", {});
       } catch (e) {}
@@ -727,6 +729,12 @@ function bindMain() {
     bs.addEventListener("change", function () {
       S.branch = bs.value;
       render();
+    });
+  var rf = document.getElementById("rcform");
+  if (rf)
+    rf.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      rcSave(rf);
     });
   var pf = document.getElementById("pform");
   if (pf)

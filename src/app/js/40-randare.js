@@ -5,12 +5,14 @@ function tabsFor() {
     vo = ["voturi", "Voturi", "vote"];
   if (rl === "mod") return [["structura", "Structură", "build"]];
   if (rl === "national") return [["director", "Director", "dir"], ev, vo, ["structura", "Structură", "build"]];
-  if (rl === "board" || isLead()) return [["director", "Director", "dir"], ev, vo, ["filiala", "Filială", "build"]];
+  var rc = canRecruit() ? [["recrutare", "Recrutare", "net"]] : [];
+  if (rl === "board" || isLead()) return [["director", "Director", "dir"], ev, vo, ["filiala", "Filială", "build"]].concat(rc);
   return [["director", "Director", "dir"], ev, vo, ["profil", "Profilul meu", "me"]];
 }
 function render() {
   var app = document.getElementById("app");
   if (S.mode === "login" || S.mode === "excluded" || S.mode === "needcred" || S.mode === "ui") return;
+  if (rcHoldRender()) return;
   var ae = document.activeElement;
   if (ae && ae.closest && ae.closest("#main") && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
     S._stale = true;
@@ -129,6 +131,7 @@ function render() {
   else if (S.tab === "evenimente") body = vEvents();
   else if (S.tab === "voturi") body = vVotes();
   else if (S.tab === "filiala") body = vBranch();
+  else if (S.tab === "recrutare") body = vRecruit();
   else body = vDirector();
   var note =
     (S.note ? '<div class="notice">' + esc(S.note) + "</div>" : "") +

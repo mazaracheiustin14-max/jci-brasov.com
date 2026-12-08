@@ -636,6 +636,58 @@ ok(env.DB._db.prepare("SELECT COUNT(*) c FROM app_votes").get().c===11,"E4 6 vot
 {const polls=LOG.filter(x=>x.includes('"state":"open"')||x.includes('"state":"closed"')).map(x=>JSON.parse(x));
  const rowsAll=polls.flatMap(x=>Object.values(x.data||{})).flat().filter(x=>x&&x.state);
  ok(rowsAll.length>20&&rowsAll.every(x=>!("voter" in x)&&!("voterId" in x)&&!("votes_by" in x)&&(!x.votedNames||x.createdBy)),"E4 6 niciun raspuns de pull nu are camp care sa lege un om de o optiune");}
+// ---------- fise de recrutare (branches/<b>/recruit): VP Proiecte si presedintele filialei ----------
+{
+const RP="branches/Brașov/recruit",RPC="branches/Cluj/recruit";
+const VPP=await addM2(ANA2,"vpp","Vera Proiecte","Brașov",true),VPC=await addM2(PCLUJ,"vpc","Vlad Proiecte Cluj","Cluj",true);
+r=await A(ANA2,{op:"setRole",memberId:"vpp",role:"board",title:"  vicepreședinte   PROIECTE "});ok(r.status===200,"R0 presedintele numeste Vicepresedinte Proiecte (titlu cu alte majuscule si spatii)");
+r=await A(PCLUJ,{op:"setRole",memberId:"vpc",role:"board",title:"Vicepreședinte Proiecte"});ok(r.status===200,"R0 si in Cluj");
+r=await A(ANA2,{op:"setRole",memberId:"nic",role:"board",title:"Secretar"});const SEC=NIC;ok(r.status===200,"R0 board cu alt titlu");
+const fisa=(o)=>({type:"membri",name:"Persoana Fictiva",answered:"da",source:"site",goals:["afaceri"],status:"interesat",age:30,notes:"Fisa de proba",...o});
+r=await W(VPP,RP,"r1",fisa({callerId:"hack",callerName:"Alt Nume",date:"2020-01-01"}));ok(r.status===200,"R1 VP Proiecte creeaza fisa");
+rows=await PULL(VPP,[RP]);{const x=rows.data[RP].find(y=>y.id==="r1");
+ ok(x&&x.callerId==="vpp"&&x.callerName==="Vera Proiecte"&&x.date===T&&x.createdAt&&x.updatedBy==="vpp","R1 apelantul si data le pune serverul din cont, nu clientul");}
+r=await W(ANA2,RP,"r1",fisa({name:"Persoana Editata",status:"indecis"}));ok(r.status===200,"R2 presedintele editeaza fisa");
+rows=await PULL(ANA2,[RP]);{const x=rows.data[RP].find(y=>y.id==="r1");
+ ok(x.name==="Persoana Editata"&&x.callerId==="vpp"&&x.date===T&&x.updatedBy===ana&&x.status==="indecis","R2 la editare apelantul si data raman, ultima modificare e a presedintelui");}
+r=await W(ANA2,RP,"r2",fisa({type:"voluntari",name:"Voluntar Fictiv",status:"confirmat",activities:["foto"],age:16}));ok(r.status===200,"R3 presedintele creeaza fisa de voluntar");
+r=await W(VPP,RP,"r1",fisa({type:"voluntari"}));ok(r.status===400,"R3 tipul unei fise nu se schimba");
+r=await W(VPP,RP,"r3",fisa({name:"  "}));ok(r.status===400,"R4 numele e obligatoriu");
+r=await W(VPP,RP,"r3",fisa({answered:""}));ok(r.status===400,"R4 raspunsul „Ati reusit sa vorbiti” e obligatoriu");
+r=await W(VPP,RP,"r3",fisa({status:"confirmat"}));ok(r.status===400,"R4 status de voluntar invalid la fisa de membri");
+r=await W(VPP,RP,"r3",fisa({answered:"nu_a_raspuns",status:""}));ok(r.status===200,"R4 fara raspuns, fisa se salveaza doar cu campurile obligatorii");
+r=await W(VPP,RP,"r3x",fisa({age:"x"}));ok(r.status===400,"R4 varsta invalida respinsa");
+r=await W(VPP,RP,"r3x",fisa({notes:"x".repeat(1001)}));ok(r.status===400,"R4 observatii prea lungi respinse");
+r=await W(VPP,RP,"r3x",fisa({nextDate:"2026-13-40"}));ok(r.status===400,"R4 data invalida respinsa");
+r=await W(VPP,RP,"r3x",fisa({goals:"afaceri"}));ok(r.status===400,"R4 bife multiple trebuie sa fie lista");
+r=await W(VPP,RP,"r1",null,true);ok(r.status===403,"R5 fisele nu se sterg (VP)");
+r=await W(ANA2,RP,"r1",null,true);ok(r.status===403,"R5 fisele nu se sterg (presedinte)");
+rows=await PULL(VPP,[RP]);ok(rows.data[RP].length===3&&!("x" in rows.data[RP][0]),"R6 VP Proiecte citeste fisele filialei");
+rows=await PULL(ANA2,[RP]);ok(rows.data[RP].length===3,"R6 presedintele citeste fisele filialei");
+for(const [nm,ck] of [["trezorier",TIM],["board cu alt titlu (Secretar)",SEC],["membru simplu",MIA],["presedinte din alta filiala",PCLUJ],["VP Proiecte din alta filiala",VPC],["membru din alta filiala",CLU1],["presedinte national",CORA],["mod",MOD]]){
+  rows=await PULL(ck,[RP]);ok(rows.errors[RP]===403&&!rows.data[RP],"R7 "+nm+" nu citeste fisele");
+  r=await W(ck,RP,"rx",fisa({}));ok(r.status===403,"R7 "+nm+" nu scrie fise");
+  r=await W(ck,RP,"r1",fisa({name:"Suprascris"}));ok(r.status===403,"R7 "+nm+" nu suprascrie o fisa existenta");
+}
+rows=await PULL(VPC,[RP]);ok(rows.errors[RP]===403,"R7 VP Proiecte din Cluj nu citeste fisele din Brasov");
+r=await W(VPC,RP,"rx",fisa({}));ok(r.status===403,"R7 VP Proiecte din Cluj nu scrie in Brasov");
+r=await W(VPC,RPC,"c1",fisa({}));ok(r.status===200,"R7 VP Proiecte din Cluj scrie in Cluj");
+rows=await PULL(VPP,[RPC]);ok(rows.errors[RPC]===403,"R7 VP Proiecte din Brasov nu citeste fisele din Cluj");
+rows=await PULL(ANA2,[RPC]);ok(rows.errors[RPC]===403,"R7 presedintele din Brasov nu citeste fisele din Cluj");
+// o alta functie board (Secretar) nu are acces, iar titlul nu se poate da fara presedinte
+r=await A(VPP,{op:"setRole",memberId:"mia",role:"board",title:"Vicepreședinte Proiecte"});ok(r.status===403,"R8 VP Proiecte nu isi poate da titlul altcuiva");
+r=await W(MIA,"roles","mia",{role:"board",branch:"Brașov",title:"Vicepreședinte Proiecte"});ok(r.status===403,"R8 titlul nu se scrie direct in roles");
+rows=await PULL(MIA,[RP]);ok(rows.errors[RP]===403,"R8 membrul ramane fara acces");
+// jurnalul fisei nu contine date personale
+{const a=env.DB._db.prepare("SELECT data FROM app_docs WHERE path='audit'").all().map(x=>x.data).filter(x=>/Fișă de recrutare/.test(x));
+ ok(a.length>=4&&a.every(x=>!/Persoana|Voluntar Fictiv/.test(x)),"R9 jurnalul are intrari pentru fise, fara numele persoanei");}
+// predarea functiei duce si dreptul
+r=await A(VPP,{op:"handover",to:"mia"});ok(r.status===200,"R10 VP Proiecte preda functia");
+{const cm=await api("/api/app/me",{method:"GET",cookie:MIA});ok(cm.j.role==="board"&&cm.j.title.toLowerCase().includes("proiecte"),"R10 noul titular are rolul si titlul");}
+rows=await PULL(MIA,[RP]);ok(Array.isArray(rows.data[RP]),"R10 noul titular citeste fisele");
+rows=await PULL(VPP,[RP]);ok(rows.errors[RP]===403,"R10 fostul titular nu mai citeste fisele");
+r=await W(VPP,RP,"r1",fisa({}));ok(r.status===403,"R10 fostul titular nu mai scrie");
+}
 // limitarea incercarilor gresite: doar esecurile se numara
 env.DB._db.exec("DELETE FROM rate_log");
 const cg=(await api("/api/app/code",{cookie:ANA2,body:{branch:"Brașov",memberId:"dan"}})).j.code;

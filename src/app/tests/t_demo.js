@@ -194,7 +194,7 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
 
   // ===== conducere (board): Director, Donatii, Cheltuieli, Profil; doar citire =====
   setRole(d,'u-board-bv');await sleep(150);
-  ok([...d.window.document.querySelectorAll('nav.tabs button')].map(x=>x.getAttribute('data-id')).join()==='director,evenimente,voturi,filiala','board: file Director, Evenimente, Voturi, Filiala');
+  ok([...d.window.document.querySelectorAll('nav.tabs button')].map(x=>x.getAttribute('data-id')).join()==='director,evenimente,voturi,filiala,recrutare','board cu titlul Vicepresedinte proiecte: file Director, Evenimente, Voturi, Filiala, Recrutare');
   goB(d,'donatii');await sleep(80);
   ok(/Donator anonim/.test(txt(d))&&!d.window.document.querySelector('[data-act="newdon"]'),'board citeste donatiile, fara buton de adaugare');
   goB(d,'cheltuieli');await sleep(80);
@@ -563,6 +563,59 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     click(p,'[data-act="changecred"]');await sleep(40);
     p.window.document.getElementById('cc_c').value='ParolaNoua123';sub();await sleep(200);
     ok(JSON.stringify(others[1].body)===JSON.stringify({email:'nou@exemplu.ro',password:'ParolaNoua123',current:'ParolaNoua123'}),'schimbare doar a e-mailului: parola actuala trimisa ca password');
+  }
+
+
+  /* ===== RECRUTARE (chestionare de apel) ===== */
+  {
+    const tabs=x=>[...x.window.document.querySelectorAll('nav.tabs button')].map(b=>b.getAttribute('data-id')).join();
+    const r=await mk();
+    for(const [u,ex] of [['u-nat',false],['u-trez-bv',false],['u-m1',false],['u-pres-cj',true],['u-pres-bv',true],['u-board-bv',true]]){setRole(r,u);await sleep(120);ok(/recrutare/.test(tabs(r))===ex,'recrutare: fila '+(ex?'apare':'nu apare')+' pentru '+u);}
+    setRole(r,'u-board-bv');await sleep(120);
+    click(r,'nav.tabs [data-id="recrutare"]');await sleep(100);
+    let t=txt(r);const D=r.window.document;
+    ok(/Ion Exemplu/.test(t)&&/Maria Testescu/.test(t)&&/Ana Fictivă/.test(t)&&/Mihai Probescu/.test(t),'recrutare: lista fiselor fictive (membri si voluntari)');
+    ok(D.querySelectorAll('#main .list .row').length===6,'recrutare: 6 fise in lista');
+    ok(/Interesat, continuă/.test(t)&&/Confirmat ca voluntar/.test(t)&&/Nu a răspuns/.test(t),'recrutare: status final in lista');
+    click(r,'[data-act="rectype"][data-id="voluntari"]');ok(D.querySelectorAll('#main .list .row').length===3,'recrutare: filtru dupa tip');
+    click(r,'[data-act="recst"][data-id="confirmat"]');ok(D.querySelectorAll('#main .list .row').length===1&&/Ana Fictivă/.test(txt(r)),'recrutare: filtru dupa status');
+    click(r,'[data-act="rectype"][data-id="Toate"]');click(r,'[data-act="recst"][data-id="Toate"]');
+    // redeschidere si editare
+    click(r,'[data-act="recopen"][data-id="rc1"]');await sleep(60);
+    ok(D.getElementById('rcform')&&D.getElementById('rc_name').value==='Ion Exemplu'&&D.querySelector('input[name="status"][value="interesat"]').checked,'recrutare: fisa se redeschide cu valorile salvate');
+    ok(/Apelant: nu se citește cu voce tare/.test(D.getElementById('main').textContent)&&D.querySelectorAll('#main .notice .pill').length===2,'recrutare: blocurile pentru apelant sunt marcate');
+    // nota de varsta
+    const age=D.getElementById('rc_age');age.value='45';age.dispatchEvent(new r.window.Event('input',{bubbles:true}));
+    ok(!D.getElementById('rc_agenote').hidden&&/între 18 și 40 de ani/.test(D.getElementById('rc_agenote').textContent),'recrutare: nota pentru varsta in afara 18-40');
+    age.value='30';age.dispatchEvent(new r.window.Event('input',{bubbles:true}));ok(D.getElementById('rc_agenote').hidden,'recrutare: nota dispare in interval');
+    // ascunderea discutiei daca nu a vorbit
+    D.querySelector('input[name="answered"][value="gresit"]').click();
+    ok([...D.querySelectorAll('[data-talk]')].every(x=>x.hidden)&&!D.getElementById('rc_notalk').hidden,'recrutare: numar gresit ascunde discutia');
+    D.querySelector('input[name="answered"][value="da"]').click();
+    // debifare la a doua apasare
+    D.querySelector('input[name="source"][value="whatsapp"]').click();D.querySelector('input[name="source"][value="whatsapp"]').click();
+    ok(!D.querySelector('input[name="source"][value="whatsapp"]').checked,'recrutare: a doua apasare debifeaza');
+    // ciorna: un render intre timp nu sterge ce s-a scris
+    D.getElementById('rc_city').value='Sibiu';D.getElementById('rc_city').dispatchEvent(new r.window.Event('input',{bubbles:true}));
+    r.window.render();await sleep(80);ok(D.getElementById('rc_city').value==='Sibiu','recrutare: render() nu sterge formularul deschis');
+    click(r,'[data-act="recback"]');await sleep(60);
+    ok(/Ai o fișă nesalvată/.test(txt(r)),'recrutare: ciorna apare in lista dupa Inapoi');
+    click(r,'[data-act="recnew"][data-id="membri"]');ok(/Ai o fișă nesalvată\. Continuă/.test(D.getElementById('toast').textContent),'recrutare: nu se incepe alta fisa peste o ciorna');
+    click(r,'[data-act="recresume"]');await sleep(60);ok(D.getElementById('rc_city').value==='Sibiu','recrutare: ciorna se reia');
+    D.querySelector('#rcform').dispatchEvent(new r.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(100);
+    ok(/Fișa a fost salvată/.test(D.getElementById('toast').textContent)&&!D.getElementById('rcform'),'recrutare: salvare, inapoi la lista');
+    ok(!/Ai o fișă nesalvată/.test(txt(r)),'recrutare: dupa salvare nu mai ramane ciorna');
+    // fisa noua: obligatorii
+    click(r,'[data-act="recnew"][data-id="voluntari"]');await sleep(60);
+    D.querySelector('#rcform').dispatchEvent(new r.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(50);
+    ok(/Completează numele/.test(D.getElementById('sheeterr').textContent)&&!!D.getElementById('rcform'),'recrutare: fara nume nu se salveaza');
+    D.getElementById('rc_name').value='Test Fictiv';
+    D.querySelector('#rcform').dispatchEvent(new r.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(50);
+    ok(/Alege dacă ați reușit să vorbiți/.test(D.getElementById('sheeterr').textContent),'recrutare: fara raspuns la „Ați reușit să vorbiți” nu se salveaza');
+    D.querySelector('input[name="answered"][value="nu_a_raspuns"]').click();
+    D.querySelector('#rcform').dispatchEvent(new r.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(100);
+    ok(/Test Fictiv/.test(txt(r))&&D.querySelectorAll('#main .list .row').length===7,'recrutare: fisa noua cu doar campurile obligatorii se salveaza');
+    ok(!/·/.test(D.getElementById('app').textContent),'recrutare: niciun punct de mijloc in ecran');
   }
 
   /* ===== CATALOGUL DE COMPONENTE (/app?ui) ===== */

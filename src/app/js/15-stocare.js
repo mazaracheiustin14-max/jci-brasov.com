@@ -445,6 +445,108 @@ function demoSeed(put) {
     }),
   );
   put("branches/Brașov/settings", "main", { opening: 0 });
+  /* fișe de recrutare de probă: nume evident fictive, fără telefoane */
+  function rec(type, id, name, daysAgo, o) {
+    var d = Object.assign(
+      {
+        type: type,
+        name: name,
+        phone: "",
+        email: "",
+        answered: "da",
+        status: "",
+        age: null,
+        nextDate: "",
+        notes: "",
+        callerId: "u-board-bv",
+        callerName: "Conducere Brașov (probă)",
+        date: addDays(t, -daysAgo),
+        createdAt: addDays(t, -daysAgo) + "T10:00:00.000Z",
+        updatedAt: addDays(t, -daysAgo) + "T10:20:00.000Z",
+        updatedBy: "u-board-bv",
+        updatedByName: "Conducere Brașov (probă)",
+      },
+      o,
+    );
+    put("branches/Brașov/recruit", id, d);
+  }
+  rec("membri", "rc1", "Ion Exemplu", 3, {
+    email: "ion.exemplu@exemplu.ro",
+    source: "site",
+    age: 27,
+    city: "Brașov",
+    occupation: "antreprenor",
+    domain: "Servicii pentru firme",
+    firm: "Firma Demonstrativă SRL",
+    heard: "De pe site",
+    prev: "nu",
+    goals: ["afaceri", "dezvoltare"],
+    areas: ["proiecte", "evenimente"],
+    time: "5_10",
+    evAttended: "nu",
+    fee: "da",
+    meet: "Joi seara",
+    consentData: "da",
+    consentInfo: "da",
+    next: "intalnire",
+    nextDate: addDays(t, 5),
+    status: "interesat",
+    notes: "Fișă de probă.",
+  });
+  rec("membri", "rc2", "Maria Testescu", 2, {
+    source: "whatsapp",
+    answered: "revenim",
+    next: "apel",
+    nextDate: addDays(t, 2),
+    status: "recontactat",
+  });
+  rec("membri", "rc3", "Vasile Demonstrativ", 1, {
+    source: "recomandare",
+    age: 44,
+    city: "Brașov",
+    occupation: "angajat",
+    fee: "detalii",
+    consentData: "da",
+    consentInfo: "nu",
+    next: "niciun",
+    status: "neindeplinit",
+  });
+  rec("voluntari", "rv1", "Ana Fictivă", 4, {
+    source: "scoala",
+    age: 16,
+    city: "Brașov",
+    occupation: "elev",
+    occDetails: "Liceu de probă",
+    prev: "nu",
+    activities: ["intampinare", "foto"],
+    projects: ["toystory"],
+    avail: ["seara", "weekend"],
+    hours: "3_6",
+    period: "luni",
+    travel: "da",
+    contract: "da",
+    member: "poate",
+    consentData: "da",
+    consentInfo: "da",
+    next: "grup",
+    status: "confirmat",
+  });
+  rec("voluntari", "rv2", "Mihai Probescu", 2, { source: "site", answered: "nu_a_raspuns" });
+  rec("voluntari", "rv3", "Elena Demonstrativă", 1, {
+    source: "eveniment",
+    age: 22,
+    city: "Zărnești",
+    occupation: "student",
+    activities: ["orice"],
+    projects: ["toate"],
+    avail: ["weekend"],
+    hours: "sub3",
+    period: "eveniment",
+    consentData: "da",
+    next: "apel",
+    nextDate: addDays(t, 7),
+    status: "indecis",
+  });
   /* evenimente, participări și voturi de probă; datele sunt relative la azi */
   var ev1 = "ev-past",
     ev2 = "ev-next";

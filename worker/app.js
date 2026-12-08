@@ -8,6 +8,8 @@
 //  - Un membru a cărui valabilitate a expirat de peste 3 luni este exclus automat (nu mai primește date).
 //  - Evenimente și participare (branches/<b>/events, attend) și voturi (polls, branches/<b>/polls, POST /api/app/vote).
 //    Votul e secret: tabelul app_votes nu se citește niciodată pe om, iar totalurile pe opțiuni se dau doar după închidere.
+//  - Fișele de recrutare (branches/<b>/recruit): conțin date personale ale unor persoane din afara aplicației. Le citesc și le scriu doar
+//    președintele filialei și titularul funcției „Vicepreședinte Proiecte” (rol board, cu acest titlu) din aceeași filială. Nu se șterg.
 // Aplicația nu face legătura înapoi spre site; singura legătură este butonul de pe pagina Echipa.
 
 const COOKIE = "jci_app";
@@ -18,7 +20,7 @@ const CODE_DAYS = 14;
 const SEED_BRANCHES = ["Brașov", "Cluj", "București"];
 const ROLES = ["national", "president", "treasurer", "board"];
 const DEFAULT_TITLE = { national: "Președinte național", president: "Președinte", treasurer: "Vicepreședinte trezorier", board: "Conducere" };
-const COLLS = ["members", "fees", "donations", "expenses", "settings", "codes", "events", "attend", "polls"];
+const COLLS = ["members", "fees", "donations", "expenses", "settings", "codes", "events", "attend", "polls", "recruit"];
 const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_DOC = 6000;
@@ -172,6 +174,12 @@ const leadOf = (u, b) => (u.role === "president" || u.role === "treasurer") && !
 // membru al filialei: orice cont activ cu filiala proprie egală cu b, indiferent de rol (mod nu are filială)
 const memberOf = (u, b) => !u.mod && !!u.branch && u.branch === b;
 const leadBoardOf = (u, b) => (u.role === "president" || u.role === "board") && !!u.branch && u.branch === b;
+// „Vicepreședinte Proiecte” nu are rol propriu: e o funcție de conducere de tip board al cărei titlu (ales de președinte) este exact acesta
+// (fără diferențe de majuscule, diacritice sau spații). Titlul se schimbă doar prin setRole, deci doar președintele filialei poate da acest drept.
+const PROJECTS_VP = "vicepresedinte-proiecte";
+const projectsVpOf = (u, b) => u.role === "board" && !!u.branch && u.branch === b && slugOf(u.title || "") === PROJECTS_VP;
+// fișele de recrutare: președintele filialei și Vicepreședintele Proiecte al aceleiași filiale
+const recruitOf = (u, b) => !u.mod && (presOf(u, b) || projectsVpOf(u, b));
 const boardOf = (u, b) => (u.role === "president" || u.role === "treasurer" || u.role === "board") && !!u.branch && u.branch === b;
 
 function canRead(u, pp) {
@@ -186,6 +194,7 @@ function canRead(u, pp) {
       if (pp.coll === "events" || pp.coll === "attend") return memberOf(u, pp.b);
       if (pp.coll === "polls") return memberOf(u, pp.b) && u.role !== "national";
       if (pp.coll === "donations" || pp.coll === "expenses") return boardOf(u, pp.b);
+      if (pp.coll === "recruit") return recruitOf(u, pp.b);
       return leadOf(u, pp.b); // members, fees, settings
     default: return false;
   }
@@ -202,6 +211,7 @@ function canWrite(u, pp, id, del) {
       if (pp.coll === "events") return leadBoardOf(u, pp.b);
       if (pp.coll === "attend") return memberOf(u, pp.b); // dreptul pe rând (propriul rând sau al altuia) se verifică în write
       if (pp.coll === "polls") return presOf(u, pp.b);
+      if (pp.coll === "recruit") return recruitOf(u, pp.b); // conținutul și autorul se stabilesc în checkRecruit
       if (pp.coll === "members" || pp.coll === "settings") return presOf(u, pp.b);
       if (pp.coll === "fees" || pp.coll === "donations" || pp.coll === "expenses") return leadOf(u, pp.b);
       return false; // codes
@@ -562,6 +572,7 @@ async function write(env, u, body) {
   let d = cleanDoc(body.data);
   if (!d) return fail(400, "Date invalide sau prea mari.");
   const str = (v, n) => String(v == null ? "" : v).slice(0, n);
+  let isNewRecruit = false;
 
   if (pp.kind === "profiles") {
     d.branch = u.ownBranch || "";
@@ -580,6 +591,9 @@ async function write(env, u, body) {
   } else if (pp.kind === "branch" && pp.coll === "attend") {
     const r0 = await checkAttend(env, pp.b, path, id, d, u); if (r0.err) return r0.err;
     d = r0.doc;
+  } else if (pp.kind === "branch" && pp.coll === "recruit") {
+    const r0 = await checkRecruit(env, path, id, d, u); if (r0.err) return r0.err;
+    d = r0.doc; isNewRecruit = r0.isNew;
   } else if (pp.kind === "branch") {
     if (pp.coll === "members") {
       const ex = await getDoc(env, path, id);
@@ -600,6 +614,9 @@ async function write(env, u, body) {
     }
   }
   await putDoc(env, path, id, d, u.id);
+  // jurnal pentru fișele de recrutare, fără date personale în rezumat
+  if (pp.kind === "branch" && pp.coll === "recruit")
+    await auditLog(env, u.id, await actorName(env, u), path, id, isNewRecruit ? "create" : "update", (isNewRecruit ? "Fișă de recrutare creată (" : "Fișă de recrutare modificată (") + (d.type === "membri" ? "membri" : "voluntari") + ")", pp.b);
   // un rând de participare schimbă și numărul de pe eveniment; o schimbare în evidență schimbă numele din participare
   if (pp.kind === "branch" && pp.coll === "attend") await bump(env, "branches/" + pp.b + "/events");
   if (pp.kind === "branch" && pp.coll === "members") await bump(env, "branches/" + pp.b + "/attend");
@@ -626,6 +643,68 @@ async function checkEvent(env, path, id, d, u) {
   const note = optText(d.note, 500); if (note === null) return { err: fail(400, "Descrierea are cel mult 500 de caractere.") };
   if (d.cancelled != null && typeof d.cancelled !== "boolean") return { err: fail(400, "Cerere invalidă.") };
   return { doc: { title, date: d.date, place, note, cancelled: d.cancelled === true, createdBy: ex && ex.createdBy ? ex.createdBy : u.id, createdAt: ex && ex.createdAt ? ex.createdAt : new Date().toISOString() } };
+}
+
+// ---------- fișe de recrutare ----------
+// Fiecare completare a unui chestionar de apel e o fișă (o persoană sunată). Câmpurile de alegere se păstrează ca identificatori scurți
+// (etichetele sunt în interfață); aici se verifică forma, lungimile și valorile care contează pentru listă (răspuns, status).
+// „Cine a sunat” și data apelului le pune serverul din contul autentificat; la modificare rămân cele de la creare.
+const RC_ANSWERED = ["da", "nu_a_raspuns", "revenim", "gresit"];
+const RC_STATUS = { membri: ["interesat", "recontactat", "indecis", "nu_interesat", "neindeplinit"], voluntari: ["confirmat", "recontactat", "indecis", "nu_interesat"] };
+const RC_TEXT = { name: 100, phone: 30, email: 120, city: 100, heard: 200, prevDetails: 300, questions: 500, notes: 1000 };
+const RC_TYPE = {
+  membri: { text: { domain: 120, firm: 120, evDetails: 300, meet: 200 }, choice: ["source", "occupation", "prev", "evAttended", "time", "fee", "consentData", "consentInfo", "next"], multi: ["goals", "areas"] },
+  voluntari: { text: { occDetails: 200, skills: 400 }, choice: ["source", "occupation", "prev", "hours", "period", "travel", "contract", "member", "consentData", "consentInfo", "next"], multi: ["activities", "projects", "avail"] },
+};
+const RC_ID = /^[a-z0-9_]{1,24}$/;
+async function checkRecruit(env, path, id, d, u) {
+  const bad = (m) => ({ err: fail(400, m) });
+  const type = d.type;
+  if (type !== "membri" && type !== "voluntari") return bad("Tipul fișei nu este valid.");
+  const ex = await getDoc(env, path, id);
+  if (ex && ex.type !== type) return bad("Tipul unei fișe nu se schimbă.");
+  const sch = RC_TYPE[type];
+  const out = { type };
+  const texts = Object.assign({}, RC_TEXT, sch.text);
+  for (const k of Object.keys(texts)) {
+    const v = optText(d[k], texts[k]);
+    if (v === null) return bad("Câmpul „" + k + "” are cel mult " + texts[k] + " de caractere.");
+    out[k] = v;
+  }
+  if (!out.name) return bad("Completează numele și prenumele persoanei.");
+  if (!RC_ANSWERED.includes(d.answered)) return bad("Alege dacă ați reușit să vorbiți.");
+  out.answered = d.answered;
+  for (const k of sch.choice) {
+    const v = d[k] == null ? "" : d[k];
+    if (v !== "" && !(typeof v === "string" && RC_ID.test(v))) return bad("Valoare nevalidă la „" + k + "”.");
+    out[k] = v;
+  }
+  for (const k of sch.multi) {
+    const v = d[k] == null ? [] : d[k];
+    if (!Array.isArray(v) || v.length > 12 || !v.every((x) => typeof x === "string" && RC_ID.test(x))) return bad("Valoare nevalidă la „" + k + "”.");
+    out[k] = [...new Set(v)];
+  }
+  const st = d.status == null ? "" : d.status;
+  if (st !== "" && !RC_STATUS[type].includes(st)) return bad("Statusul final nu este valid.");
+  out.status = st;
+  if (d.age != null && d.age !== "") {
+    if (!Number.isInteger(d.age) || d.age < 0 || d.age > 120) return bad("Vârsta trebuie să fie un număr întreg între 0 și 120.");
+    out.age = d.age;
+  } else out.age = null;
+  const nd = d.nextDate == null ? "" : d.nextDate;
+  if (nd !== "" && !isDate(nd)) return bad("Data pasului următor nu este validă (AAAA-LL-ZZ).");
+  out.nextDate = nd;
+  const now = new Date().toISOString();
+  const who = await actorName(env, u);
+  out.callerId = ex && ex.callerId ? ex.callerId : u.id;
+  out.callerName = ex && ex.callerName ? ex.callerName : who;
+  out.date = ex && isDate(ex.date) ? ex.date : today();
+  out.createdAt = ex && ex.createdAt ? ex.createdAt : now;
+  out.updatedAt = now;
+  out.updatedBy = u.id;
+  out.updatedByName = who;
+  if (JSON.stringify(out).length > MAX_DOC) return bad("Fișa este prea mare.");
+  return { doc: out, isNew: !ex };
 }
 
 async function checkAttend(env, b, path, id, d, u) {

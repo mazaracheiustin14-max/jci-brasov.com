@@ -156,6 +156,10 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Evenimente și voturi (12 nov 2026, `src/app/etape/E3-E4-evenimente-voturi.md`): `branches/<b>/events` (le creează președintele și funcțiile de conducere),
   `branches/<b>/attend` (participarea și „ce am făcut”; conducerea filialei vede toate rândurile, membrul doar pe ale lui), `polls` și `branches/<b>/polls`
   cu `POST /api/app/vote`. Votul e secret: tabelul `app_votes` nu se citește niciodată pe om, totalurile pe opțiuni apar doar după închidere.
+- Recrutare (decembrie 2026, `src/app/js/66-recrutare.js`): fila „Recrutare” cu două chestionare de apel (membri, voluntari); o persoană sunată = o fișă în
+  `branches/<b>/recruit`. Le citesc și le scriu doar președintele filialei și titularul funcției „Vicepreședinte Proiecte” din aceeași filială, impus în
+  `worker/app.js` (`recruitOf`). Funcția nu are rol propriu: e rolul `board` cu acest titlu (puse de președinte prin `setRole`). Fișele nu se șterg; apelantul
+  și data se pun pe server; jurnalul nu conține numele persoanei.
 - Excluderea automată: contul e suspendat când au trecut mai mult de 3 luni de la expirarea calității de membru (`valid_until`), fără cotizație achitată.
   Se calculează pe server la fiecare cerere, după data din Europe/Bucharest; plata cotizației sau prelungirea valabilității redă accesul. Se aplică și conducerii.
 - Ce verifică serverul: filialele sunt izolate (conducerea unei filiale citește doar datele ei; un identificator de membru aparține unei singure filiale);
