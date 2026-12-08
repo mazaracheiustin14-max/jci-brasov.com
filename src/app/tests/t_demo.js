@@ -718,6 +718,7 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
       o=o||{};const st={calls:[],perm:o.perm||'default',reqPerm:0,register:null,subscribed:null,unsubscribed:0,sub:null};
       const fakeFetch=async(url,b)=>{const body=b&&b.body?JSON.parse(b.body):null;st.calls.push([url,body]);const j=(v,s=200)=>({status:s,json:async()=>v});
         if(url==='/api/app/me')return j({id:'m1',isOwner:false,name:'Membru Fictiv',state:'active',branch:'Brașov',role:o.role||'member',title:'',needCred:false});
+        if(url==='/api/app/push'&&body.op==='test')return o.testRes?j(o.testRes.b,o.testRes.s):j({ok:true,sent:1});
         if(url==='/api/app/push')return body.op==='key'?j({ok:true,key:'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}):j({ok:true});
         if(url==='/api/app/pull'){const out={rev:{},data:{},errors:{}};body.paths.forEach(p=>{out.rev[p]=1;out.data[p]=p==='roles'?[{id:'m1',role:o.role||'member',branch:'Brașov',name:'Membru Fictiv'}]:p==='branchlist'?[{id:'brasov',name:'Brașov'}]:p==='profiles'?[{id:'m1',name:'Membru Fictiv',branch:'Brașov',consent:{}}]:p==='badges'?[{id:'m1',verified:true,active:true,branch:'Brașov'}]:[]});return j(out)}
         return j({});};
@@ -737,9 +738,21 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     ok(st.subscribed&&st.subscribed.userVisibleOnly===true&&st.subscribed.applicationServerKey.length===65,'notificari: abonare cu userVisibleOnly si cheia VAPID de 65 de octeti');
     ok(st.calls.some(c=>c[0]==='/api/app/push'&&c[1].op==='key')&&st.calls.some(c=>c[0]==='/api/app/push'&&c[1].op==='subscribe'&&c[1].sub.endpoint==='https://fcm.googleapis.com/fcm/send/abc'&&c[1].sub.keys.auth==='A'),'notificari: abonamentul se trimite serverului');
     ok(/Notificările sunt active pe acest telefon/.test(txt(d))&&d.window.document.querySelector('[data-act="pushoff"]')&&!d.window.document.querySelector('[data-act="pushon"]'),'notificari: dupa activare apare starea activa si „Dezactivează”');
+    ok(d.window.document.querySelector('[data-act="pushtest"]')&&/Trimite o notificare de test/.test(txt(d)),'notificari: cu notificarile active apare „Trimite o notificare de test”');
+    click(d,'[data-act="pushtest"]');await sleep(300);
+    ok(st.calls.filter(c=>c[0]==='/api/app/push'&&c[1].op==='test').length===1&&Object.keys(st.calls.filter(c=>c[1]&&c[1].op==='test')[0][1]).join()==='op','notificari: testul trimite doar operatia, fara destinatar sau continut');
+    ok(/Notificarea a fost trimisă\. Ar trebui să apară în câteva secunde\./.test(d.window.document.getElementById('toast').textContent),'notificari: mesaj de reusita dupa test');
     click(d,'[data-act="pushoff"]');await sleep(300);
+    ok(!d.window.document.querySelector('[data-act="pushtest"]'),'notificari: dupa dezactivare butonul de test dispare');
     ok(st.unsubscribed===1&&st.calls.some(c=>c[0]==='/api/app/push'&&c[1].op==='unsubscribe'&&c[1].endpoint==='https://fcm.googleapis.com/fcm/send/abc')&&d.window.document.querySelector('[data-act="pushon"]'),'notificari: dezactivarea sterge abonamentul din browser si de pe server');
     ok(!/·/.test(d.window.document.getElementById('app').textContent),'notificari: niciun punct de mijloc (server)');
+    for(const [nm,tr,re] of [['refuz al serviciului',{s:200,b:{ok:true,sent:0,status:500}},/Notificarea nu a putut fi trimisă \(cod 500\)\./],['limita',{s:429,b:{error:'x'}},/Prea multe încercări\. Reveniți peste o oră\./],['fara abonament',{s:200,b:{ok:true,sent:0}},/Notificarea nu a putut fi trimisă \(cod 0\)\./]]){
+      ({d,st}=await mkS({testRes:tr}));click(d,'[data-act="goprofil"]');await sleep(300);click(d,'[data-act="pushon"]');await sleep(300);click(d,'[data-act="pushtest"]');await sleep(300);
+      ok(re.test(d.window.document.getElementById('toast').textContent),'notificari: mesaj la test, '+nm);}
+    ({d,st}=await mkS());click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(!d.window.document.querySelector('[data-act="pushtest"]'),'notificari: butonul de test nu apare cat timp notificarile nu sunt active');
+    ({d,st}=await mkS({perm:'denied'}));click(d,'[data-act="goprofil"]');await sleep(300);
+    ok(!d.window.document.querySelector('[data-act="pushtest"]'),'notificari: butonul de test nu apare cu permisiunea blocata');
     ({d,st}=await mkS({role:'president'}));click(d,'[data-act="goprofil"]');await sleep(300);
     ok(/voturi și evenimente noi din filială și cereri noi de contactat/.test(txt(d)),'notificari: presedintele vede si cererile noi de contactat');
     ({d,st}=await mkS({perm:'denied'}));click(d,'[data-act="goprofil"]');await sleep(300);

@@ -685,8 +685,33 @@ async function pushApi(env, u, body) {
       await env.DB.prepare("DELETE FROM app_push WHERE endpoint=? AND user_id=?").bind(body.endpoint, u.id).run();
       return json({ ok: true });
     }
+    if (op === "test") return pushTest(env, u);
   } catch (e) { console.log("app push:", e && e.message); return fail(503, "Notificările nu sunt disponibile acum."); }
   return fail(400, "Operație necunoscută.");
+}
+
+// notificare de test: doar către abonamentele contului care o cere; textul e fix, clientul nu trimite nici destinatar, nici conținut; cel mult 3 pe oră per cont
+const PUSH_TEST_PER_HOUR = 3;
+async function pushTest(env, u) {
+  const key = await sha256("jci-app-pushtest:" + u.id);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM rate_log WHERE bucket='apptest' AND ip=? AND creat > datetime('now','-1 hour')").bind(key).first();
+  if ((n && n.n || 0) >= PUSH_TEST_PER_HOUR) return fail(429, "Prea multe încercări. Reveniți peste o oră.");
+  await env.DB.prepare("INSERT INTO rate_log (bucket, ip) VALUES ('apptest', ?)").bind(key).run();
+  const subs = ((await env.DB.prepare("SELECT endpoint, p256dh, auth FROM app_push WHERE user_id=? LIMIT ?").bind(u.id, PUSH_MAX_SUBS).all()).results) || [];
+  if (!subs.length) return json({ ok: true, sent: 0 });
+  const vapid = await getVapid(env);
+  const payload = { title: "JCI Business", body: "Notificările funcționează pe acest telefon.", url: "/app#profil", tag: "test" };
+  let sent = 0, status = null;
+  await Promise.all(subs.map(async (sub) => {
+    const info = {};
+    try {
+      const res = await sendPush(sub, payload, vapid, info);
+      if (res === "ok") sent++;
+      else if (res === "gone") await env.DB.prepare("DELETE FROM app_push WHERE endpoint=?").bind(sub.endpoint).run();
+      if (res !== "ok" && status === null) status = info.status || 410;
+    } catch (e) { console.log("app push test:", e && e.message); if (status === null) status = 0; }
+  }));
+  return json(status !== null && !sent ? { ok: true, sent: 0, status } : { ok: true, sent });
 }
 
 // trimite aceeași notificare tuturor abonamentelor conturilor date; erorile se înghit (se loghează), 404 și 410 șterg abonamentul

@@ -87,7 +87,7 @@ export async function getVapid(env) {
 }
 
 // Trimite un mesaj unui abonament. Întoarce: "ok", "gone" (404 sau 410: abonamentul se șterge) sau "err".
-export async function sendPush(sub, payloadObj, vapid) {
+export async function sendPush(sub, payloadObj, vapid, info) {
   if (!endpointOk(sub.endpoint)) return "gone";
   const body = await encryptPayload(enc.encode(JSON.stringify(payloadObj)), sub.p256dh, sub.auth);
   const r = await fetch(sub.endpoint, {
@@ -99,6 +99,7 @@ export async function sendPush(sub, payloadObj, vapid) {
     body,
     signal: AbortSignal.timeout(8000),
   });
+  if (info) info.status = r.status; // doar pentru testul de pe Profil: codul de stare al serviciului de push
   if (r.status === 404 || r.status === 410) return "gone";
   return r.status >= 200 && r.status < 300 ? "ok" : "err";
 }

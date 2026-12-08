@@ -828,6 +828,30 @@ ok(who()==="mia,nat,nic,tim,vpp"&&natId==="cora","P8 vot de filiala: membrii act
  const left=rows_("SELECT user_id FROM app_push").map(x=>x.user_id);ok(!left.includes("mia")&&!left.includes("tim")&&left.includes("nic")&&left.includes("vpp"),"P10 410 si 404 sterg abonamentul; 500 nu");
  SENT.length=0;mode=()=>"throw";r=await W(ANA2,EVP,"pv5",evBody({title:"Eveniment cu retea cazuta"}));ok(r.status===200&&rows_("SELECT 1 FROM app_push").length===left.length,"P10 retea cazuta: evenimentul se salveaza, abonamentele raman");
  mode=()=>201;}
+// notificare de test de pe Profil: doar catre conturile care o cer, text fix, cel mult 3 pe ora
+{env.DB._db.exec("DELETE FROM rate_log WHERE bucket='apptest'");mode=()=>201;
+ const ana=SUBS.ana,nic=SUBS.nic;
+ ok(rows_("SELECT 1 FROM app_push WHERE endpoint LIKE '%/nic'").length===1&&rows_("SELECT 1 FROM app_push WHERE endpoint LIKE '%/ana'").length===1,"P14 pregatire: ana si nic au cate un abonament");
+ r=await api("/api/app/push",{body:{op:"test"}});ok(r.status===401,"P14 fara sesiune: 401");
+ r=await PSH(MOD,{op:"test"});ok(r.status===403,"P14 administratorul tehnic nu poate trimite test");
+ SENT.length=0;r=await PSH(ANA2,{op:"test",to:"nic",userId:"nic",endpoint:nic.endpoint,sub:subBody(nic).sub,title:"Titlu strain",body:"Text strain",url:"https://exemplu.ro",ids:["nic","mia"]});
+ ok(r.status===200&&r.j.sent===1&&r.j.status===undefined,"P14 test: raspuns cu 1 abonament si fara cod de stare: "+JSON.stringify(r.j));
+ ok(who()==="ana"&&SENT.length===1,"P14 primeste doar contul care a cerut testul, nu alt cont abonat: "+who());
+ {const d=decrypt(SENT[0].init.body,ana);ok(d.json.title==="JCI Business"&&d.json.body==="Notificările funcționează pe acest telefon."&&d.json.url==="/app#profil","P14 textul e cel fix, clientul nu l-a putut schimba: "+JSON.stringify(d.json));
+  ok(Object.keys(d.json).sort().join()==="body,tag,title,url"&&!/strain|exemplu/i.test(JSON.stringify(d.json)),"P14 nimic din parametrii clientului nu ajunge in continut");}
+ SENT.length=0;r=await PSH(ANA2,{op:"test"});ok(r.status===200&&r.j.sent===1,"P14 al doilea test trece");
+ r=await PSH(ANA2,{op:"test"});ok(r.status===200&&r.j.sent===1,"P14 al treilea test trece");
+ SENT.length=0;r=await PSH(ANA2,{op:"test"});ok(r.status===429&&/Prea multe încercări/.test(r.j.error||r.j.message||JSON.stringify(r.j))&&SENT.length===0,"P14 al patrulea test in aceeasi ora: 429, nu se trimite nimic: "+JSON.stringify(r.j));
+ SENT.length=0;r=await PSH(NIC,{op:"test"});ok(r.status===200&&r.j.sent===1&&who()==="nic","P14 limita e per cont: alt cont tot poate trimite, doar catre el");
+ env.DB._db.prepare("UPDATE rate_log SET creat=datetime('now','-2 hours') WHERE bucket='apptest'").run();
+ SENT.length=0;r=await PSH(ANA2,{op:"test"});ok(r.status===200&&r.j.sent===1,"P14 dupa o ora limita se elibereaza");
+ // fara abonament: 0, fara eroare
+ SENT.length=0;r=await PSH(OLI,{op:"test"});ok(r.status===200&&r.j.sent===0&&r.j.status===undefined&&SENT.length===0,"P14 fara abonament: 0 trimise, fara eroare: "+JSON.stringify(r.j));
+ // serviciul de push refuza: codul de stare ajunge in raspuns, fara date sensibile
+ mode=()=>500;SENT.length=0;r=await PSH(NIC,{op:"test"});ok(r.status===200&&r.j.sent===0&&r.j.status===500,"P14 serviciul de push a refuzat: sent 0 si status 500: "+JSON.stringify(r.j));
+ ok(!/endpoint|fcm|p256dh|auth|jwk/i.test(JSON.stringify(r.j)),"P14 raspunsul nu contine date sensibile");
+ mode=()=>"throw";r=await PSH(NIC,{op:"test"});ok(r.status===200&&r.j.sent===0&&r.j.status===0,"P14 retea cazuta: sent 0, cod 0, fara exceptie");
+ mode=()=>201;env.DB._db.exec("DELETE FROM rate_log WHERE bucket='apptest'");}
 // formularul public si chestionarul de feedback nu se strica cand push-ul pica
 {const PEND=[];const ctx={waitUntil:(p)=>PEND.push(p)};
  const envF={...env,MAIL:{send:async()=>{}},DEST:"destinatar@exemplu.ro"};

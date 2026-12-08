@@ -121,6 +121,7 @@ Anunțuri nu există în aplicație (nu s-a inventat un modul). Se trimit trei f
   `js/69-notificari.js` pune elementul „Activează notificările” pe Profil (din `.notice`, `.acts`, `.btn`); permisiunea se cere doar la apăsarea butonului.
   Pe iPhone în Safari (neinstalat) apare textul că aplicația trebuie instalată mai întâi (iOS 16.4 sau mai nou). Pagina `/app` e în afara scope-ului `/app/`, de aceea
   codul nu folosește `navigator.serviceWorker.ready`.
+- Test de pe Profil: butonul „Trimite o notificare de test” (doar cu notificările active) apelează `op: "test"` pe `/api/app/push`; text fix, doar către abonamentele contului care îl cere, cel mult 3 pe oră per cont (`rate_log`, bucket `apptest`), răspuns `{ sent, status? }`.
 - Teste: blocul „P” din `t_backend.mjs` (cine primește ce, abonare, ștergeri, 410, formular și feedback cu push căzut, decriptare independentă cu `node:crypto`)
   și blocul „notificari” din `t_demo.js`. Pentru `worker/index.js` testul folosește `tests/cf-hook.mjs` (înlocuiește `cloudflare:email`).
 

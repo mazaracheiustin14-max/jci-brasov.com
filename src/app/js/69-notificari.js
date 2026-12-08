@@ -60,7 +60,7 @@ function pushHtml() {
     txt = "Notificările sunt blocate în setările telefonului sau ale browserului. Permiteți-le de acolo, apoi reveniți aici.";
   else if (st === "on") {
     txt = "Notificările sunt active pe acest telefon: " + what + ".";
-    btn = '<button class="btn sm sec" data-act="pushoff">Dezactivează notificările</button>';
+    btn = '<button class="btn sm sec" data-act="pushtest">Trimite o notificare de test</button><button class="btn sm sec" data-act="pushoff">Dezactivează notificările</button>';
   } else {
     txt = "Primiți o notificare pe telefon pentru " + what + ".";
     btn = '<button class="btn sm" data-act="pushon">Activează notificările</button>';
@@ -104,6 +104,18 @@ async function pnOn() {
   }
   render();
 }
+async function pnTest() {
+  var r;
+  try {
+    r = await svPost("/api/app/push", { op: "test" });
+  } catch (e) {
+    r = { status: 0 };
+  }
+  var b = r.body || {};
+  if (r.status === 429) toast("Prea multe încercări. Reveniți peste o oră.");
+  else if (r.status === 200 && b.sent > 0) toast("Notificarea a fost trimisă. Ar trebui să apară în câteva secunde.");
+  else toast("Notificarea nu a putut fi trimisă (cod " + (b.status != null ? b.status : r.status === 200 ? 0 : r.status || 0) + ").");
+}
 async function pnOff() {
   try {
     var reg = await pnReg();
@@ -131,6 +143,10 @@ async function pnDropLocal() {
 async function pnAct(act) {
   if (act === "pushon") {
     await pnOn();
+    return true;
+  }
+  if (act === "pushtest") {
+    await pnTest();
     return true;
   }
   if (act === "pushoff") {
