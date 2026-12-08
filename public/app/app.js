@@ -267,11 +267,38 @@ function openSheet(html, onSubmit) {
   document.getElementById("toast").style.display = "none";
   document.getElementById("sheetwrap").classList.add("open");
   var f = s.querySelector("form");
-  if (f && onSubmit)
+  if (f && onSubmit) {
+    /* O singură trimitere o dată: cât timp salvarea e în curs, a doua apăsare pe buton nu mai trimite nimic
+       (altfel se crea aceeași înregistrare de două ori, de exemplu un membru dublat). */
+    var busy = false;
     f.addEventListener("submit", function (ev) {
       ev.preventDefault();
-      onSubmit(new FormData(f), f);
+      if (busy) return;
+      busy = true;
+      var fd = new FormData(f);
+      var bts = Array.prototype.slice.call(f.querySelectorAll("button")).filter(function (x) {
+        return !x.disabled && (x.getAttribute("type") || "submit") === "submit";
+      });
+      bts.forEach(function (x) {
+        x.disabled = true;
+      });
+      var done = function () {
+        busy = false;
+        bts.forEach(function (x) {
+          x.disabled = false;
+        });
+      };
+      var r;
+      try {
+        r = onSubmit(fd, f);
+      } catch (e) {
+        done();
+        throw e;
+      }
+      if (r && typeof r.then === "function") r.then(done, done);
+      else done();
     });
+  }
   var first = s.querySelector("input,select,textarea,button");
   if (first && window.innerWidth > 700) first.focus();
 }
