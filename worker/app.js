@@ -806,6 +806,11 @@ function splitContact(t) {
   const email = m ? cleanEmail(m[0]) : "";
   return { email, phone: normPhone(m ? t.replace(m[0], " ") : t) };
 }
+// cheia de nume: fără diacritice, fără majuscule, cuvintele în ordine alfabetică („Micu Adrian” = „Adrian Micu”); minimum două cuvinte
+function nameKey(v) {
+  const w = String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return w.length >= 2 ? w.sort().join(" ") : "";
+}
 const leadDate = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : "");
 const leadKeys = (x) => [x.phone && "p" + x.phone, x.email && "e" + x.email].filter(Boolean);
 function mergeLeads(cands) {
@@ -845,6 +850,25 @@ async function leads(env, u) {
   for (const r of fm) {
     let d = {}; try { d = JSON.parse(r.date) || {}; } catch (e) { d = {}; }
     mem.push({ name: String(d.Nume || "").trim().slice(0, 100), phone: normPhone(d.Telefon), email: cleanEmail(String(r.email || d.email || "")), via: "aderare", ans: "aderare", date: leadDate(r.creat) });
+  }
+  // Telefonul lipsă: cine a lăsat în feedback doar e-mailul și s-a înscris la eveniment cu același e-mail (sau cu același nume, dacă numele
+  // duce la o singură înscriere) primește telefonul din înscriere. Doar pentru persoanele care au cerut ele însele să fie contactate.
+  if ([...mem, ...vol].some((x) => x.via === "feedback" && !x.phone)) {
+    let ins = [];
+    try { ins = (await env.DB.prepare("SELECT nume, email, telefon FROM inscrieri WHERE telefon IS NOT NULL AND TRIM(telefon) <> '' ORDER BY id DESC LIMIT 3000").all()).results || []; }
+    catch (e) { ins = []; }
+    const byMail = new Map(), byName = new Map();
+    for (const r of ins) {
+      const ph = normPhone(r.telefon); if (!ph) continue;
+      const em = cleanEmail(String(r.email || "")); if (em && !byMail.has(em)) byMail.set(em, ph);
+      const nk = nameKey(r.nume); if (nk) { if (!byName.has(nk)) byName.set(nk, new Set()); byName.get(nk).add(ph); }
+    }
+    for (const x of [...mem, ...vol]) {
+      if (x.via !== "feedback" || x.phone) continue;
+      const a = x.email && byMail.get(x.email);
+      const set = byName.get(nameKey(x.name));
+      x.phone = a || (set && set.size === 1 ? [...set][0] : "");
+    }
   }
   // cine are deja o fișă în chestionarul potrivit (telefon, e-mail sau referința păstrată în fișă) nu mai e de contactat
   const had = { membri: new Set(), voluntari: new Set() };

@@ -732,6 +732,21 @@ r=await L(VPP);ok(nm(r.j.volunteers)==="Ana Fictiva"&&nm(r.j.members)==="Ana Fic
 r=await W(VPP,RP,"l5",fisa({type:"membri",name:"Ana",phone:"0700000101",email:""}));
 r=await L(VPP);ok(r.j.members.length===0&&nm(r.j.volunteers)==="Ana Fictiva","L6 fisa de membri pentru Ana: lista de membri goala, Ana ramane la voluntari");
 r=await W(VPP,RP,"l6",fisa({type:"membri",name:"Ref",leadKey:"x".repeat(81)}));ok(r.status===400,"L7 referinta prea lunga respinsa");
+// telefonul lipsa se ia din inscrierea la eveniment (acelasi e-mail, sau acelasi nume daca e o singura inscriere cu acel nume)
+fbI.run("2026-12-08 10:00:00","beyond-2026","r20",1,"membru","Gigel Fictiv","gigel@exemplu.ro",SECRET,"9");
+fbI.run("2026-12-08 11:00:00","beyond-2026","r21",1,"voluntar","Horia Fictiv","horia.altul@exemplu.ro",SECRET,"9");
+fbI.run("2026-12-08 12:00:00","beyond-2026","r22",1,"membru","Ion Fictiv","ion.altul@exemplu.ro",SECRET,"9");
+r=await L(VPP);ok(r.j.members.find(x=>x.name==="Gigel Fictiv").phone==="","L8 fara tabelul inscrieri: telefonul ramane gol, fara eroare");
+env.DB._db.exec("CREATE TABLE inscrieri (id INTEGER PRIMARY KEY AUTOINCREMENT, nume TEXT, email TEXT, telefon TEXT)");
+const inI=env.DB._db.prepare("INSERT INTO inscrieri (nume, email, telefon) VALUES (?,?,?)");
+inI.run("Gigel-Marian Fictiv"," Gigel@Exemplu.ro ","+40 700 000 201");
+inI.run("Fictiv  Horia","horia@exemplu.ro","0700 000 202");
+inI.run("Ion Fictiv","ion1@exemplu.ro","0700 000 203");inI.run("Ion Fictiv","ion2@exemplu.ro","0700 000 204");
+r=await L(VPP);
+ok(r.j.members.find(x=>x.name==="Gigel Fictiv").phone==="0700000201","L8 telefon gasit dupa e-mailul din inscriere");
+ok(r.j.volunteers.find(x=>x.name==="Horia Fictiv").phone==="0700000202","L8 telefon gasit dupa nume (ordine si spatii diferite), o singura inscriere cu acel nume");
+ok(r.j.members.find(x=>x.name==="Ion Fictiv").phone==="","L8 doua inscrieri cu acelasi nume si telefoane diferite: nu se ghiceste");
+ok(r.j.members.every(x=>Object.keys(x).sort().join()==="ans,date,email,key,name,phone,via"),"L8 niciun camp nou in raspuns");
 }
 // ---------- notificari pe telefon (Web Push): cine primeste ce, abonare, stergere, continut, criptare ----------
 {
