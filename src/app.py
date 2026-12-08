@@ -38,6 +38,7 @@ assert 'jci-brasov.com' not in everything, 'aplicația nu are voie să trimită 
 assert not re.search(r'\son(?:click|dblclick|change|submit|input|load|error|focus|blur|key[a-z]+|mouse[a-z]+|touch[a-z]+|pointer[a-z]+)=', js_src + shell), 'atribut de eveniment inline: CSP îl blochează'
 assert '<script' not in shell and '<style' not in shell and '<!--CSS-->' in shell and '<!--JS-->' in shell
 assert not re.search(r'https?://', shell), 'pagina aplicației nu încarcă nimic din afara site-ului'
+assert chr(183) not in (SRC / 'manifest.webmanifest').read_text(encoding='utf-8') and not re.search(r'https?://', (SRC / 'manifest.webmanifest').read_text(encoding='utf-8')), 'manifest: fără punct de mijloc și fără adrese externe'
 assert js_src.count('"/app/logo.png"') == 1 and shell.count('"/app/icon.png"') == 1
 
 FONTS = (
@@ -70,6 +71,10 @@ put(OUT / 'app.css', css_out)
 put(OUT / 'app.js', js_out)
 put(OUT / 'logo.png', logo)
 put(OUT / 'icon.png', icon)
+# instalare pe telefon: manifest și pictograme (src/app_icons.py), doar pentru /app; paginile publice nu le încarcă
+for name in ('icon-192.png', 'icon-512.png', 'icon-512-maskable.png', 'apple-touch-icon.png'):
+    put(OUT / name, (SRC / 'img' / name).read_bytes())
+put(OUT / 'manifest.webmanifest', (SRC / 'manifest.webmanifest').read_text(encoding='utf-8'))
 
 # ---- varianta într-un singur fișier, pentru testele jsdom (nu se publică) ----
 if '--single' in sys.argv:

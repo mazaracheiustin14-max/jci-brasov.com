@@ -618,6 +618,32 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     ok(!/·/.test(D.getElementById('app').textContent),'recrutare: niciun punct de mijloc in ecran');
   }
 
+
+  /* ===== INSTALARE PE TELEFON ===== */
+  {
+    const base=(w)=>{w.scrollTo=()=>{};w.matchMedia=()=>({matches:false})};
+    const mkx=async(pre)=>{const x=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){base(w);pre&&pre(w)}});await sleep(300);return x};
+    let x=await mkx();
+    ok(!x.window.document.getElementById('install'),'instalare: fara prompt si fara iOS, elementul nu apare');
+    const ev=new x.window.Event('beforeinstallprompt',{cancelable:true});let prompted=0;ev.prompt=()=>{prompted++;return Promise.resolve()};ev.userChoice=Promise.resolve({outcome:'accepted'});
+    x.window.dispatchEvent(ev);await sleep(120);
+    ok(ev.defaultPrevented&&x.window.document.getElementById('install')&&x.window.document.querySelector('[data-act="install"]'),'instalare: pe Android, dupa beforeinstallprompt apare butonul');
+    click(x,'[data-act="install"]');await sleep(100);
+    ok(prompted===1&&!x.window.document.getElementById('install'),'instalare: butonul cheama prompt() si elementul dispare');
+    x=await mkx(w=>{Object.defineProperty(w.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'})});
+    ok(/Apăsați Partajare, apoi Adaugă pe ecranul principal\./.test(txt(x))&&!x.window.document.querySelector('[data-act="install"]'),'instalare: pe iPhone apare instructiunea, fara buton');
+    click(x,'[data-act="installhide"]');await sleep(60);
+    ok(!x.window.document.getElementById('install'),'instalare: „Ascunde” il ascunde');
+    x=await mkx(w=>{Object.defineProperty(w.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'});Object.defineProperty(w.navigator,'standalone',{value:true})});
+    ok(!x.window.document.getElementById('install'),'instalare: ascuns cand aplicatia ruleaza instalata (iOS standalone)');
+    x=await mkx(w=>{w.matchMedia=(q)=>({matches:/standalone/.test(q)})});
+    x.window.dispatchEvent(Object.assign(new x.window.Event('beforeinstallprompt',{cancelable:true}),{prompt(){},userChoice:Promise.resolve({})}));await sleep(100);
+    ok(!x.window.document.getElementById('install'),'instalare: ascuns in display-mode standalone');
+    const mf=JSON.parse(fs.readFileSync(path.join(A,'manifest.webmanifest'),'utf8'));
+    ok(mf.name==='JCI Business'&&mf.short_name==='JIB'&&mf.start_url==='/app'&&mf.scope==='/app'&&mf.display==='standalone'&&mf.icons.some(i=>i.purpose==='maskable'&&i.sizes==='512x512')&&mf.icons.some(i=>i.sizes==='192x192')&&mf.icons.every(i=>fs.existsSync(path.join(A,'img',path.basename(i.src)))),'instalare: manifestul are nume, start_url, scope, standalone si pictogramele');
+    ok(/rel="manifest" href="\/app\/manifest\.webmanifest"/.test(fs.readFileSync(path.join(A,'index.html'),'utf8'))&&/apple-touch-icon/.test(fs.readFileSync(path.join(A,'index.html'),'utf8')),'instalare: pagina leaga manifestul si apple-touch-icon');
+  }
+
   /* ===== CATALOGUL DE COMPONENTE (/app?ui) ===== */
   {
     const errs=[];

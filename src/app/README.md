@@ -78,6 +78,17 @@ Formularul e un ecran, nu o foaie: `render()` nu îl reface cât e deschis (`rcH
 Se compune din `inp`, `uiSection`, `uiTag`, `uiKV`, `uiChips`, `uiStats`, `row`, `.notice`, `.opt`, fără stil nou. Dacă se schimbă o întrebare cu
 opțiuni de status sau răspuns, se schimbă și `RC_STATUS` / `RC_ANSWERED` din worker.
 
+## Instalare pe telefon
+
+`manifest.webmanifest` (name „JCI Business”, short_name „JIB”, start_url și scope `/app`, standalone, culorile JCI) și pictogramele `icon-192.png`,
+`icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png` din `img/` sunt copiate de `python3 src/app.py` în `public/app/`; `index.html` le leagă
+(plus meta-urile iOS). Pictogramele se regenerează cu `python3 src/app_icons.py` din logoul JIB al aplicației (`logo-sursa.png`) pe fundal navy.
+Doar `/app` le încarcă; paginile publice nu. CSP: `manifest-src` și `worker-src` cad pe `default-src 'self'`, deci nu s-a schimbat nimic în `_headers`.
+Fără service worker: Chrome nu îl mai cere pentru instalare, iar un cache pe `/app` ar risca să țină date personale sau sesiuni. Elementul
+„Instalează aplicația” (`js/68-instalare.js`, din `.notice` și `.btn`) apare pe Director și Profil: buton cu `beforeinstallprompt` pe Android, instrucțiunea
+„Apăsați Partajare, apoi Adaugă pe ecranul principal” pe iPhone; se ascunde în `display-mode: standalone` și 30 de zile după „Ascunde”.
+Pe iPhone aplicația instalată are cookie-uri separate de Safari: omul intră o dată în ea cu e-mail și parolă.
+
 ## Setul de componente
 
 Catalog vizual, cu date fictive: `/app?ui`. Funcțiile întorc HTML.

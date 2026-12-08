@@ -141,7 +141,8 @@ function render() {
       ? '<div class="notice info">Profilul tău nu e completat. Deschide „Profilul meu” din avatarul din antet.</div>'
       : "";
   var scroll = window.scrollY;
-  app.innerHTML = head + demo + '<main id="main">' + note + prompt + body + "</main>" + nav;
+  var inst = S.tab === "director" || S.tab === "profil" ? installHtml() : "";
+  app.innerHTML = head + demo + '<main id="main">' + note + prompt + inst + body + "</main>" + nav;
   window.scrollTo(0, scroll);
   bindMain();
   autoProcess();
