@@ -169,6 +169,56 @@ def worker_parts():
     open(os.path.join(ROOT, 'worker', 'banca-cec.js'), 'w', encoding='utf8').write(js)
 
 
+HOME = """<section class="section ev2" id="evenimente-decembrie" aria-labelledby="ev2h">
+<style>
+.ev2{padding-top:56px;padding-bottom:56px}
+.ev2 h2{margin:0 0 30px}
+.ev2-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.ev2-card{display:flex;flex-direction:column;gap:12px;border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:30px;background:rgba(255,255,255,.04)}
+.ev2-k{text-align:center;color:#57BCBC;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px;margin:0 0 14px}
+.ev2-card .ev2-tag{align-self:flex-start;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#57BCBC}
+.ev2-card h3{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0;color:#fff}
+.ev2-card p{margin:0;color:#D9DAEA}
+.ev2-card dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:6px 0 10px;padding:16px 0;border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14)}
+.ev2-card dt{color:#A9ABC8}.ev2-card dd{margin:0;color:#fff;font-weight:700}
+.ev2-card .btn{margin-top:auto;align-self:flex-start}
+@media(max-width:860px){.ev2-grid{grid-template-columns:1fr}.ev2-card{padding:24px}.ev2-card .btn{align-self:stretch;justify-content:center}}
+</style>
+<div class="wrap">
+  <p class="ev2-k">Decembrie la JCI Brașov</p>
+  <h2 id="ev2h">Două moduri de a fi parte din Crăciun</h2>
+  <div class="ev2-grid">
+    <article class="ev2-card">
+      <span class="ev2-tag">Campanie caritabilă</span>
+      <h3>Dar din Dar: cozonaci de casă</h3>
+      <p>Cozonaci făcuți în casă, din care o parte devine cadou pentru copii din familii defavorizate.</p>
+      <dl><dt>Când</dt><dd>Comenzile sunt deschise</dd><dt>Cozonac simplu</dt><dd>75 lei</dd><dt>Babka</dt><dd>90 lei</dd></dl>
+      <a class="btn btn-blue" href="cozonaci">Comandă un cozonac</a>
+    </article>
+    <article class="ev2-card">
+      <span class="ev2-tag">Eveniment pentru familii</span>
+      <h3>Banca Dorințelor</h3>
+      <p>Pentru o singură zi, fosta bancă din Zărnești își redeschide ghișeele: scrisori pentru Moș Crăciun, globulețe pictate și vin fiert pentru părinți.</p>
+      <dl><dt>Când</dt><dd>Sâmbătă, 19 decembrie, de la 14:00</dd><dt>Unde</dt><dd>Fosta BCR, Zărnești</dd><dt>Bilet</dt><dd>Donație de %d lei de adult, copiii gratuit</dd></dl>
+      <a class="btn btn-blue" href="banca-dorintelor#inscriere">Înscrie familia</a>
+    </article>
+  </div>
+</div>
+</section>
+""" % PRET
+
+
+def home(s):
+    """Prima pagină (RO): ambele evenimente din decembrie, imediat sub hero, și câte un buton pentru fiecare în hero. Idempotent."""
+    s = re.sub(r'<section class="section ev2" id="evenimente-decembrie".*?</section>\n', '', s, flags=re.S)
+    s = s.replace('<section class="countdown"', HOME + '<section class="countdown"', 1)
+    s = s.replace('<a class="btn btn-ghost" href="banca-dorintelor">Banca Dorințelor, 19 decembrie</a></div>', '</div>')
+    if 'href="banca-dorintelor">Banca Dorințelor, 19 decembrie</a>\n        <a class="btn btn-ghost" href="implica-te">' not in s:
+        s = s.replace('        <a class="btn btn-ghost" href="implica-te">Devino membru</a>\n      </div>',
+                      '        <a class="btn btn-blue" href="banca-dorintelor">Banca Dorințelor, 19 decembrie</a>\n        <a class="btn btn-ghost" href="implica-te">Devino membru</a>\n      </div>', 1)
+    return s
+
+
 def links():
     # Meniul, subsolul și prima pagină (RO): legături către eveniment. Idempotent.
     for f in sorted(os.listdir(P)):
@@ -182,9 +232,8 @@ def links():
         if 'banca-dorintelor">Banca Dorințelor, 19 decembrie</a></li>' not in s:
             s = re.sub(r'<li><a href="(/?)cozonaci">Cozonaci de casă</a></li>',
                        lambda m: m.group(0) + '\n        <li><a href="%sbanca-dorintelor">Banca Dorințelor, 19 decembrie</a></li>' % m.group(1), s)
-        if f == 'index.html' and 'href="banca-dorintelor">Banca Dorințelor, 19 decembrie</a></div>' not in s:
-            s = s.replace('<a class="btn btn-blue" href="cozonaci">Vezi campania Dar din Dar</a></div>',
-                          '<a class="btn btn-blue" href="cozonaci">Vezi campania Dar din Dar</a><a class="btn btn-ghost" href="banca-dorintelor">Banca Dorințelor, 19 decembrie</a></div>', 1)
+        if f == 'index.html':
+            s = home(s)
         if s != o:
             wr(f, s)
 
