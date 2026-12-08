@@ -27,8 +27,8 @@
   out += '<circle r="38" fill="#ffffff"/><circle r="38" fill="none" stroke="#130F2D" stroke-width="1"/>';
   g.innerHTML = out;
 
-  // numărătoare inversă până duminică, 20 decembrie 2026, 16:00 ora României
-  const target = new Date('2026-12-20T16:00:00+02:00').getTime();
+  // numărătoare inversă până sâmbătă, 19 decembrie 2026, 14:00 ora României
+  const target = new Date('2026-12-19T14:00:00+02:00').getTime();
   const el = id => document.getElementById(id);
   const pad = v => String(v).padStart(2, '0');
   const tick = () => {

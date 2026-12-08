@@ -82,4 +82,11 @@ row = db.prepare("SELECT * FROM banca_inscrieri").get(); assert.equal(row.platit
 r = await post("/api/banca/staff", { token, a: "altceva" }, C); assert.equal(r.status, 400);
 // cerere de pe alt site: refuzată
 r = await post("/api/banca/staff", { token, a: "prezent" }, { ...C, Origin: "https://rau.example" }); assert.equal(r.status, 403);
+// calendarul și locația
+r = await go("/banca/calendar.ics"); t = await r.text();
+assert.match(r.headers.get("Content-Type"), /text\/calendar/); assert.ok(t.includes("DTSTART:20261219T120000Z") && t.includes("\r\nEND:VCALENDAR\r\n"));
+t = await (await go("/banca/bilet/" + token + "?nou=1")).text();
+assert.ok(t.includes("share.google/p5r0pgFc3Oh4AcxTB") && t.includes("dates=20261219T120000Z/20261219T150000Z") && t.includes('data-auto="1"') && t.includes("Sâmbătă, 19 decembrie 2026") && t.includes("De la 14:00"));
+assert.ok(!(await (await go("/banca/bilet/" + token)).text()).includes("data-auto"));
+q = (await pendingBanca(env, false));
 console.log("banca: toate testele au trecut");

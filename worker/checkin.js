@@ -742,7 +742,7 @@ function dashboardPage(s) {
 <div class="card mt"><p class="lab">BLOCURI, CÂȚI AU PRIMIT ECUSON</p><p class="val" style="color:#fff" id="blk">Nimeni încă.</p></div>
 <div class="card mt"><p class="lab">CAUTĂ DUPĂ NUME, EMAIL SAU TELEFON</p><input id="q" class="mt" placeholder="ex. Popescu" autocomplete="off" enterkeyhint="search"><div id="rez"></div></div>
 <div class="card mt"><p class="lab">ULTIMELE INTRĂRI</p><div id="ult"><p class="muted mt">Nimeni încă.</p></div></div>
-<a class="btn b-green mt" href="/checkin/banca">Banca Dorințelor, 20 decembrie</a>
+<a class="btn b-green mt" href="/checkin/banca">Banca Dorințelor, 19 decembrie</a>
 <a class="btn b-red mt" href="/checkin/plecari">Plecări și mutări la Blitz Networking</a>
 <a class="btn b-blue mt" href="/checkin/print">Stația de printare ecusoane (laptop)</a>
 <a class="btn b-blue mt" href="/checkin/apeluri">Apeluri și contacte</a>

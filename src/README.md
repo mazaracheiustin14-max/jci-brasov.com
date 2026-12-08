@@ -293,7 +293,7 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Dezabonare: `/dezabonare/<cod>` (pagină cu buton, POST) scrie `inscrieri.dezabonat`; mulțumirile îi sar pe cei dezabonați.
 - Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.
 
-## Banca Dorințelor, 20 decembrie 2026 (8 dec 2026)
+## Banca Dorințelor, 19 decembrie 2026, ora 14:00 (8 dec 2026; anunțată inițial pentru 20 decembrie, ora 16:00)
 - Sursa paginii este `src/banca-sursa.html`, macheta trimisă de Iustin, păstrată neschimbată. `banca.py` (idempotent, după `cozonaci.py`) scrie `/banca-dorintelor`
   din machetă, cu strictul necesar pentru site: fonturi locale (Arvo; pentru ă, ș, ț, pe care Arvo nu le are, urmează Roboto Slab), scriptul mutat în
   `assets/js/banca.js` (CSP nu admite script în pagină, deci nu e nevoie de `security.py`), formularul legat la `/api/banca` și elementele donației.
@@ -310,4 +310,7 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Biletul și e-mailul au forma cecului. Desenele (rozeta, semnătura, ștampila) sunt refăcute în `banca.py` după SVG-ul machetei: scriptul scrie `worker/banca-cec.js`
   (pentru bilet), iar `python3 src/banca_img.py` (cere playwright) reface PNG-urile din `public/assets/img/banca/` pentru e-mail, unde Gmail nu afișează SVG.
   Ștampila spune „ÎNSCRIS” până la primirea donației și „DEPUS” după. Numărul cecului: `2026-` plus id-ul înscrierii. `og-banca.jpg` este cecul, pentru distribuirea linkului.
+- Locația: `MAPS` (linkul Google trimis de Iustin), în `banca.py` și `worker/banca.js`; buton pe pagină, pe bilet și în e-mail.
+- Calendar: `/banca/calendar.ics` și linkul Google Calendar (`GCAL`) din `worker/banca.js`, cu ora de final presupusă 17:00. Imediat după înscriere,
+  biletul (`?nou=1`) deschide singur calendarul după 3 secunde (`assets/js/banca-bilet.js`, cu „Nu acum”); un site nu poate scrie în calendar fără atingerea omului.
 - Test: `node --no-warnings src/tests/banca.test.mjs`. De actualizat manual: `worker/kb.js` și `llms.txt`.

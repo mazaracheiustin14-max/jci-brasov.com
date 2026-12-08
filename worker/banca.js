@@ -1,4 +1,4 @@
-// Banca Dorințelor (20 decembrie 2026, Zărnești): înscrierea familiilor, biletul cu QR, donația și intrarea.
+// Banca Dorințelor (sâmbătă, 19 decembrie 2026, ora 14:00, Zărnești): înscrierea familiilor, biletul cu QR, donația și intrarea.
 // Pagina publică e generată de src/banca.py. Tabel propriu în D1 (banca_inscrieri), separat de evenimentul din 26 noiembrie.
 //   POST /api/banca                     înscrierea (formularul de pe /banca-dorintelor)
 //   GET  /banca/bilet/<cod>             biletul familiei: QR, donația de achitat (Revolut sau numerar la intrare)
@@ -18,7 +18,18 @@ export const REVOLUT = "https://revolut.me/iustinmazarache";
 const PAGE = "/banca-dorintelor";
 const TOKEN_RE = /^[a-f0-9]{32}$/;
 const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/;
-const EV = { data: "Duminică, 20 decembrie 2026", ora: "16:00", loc: "Clădirea istorică a fostei BCR, Zărnești" };
+const EV = { data: "Sâmbătă, 19 decembrie 2026", ora: "14:00", loc: "Clădirea istorică a fostei BCR, Zărnești" };
+export const MAPS = "https://share.google/p5r0pgFc3Oh4AcxTB"; // locația, linkul trimis de Iustin
+// Calendar: 19 decembrie 2026, 14:00-17:00 ora României (ora de final e presupusă), cu memento cu o zi și cu două ore înainte.
+const CAL = { start: "20261219T120000Z", end: "20261219T150000Z", titlu: "Banca Dorințelor, JCI Brașov", desc: "Eveniment de Crăciun pentru părinți și copii. Arată la intrare codul QR din biletul primit pe e-mail. Detalii: https://jci-brasov.com/banca-dorintelor" };
+export const GCAL = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(CAL.titlu) + "&dates=" + CAL.start + "/" + CAL.end +
+  "&details=" + encodeURIComponent(CAL.desc) + "&location=" + encodeURIComponent(EV.loc) + "&ctz=Europe/Bucharest";
+const icsEsc = (v) => v.replace(/([,;\\])/g, "\\$1");
+const ICS = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//JCI Brasov//Banca Dorintelor//RO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+  "UID:banca-dorintelor-2026@jci-brasov.com", "DTSTAMP:20261208T120000Z", "DTSTART:" + CAL.start, "DTEND:" + CAL.end, "SUMMARY:" + icsEsc(CAL.titlu),
+  "LOCATION:" + icsEsc(EV.loc), "DESCRIPTION:" + icsEsc(CAL.desc), "URL:https://jci-brasov.com/banca-dorintelor",
+  "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Banca Dorintelor, maine la 14:00", "TRIGGER:-P1D", "END:VALARM",
+  "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Banca Dorintelor, peste doua ore", "TRIGGER:-PT2H", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
 
 const clean = (v, max) => (typeof v === "string" ? v : "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 const noFormula = (v) => (/^[=+\-@\t\r]/.test(String(v)) ? "'" + v : v);
@@ -165,7 +176,7 @@ async function ticketPage(env, token, nou) {
   const r = await byToken(env, token);
   if (!r) return html(shell("Bilet negăsit", `<h1>Biletul nu a fost găsit</h1><p class="muted">Verifică linkul primit sau scrie-ne la contact@jci-brasov.com.</p>`), 404);
   const inner = `${nou ? '<div class="ok-msg">Înscrierea a fost salvată. Biletul ajunge și pe e-mail în câteva minute.</div>' : ""}
-<p class="k">Biletul familiei</p><h1>Ne vedem pe 20 decembrie</h1>
+<p class="k">Biletul familiei</p><h1>Ne vedem pe 19 decembrie</h1>
 <div class="cq mt"><div class="cq-b">
 <div class="cq-h"><div class="cq-r">${ROS}</div><div><p class="cq-t">BANCA DORINȚELOR</p><p class="cq-s">Sucursala Zărnești, emis de JCI Brașov</p><p class="cq-n">Nr. ${nrCec(r)}</p></div></div>
 <p class="cq-l">Plătiți la ordinul</p><p class="cq-o">${esc(r.nume)}</p>
@@ -174,11 +185,15 @@ async function ticketPage(env, token, nou) {
 <div class="cq-qr"><div id="qr" data-url="${SITE}/banca/c/${token}" role="img" aria-label="Cod QR de intrare"></div><p>Arată acest cod la intrare. Salvează o captură de ecran, ca să îl ai și fără internet.</p></div>
 <div class="cq-f"><div class="sg">${SEM}<p>Semnătura casierului</p></div>${stamp(r.platit_la ? "DEPUS" : "ÎNSCRIS")}</div>
 </div></div>
+${nou ? '<div class="card mt" id="cal-auto" hidden><p class="muted">Deschidem calendarul în <b id="cal-n">3</b> secunde, ca să salvezi data. <a href="#" id="cal-stop" style="color:#fff">Nu acum</a></p></div>' : ""}
+<a class="btn b-blue mt" id="cal-main" href="${GCAL}" target="_blank" rel="noopener" data-ics="/banca/calendar.ics"${nou ? ' data-auto="1"' : ""}>Adaugă în calendar</a>
+<p class="muted" style="text-align:center;margin-top:8px"><a id="cal-alt" href="/banca/calendar.ics" style="color:#B9BBD6">Fișier pentru iPhone sau Outlook</a></p>
+<a class="btn b-ghost mt" href="${MAPS}" target="_blank" rel="noopener">Cum ajung la locație</a>
 ${donCard(r)}
 ${r.cozonac ? '<p class="muted mt">Cozonacul comandat prin Dar din Dar te așteaptă la Ghișeul de Retrageri.</p>' : ""}
 <a class="btn b-ghost mt" href="${PAGE}">Detalii despre eveniment</a>`;
   const head = `<meta property="og:title" content="Bilet Banca Dorințelor: ${esc(r.nume)}"><meta property="og:description" content="${EV.data}, de la ${EV.ora}, Zărnești"><meta property="og:image" content="${SITE}/banca/bilet/${token}/qr.png">${CEC_CSS}`;
-  return html(shell("Biletul tău", inner, `<script src="/assets/js/qrcode.js"></script><script src="/assets/js/bilet.js"></script>`, head));
+  return html(shell("Biletul tău", inner, `<script src="/assets/js/qrcode.js"></script><script src="/assets/js/bilet.js"></script><script src="/assets/js/banca-bilet.js"></script>`, head));
 }
 
 // ---------- echipa ----------
@@ -253,6 +268,7 @@ export async function handleBanca(request, env, url, ctx, H) {
     if (await H.overLimit(request, env, "banca", 8, 20)) return H.tooMany(request);
     return signup(request, env, ctx, H);
   }
+  if (p === "/banca/calendar.ics") return new Response(ICS, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="banca-dorintelor.ics"', "Cache-Control": "public, max-age=3600" } });
   if (p === "/banca/inscriere-primita") return receivedPage(url.searchParams.get("s") === "existent");
   let m = p.match(/^\/banca\/bilet\/([a-f0-9]{32})\/qr\.png$/);
   if (m) {
@@ -289,7 +305,7 @@ export function buildBancaEmail(r, cid) {
   const F = "font-family:Arial,Helvetica,sans-serif";
   const bilet = `${SITE}/banca/bilet/${r.token}`;
   const paid = !!r.platit_la;
-  const subject = "Cecul familiei tale la Banca Dorințelor, 20 decembrie";
+  const subject = "Cecul familiei tale la Banca Dorințelor, 19 decembrie";
   const text = `Bună, ${r.nume},
 
 Înscrierea la Banca Dorințelor este confirmată: ${cine(r)}.
@@ -303,7 +319,10 @@ Arată codul la intrare, de pe telefon.
 Donația biletului: ${lei(r.suma)} (${lei(PRET_ADULT)} de adult, copiii intră gratuit).
 ${paid ? "Am primit donația. Mulțumim." : `Poți dona pe Revolut, la ${REVOLUT}, cu mențiunea „Banca Dorințelor” și numele de pe bilet, sau în numerar, la intrare.`}
 
-Ne vedem pe 20 decembrie.
+Cum ajungi la locație: ${MAPS}
+Adaugă în calendar: ${GCAL}
+
+Ne vedem pe 19 decembrie.
 Echipa JCI Brașov
 contact@jci-brasov.com, +40 790 827 426`;
   const G = "font-family:Georgia,'Times New Roman',serif";
@@ -320,7 +339,7 @@ contact@jci-brasov.com, +40 790 827 426`;
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7FBFD" style="background:#F7FBFD;border:3px solid #0097D7;border-radius:9px"><tr><td style="padding:4px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px dashed #8E99A8;border-radius:6px"><tr><td style="padding:14px 14px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td width="96" valign="middle" style="padding:0 10px 0 0"><img src="${img("rozeta")}" width="96" height="96" alt="20.12" style="display:block;border:0"></td>
+<td width="96" valign="middle" style="padding:0 10px 0 0"><img src="${img("rozeta")}" width="96" height="96" alt="19.12" style="display:block;border:0"></td>
 <td valign="middle"><span style="${G};font-size:20px;line-height:1.2;font-weight:bold;color:#130F2D">BANCA DORINȚELOR</span><br><span style="${F};font-size:12px;font-weight:bold;color:#0097D7">Sucursala Zărnești, emis de JCI Brașov</span><br><span style="${F};font-size:12px;color:#4A4862">Nr. ${nrCec(r)}</span></td></tr></table>
 <p style="margin:16px 0 0;${F};font-size:13px;color:#4A4862">Plătiți la ordinul</p>
 <p style="margin:0;padding:2px 0 6px 8px;border-bottom:2px solid #130F2D;${G};font-style:italic;font-size:24px;line-height:1.25;color:#0097D7">${esc(r.nume)}</p>
@@ -337,6 +356,11 @@ contact@jci-brasov.com, +40 790 827 426`;
 </td></tr></table></td></tr></table></td></tr>
 <tr><td align="center" style="padding:20px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#0097D7" style="background:#0097D7;border-radius:14px">
 <a href="${bilet}" style="display:inline-block;padding:15px 30px;${F};font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">Deschide biletul</a></td></tr></table></td></tr>
+<tr><td align="center" style="padding:12px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td align="center" style="border:2px solid #0097D7;border-radius:14px"><a href="${GCAL}" style="display:inline-block;padding:12px 14px;${F};font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none">Adaugă în calendar</a></td>
+<td width="10"></td>
+<td align="center" style="border:2px solid #0097D7;border-radius:14px"><a href="${MAPS}" style="display:inline-block;padding:12px 14px;${F};font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none">Cum ajung la locație</a></td>
+</tr></table></td></tr>
 <tr><td style="padding:20px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#2A2440" style="background:#2A2440;border:1px solid #EFC40F;border-radius:16px;padding:22px">
 <p style="margin:0 0 4px;${F};font-size:13px;letter-spacing:.06em;color:#EFC40F;font-weight:bold">DONAȚIA BILETULUI</p>
 <p style="margin:0 0 8px;${G};font-size:30px;font-weight:bold;color:#FFFFFF">${lei(r.suma)}</p>

@@ -1,6 +1,6 @@
-# Banca Dorințelor (duminică, 20 decembrie 2026, Zărnești): pagina evenimentului pentru familii, legat de campania Dar din Dar.
+# Banca Dorințelor (sâmbătă, 19 decembrie 2026, ora 14:00, Zărnești): pagina evenimentului pentru familii, legat de campania Dar din Dar.
 #   python3 src/banca.py        (idempotent; rulează după cozonaci.py, fiindcă leagă pagina în meniul celorlalte pagini)
-# Sursa paginii este src/banca-sursa.html, macheta trimisă de Iustin pe 8 dec 2026, păstrată neschimbată. Pagina publicată e macheta
+# Sursa paginii este src/banca-sursa.html, macheta trimisă de Iustin pe 8 dec 2026; s-a schimbat în ea doar data (inițial 20 decembrie, ora 16:00). Pagina publicată e macheta
 # plus strictul necesar ca să meargă pe site (vezi page()): fonturi găzduite local, scriptul mutat în assets/js/banca.js (regulile de
 # securitate ale site-ului nu admit script în pagină), formularul legat la /api/banca și elementele donației (50 lei de adult, copiii gratuit).
 # Pagina are antetul și subsolul ei, din machetă, nu pe cele ale site-ului.
@@ -12,8 +12,9 @@ import os, re, math, hashlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, 'public') + '/'
 PRET = 50
+MAPS = 'https://share.google/p5r0pgFc3Oh4AcxTB'  # locația, linkul trimis de Iustin; același în worker/banca.js
 URL = 'https://jci-brasov.com/banca-dorintelor'
-DESC = 'Banca Dorințelor: eveniment de Crăciun pentru părinți și copii, duminică 20 decembrie, de la ora 16:00, în clădirea istorică a fostei BCR din Zărnești.'
+DESC = 'Banca Dorințelor: eveniment de Crăciun pentru părinți și copii, sâmbătă 19 decembrie, de la ora 14:00, în clădirea istorică a fostei BCR din Zărnești.'
 SERIF = "Arvo,'Roboto Slab',Georgia,serif"
 
 
@@ -56,7 +57,7 @@ def page():
     s = s.replace('Arvo,Georgia,serif', SERIF).replace('font-family="Arvo,serif"', 'font-family="Arvo,Roboto Slab,serif"')
     s = re.sub(r'Arvo,serif', lambda m: SERIF, s)
     # 2. Antetul documentului: adresă canonică, imagine de distribuire, iconiță, date structurate
-    ld = ('<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Event", "name": "Banca Dorințelor", "startDate": "2026-12-20T16:00:00+02:00", '
+    ld = ('<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Event", "name": "Banca Dorințelor", "startDate": "2026-12-19T14:00:00+02:00", '
           '"eventStatus": "https://schema.org/EventScheduled", "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode", '
           '"location": {"@type": "Place", "name": "Clădirea istorică a fostei BCR", "address": {"@type": "PostalAddress", "addressLocality": "Zărnești", "addressRegion": "Brașov", "addressCountry": "RO"}}, '
           '"description": "%s", "organizer": {"@type": "Organization", "name": "JCI Brașov", "url": "https://jci-brasov.com/"}, "url": "%s", '
@@ -75,12 +76,16 @@ def page():
     # 5. Donația: 50 lei de adult, copiii gratuit
     s = sub1(s, '        <li><b>Unde</b>Fosta BCR, Zărnești</li>', '        <li><b>Unde</b>Fosta BCR, Zărnești</li>\n        <li><b>Bilet</b>Donație de %d lei de adult, copiii gratuit</li>' % PRET)
     s = sub1(s, '        <div><dt>Locul</dt><dd>Clădirea istorică a fostei BCR, Zărnești</dd></div>',
-             '        <div><dt>Locul</dt><dd>Clădirea istorică a fostei BCR, Zărnești</dd></div>\n        <div><dt>Bilet</dt><dd>Donație de %d lei de adult. Copiii intră gratuit.</dd></div>' % PRET)
+             '        <div><dt>Locul</dt><dd>Clădirea istorică a fostei BCR, Zărnești<br><a href="%s" target="_blank" rel="noopener">Cum ajung la locație</a></dd></div>\n        <div><dt>Bilet</dt><dd>Donație de %d lei de adult. Copiii intră gratuit.</dd></div>' % (MAPS, PRET))
     s = sub1(s, '      <details><summary>Trebuie să am cozonac comandat ca să vin?</summary>',
              '      <details><summary>Cât costă biletul?</summary><p>Biletul este o donație de %d lei pentru fiecare adult, iar copiii intră gratuit. Donezi pe Revolut, după înscriere, sau în numerar, la intrare. '
              'Donațiile sunt colectate de JCI Brașov, prin președintele organizației, Iustin Mazarache.</p></details>\n'
              '      <details><summary>Trebuie să am cozonac comandat ca să vin?</summary>' % PRET)
     s = sub1(s, '        <li>Primești confirmarea pe e-mail.</li>', '        <li>Primești confirmarea pe e-mail, cu biletul și codul QR.</li>')
+    s = sub1(s, '      <a class="btn g" href="https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs">Intră în comunitate</a>',
+             '      <a class="btn g" href="https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs">Intră în comunitate</a>\n      <a class="btn g" href="%s" target="_blank" rel="noopener">Cum ajung la locație</a>' % MAPS)
+    s = sub1(s, '        <a class="btn g" href="#ghisee">Ce găsești la bancă</a>',
+             '        <a class="btn g" href="#ghisee">Ce găsești la bancă</a>\n        <a class="btn g" href="%s" target="_blank" rel="noopener">Cum ajung la locație</a>' % MAPS)
     # 6. Formularul: trimite la /api/banca (worker/banca.js), care răspunde cu biletul
     s = sub1(s, '<form class="frm" id="frm" novalidate>', '<form class="frm" id="frm" method="POST" action="/api/banca" novalidate>')
     for a, b in (('name="varste_copii"', 'name="varste" maxlength="120"'), ('name="observatii"', 'name="mesaj" maxlength="1000"'),
@@ -142,7 +147,7 @@ def rozeta():
     for a in range(36):
         out += '<ellipse rx="44" ry="16" transform="rotate(%d)" fill="none" stroke="#130F2D" stroke-width=".45" opacity=".35"/>' % (a * 5)
     out += '<circle r="38" fill="#ffffff"/><circle r="38" fill="none" stroke="#130F2D" stroke-width="1"/>'
-    out += '<text y="7" text-anchor="middle" font-family="Arvo,Roboto Slab,serif" font-weight="700" font-size="20" fill="#130F2D">20.12</text>'
+    out += '<text y="7" text-anchor="middle" font-family="Arvo,Roboto Slab,serif" font-weight="700" font-size="20" fill="#130F2D">19.12</text>'
     return '<svg class="ros" viewBox="-97 -97 194 194" aria-hidden="true">%s</svg>' % out
 
 
@@ -174,12 +179,12 @@ def links():
         if 'banca-dorintelor">Banca Dorințelor</a></li><li>' not in s:
             s = re.sub(r'<li><a href="(/?)cozonaci"( aria-current="page")?>Cozonaci</a></li>',
                        lambda m: m.group(0) + '<li><a href="%sbanca-dorintelor">Banca Dorințelor</a></li>' % m.group(1), s)
-        if 'banca-dorintelor">Banca Dorințelor, 20 decembrie</a></li>' not in s:
+        if 'banca-dorintelor">Banca Dorințelor, 19 decembrie</a></li>' not in s:
             s = re.sub(r'<li><a href="(/?)cozonaci">Cozonaci de casă</a></li>',
-                       lambda m: m.group(0) + '\n        <li><a href="%sbanca-dorintelor">Banca Dorințelor, 20 decembrie</a></li>' % m.group(1), s)
-        if f == 'index.html' and 'href="banca-dorintelor">Banca Dorințelor, 20 decembrie</a></div>' not in s:
+                       lambda m: m.group(0) + '\n        <li><a href="%sbanca-dorintelor">Banca Dorințelor, 19 decembrie</a></li>' % m.group(1), s)
+        if f == 'index.html' and 'href="banca-dorintelor">Banca Dorințelor, 19 decembrie</a></div>' not in s:
             s = s.replace('<a class="btn btn-blue" href="cozonaci">Vezi campania Dar din Dar</a></div>',
-                          '<a class="btn btn-blue" href="cozonaci">Vezi campania Dar din Dar</a><a class="btn btn-ghost" href="banca-dorintelor">Banca Dorințelor, 20 decembrie</a></div>', 1)
+                          '<a class="btn btn-blue" href="cozonaci">Vezi campania Dar din Dar</a><a class="btn btn-ghost" href="banca-dorintelor">Banca Dorințelor, 19 decembrie</a></div>', 1)
         if s != o:
             wr(f, s)
 
