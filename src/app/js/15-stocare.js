@@ -93,6 +93,29 @@ function makeHttpStore() {
       });
     });
   }
+  /* Aplică un răspuns de citire. Un răspuns mai vechi decât ce avem deja (revizie mai mică) se ignoră, ca o citire
+     pornită înaintea unei salvări să nu readucă pe ecran datele dinainte. */
+  function applyPull(paths, body) {
+    var d = body.data || {},
+      er = body.errors || {},
+      rv = body.rev || {};
+    paths.forEach(function (p) {
+      if (!subs[p]) return;
+      if (er[p]) {
+        delete revs[p];
+        (subs[p] || []).forEach(function (cb) {
+          cb(null, new Error("acces " + er[p]));
+        });
+        return;
+      }
+      if (rv[p] !== undefined && revs[p] !== undefined && rv[p] < revs[p]) return;
+      if (rv[p] !== undefined) revs[p] = rv[p];
+      if (d[p] !== undefined)
+        (subs[p] || []).forEach(function (cb) {
+          cb(d[p]);
+        });
+    });
+  }
   function pull() {
     if (inflight) {
       again = true;
@@ -115,23 +138,7 @@ function makeHttpStore() {
           fireAll(paths, new Error("http " + r.status));
           return;
         }
-        var d = r.body.data || {},
-          er = r.body.errors || {},
-          rv = r.body.rev || {};
-        paths.forEach(function (p) {
-          if (er[p]) {
-            delete revs[p];
-            (subs[p] || []).forEach(function (cb) {
-              cb(null, new Error("acces " + er[p]));
-            });
-            return;
-          }
-          if (rv[p] !== undefined) revs[p] = rv[p];
-          if (d[p] !== undefined)
-            (subs[p] || []).forEach(function (cb) {
-              cb(d[p]);
-            });
-        });
+        applyPull(paths, r.body);
       })
       .catch(function () {
         inflight = false;
@@ -151,13 +158,24 @@ function makeHttpStore() {
       loop();
     }, POLL_MS);
   }
+  /* O salvare e un singur drum la server: cererea duce și lista căilor urmărite, iar răspunsul aduce datele proaspete.
+     Doar dacă serverul nu le trimite (versiune mai veche) se face citirea separată, ca înainte. */
   function write(body) {
+    var paths = Object.keys(subs),
+      g = gen;
+    body.paths = paths;
+    body.revs = revs;
     return post("/api/app/write", body).then(function (r) {
       if (r.status === 401 || (r.status === 403 && r.body && r.body.needCred)) {
         location.reload();
         throw new Error("sesiune");
       }
       if (r.status !== 200) throw new Error((r.body && r.body.error) || "http " + r.status);
+      if (r.body && r.body.pull && g === gen) {
+        lastPull = Date.now();
+        applyPull(paths, r.body.pull);
+        return;
+      }
       return pull();
     });
   }

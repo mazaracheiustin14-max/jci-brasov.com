@@ -241,12 +241,26 @@ async function getUser(request, env) {
   const tok = readCookie(request, COOKIE);
   if (!/^[a-f0-9]{64}$/.test(tok)) return null;
   const h = await sha256("jci-app-session:" + tok);
-  const s = await env.DB.prepare("SELECT user_id, expires FROM app_sessions WHERE hash=?").bind(h).first();
+  // o singură călătorie la baza de date pentru sesiune, stare, rol și e-mail (înainte erau patru, una după alta, la fiecare cerere)
+  const SUB = "(SELECT user_id FROM app_sessions WHERE hash=?)";
+  const Q = [
+    "SELECT user_id, expires FROM app_sessions WHERE hash=?",
+    "SELECT branch, valid_until, active, excluded FROM app_state WHERE member_id=" + SUB,
+    "SELECT data FROM app_docs WHERE path='roles' AND id=" + SUB,
+    "SELECT email FROM app_auth WHERE member_id=" + SUB,
+  ];
+  let b4 = null;
+  try { b4 = await env.DB.batch(Q.map((q) => env.DB.prepare(q).bind(h))); } catch (e) { console.log("app getUser batch:", e && e.message); }
+  // plasă de siguranță: dacă răspunsul grupat lipsește sau are altă formă, se citește ca înainte, pe rând
+  if (!Array.isArray(b4) || b4.length !== 4 || !b4.every((x) => x && Array.isArray(x.results))) {
+    b4 = [];
+    for (const q of Q) b4.push(await env.DB.prepare(q).bind(h).all());
+  }
+  const one = (i) => ((b4[i] && b4[i].results) || [])[0] || null;
+  const s = one(0);
   if (!s || s.expires < new Date().toISOString()) return null;
   if (s.user_id === "mod") return { id: "mod", mod: true, state: "active", role: "mod", title: "Administrator", branch: "", hasCred: true, hash: h };
-  const st = await env.DB.prepare("SELECT branch, valid_until, active, excluded FROM app_state WHERE member_id=?").bind(s.user_id).first();
-  const rr = await env.DB.prepare("SELECT data FROM app_docs WHERE path='roles' AND id=?").bind(s.user_id).first();
-  const au = await env.DB.prepare("SELECT email FROM app_auth WHERE member_id=?").bind(s.user_id).first();
+  const st = one(1), rr = one(2), au = one(3);
   const own = st ? st.branch : "";
   let role = "member", title = "Membru";
   if (rr) {
@@ -345,7 +359,19 @@ export async function handleApp(request, env, url, ctx) {
   if (isMe) return me(env, u);
   if (p === "/api/app/setcred" && request.method === "POST") return setCred(env, u, body);
   if (p === "/api/app/pull" && request.method === "POST") return pull(env, u, body);
-  if (p === "/api/app/write" && request.method === "POST") return write(env, u, body, ctx);
+  if (p === "/api/app/write" && request.method === "POST") {
+    const wr = await write(env, u, body, ctx);
+    // clientul poate cere, în aceeași cerere, și datele proaspete ale căilor la care e abonat: o salvare = un singur drum la server
+    if (wr.status === 200 && Array.isArray(body.paths)) {
+      try {
+        const pl = await (await pull(env, u, { paths: body.paths, revs: body.revs })).json();
+        const o = await wr.clone().json();
+        o.pull = pl;
+        return json(o);
+      } catch (e) { console.log("app write+pull:", e && e.message); }
+    }
+    return wr;
+  }
   if (p === "/api/app/push" && request.method === "POST") return pushApi(env, u, body);
   if (p === "/api/app/code" && request.method === "POST") return makeCode(env, u, body);
   if (p === "/api/app/vote" && request.method === "POST") return vote(env, u, body);

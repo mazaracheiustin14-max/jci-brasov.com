@@ -349,11 +349,12 @@ async function put(path, id, obj, action, summary) {
     );
     return false;
   }
-  try {
-    await audit(path, id, action, summary, ch);
-  } catch (e) {
+  /* Jurnalul se scrie după salvare. Pe server nu se mai așteaptă după el (ecranul se eliberează imediat ce salvarea a reușit);
+     dacă scrierea lui eșuează, avertismentul apare la fel. */
+  var ap = audit(path, id, action, summary, ch).catch(function () {
     toast("Atenție: modificarea a fost salvată, dar jurnalul nu a putut fi scris. Notează-o separat.");
-  }
+  });
+  if (!S.server) await ap;
   return true;
 }
 

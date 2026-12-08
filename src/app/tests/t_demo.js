@@ -379,7 +379,7 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     t=txt(m);
     ok(/3 participanți/.test(t)&&/Ai participat la 1 eveniment/.test(t),'server, membru: contorul pe eveniment vine de la server; contorul meu din randurile mele');
     click(m,'[data-act="evgo"]');await sleep(150);
-    ok(others[0]&&others[0].url==='/api/app/write'&&JSON.stringify(others[0].body)===JSON.stringify({path:'branches/Brașov/attend',id:'ev2_m1',data:{eventId:'ev2',memberId:'m1',going:true,did:''}}),'participare: corpul cererii de scriere '+JSON.stringify(others[0]&&others[0].body));
+    ok(others[0]&&others[0].url==='/api/app/write'&&JSON.stringify({path:others[0].body.path,id:others[0].body.id,data:others[0].body.data})===JSON.stringify({path:'branches/Brașov/attend',id:'ev2_m1',data:{eventId:'ev2',memberId:'m1',going:true,did:''}})&&Array.isArray(others[0].body.paths)&&others[0].body.paths.indexOf('branches/Brașov/attend')>=0,'participare: corpul cererii de scriere '+JSON.stringify(others[0]&&others[0].body));
     click(m,'[data-act="evdid"]');await sleep(40);
     m.window.document.getElementById('dd_t').value='Am facut poze';m.window.document.getElementById('dd_a').value='100';
     m.window.document.querySelector('#sheet form').dispatchEvent(new m.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(150);

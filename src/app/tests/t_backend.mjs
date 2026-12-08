@@ -747,6 +747,12 @@ ok(r.j.members.find(x=>x.name==="Gigel Fictiv").phone==="0700000201","L8 telefon
 ok(r.j.volunteers.find(x=>x.name==="Horia Fictiv").phone==="0700000202","L8 telefon gasit dupa nume (ordine si spatii diferite), o singura inscriere cu acel nume");
 ok(r.j.members.find(x=>x.name==="Ion Fictiv").phone==="","L8 doua inscrieri cu acelasi nume si telefoane diferite: nu se ghiceste");
 ok(r.j.members.every(x=>Object.keys(x).sort().join()==="ans,date,email,key,name,phone,via"),"L8 niciun camp nou in raspuns");
+// salvarea aduce in acelasi raspuns datele proaspete ale cailor cerute, cu aceleasi drepturi ca la citire
+r=await api("/api/app/write",{cookie:VPP,body:{path:RP,id:"wp1",data:fisa({type:"membri",name:"Cu Citire"}),paths:[RP,"branches/Cluj/recruit"],revs:{}}});
+ok(r.status===200&&r.j.ok&&r.j.pull&&Array.isArray(r.j.pull.data[RP])&&r.j.pull.data[RP].some(x=>x.id==="wp1")&&r.j.pull.rev[RP]>0,"W+P scrierea intoarce si citirea caii, cu documentul nou");
+ok(r.j.pull.errors["branches/Cluj/recruit"]===403&&r.j.pull.data["branches/Cluj/recruit"]===undefined,"W+P citirea atasata respecta drepturile (alta filiala: 403)");
+r=await api("/api/app/write",{cookie:VPP,body:{path:RP,id:"wp2",data:fisa({type:"membri",name:"Fara Citire"})}});ok(r.status===200&&r.j.pull===undefined,"W+P fara lista de cai, raspunsul ramane cel vechi");
+r=await api("/api/app/write",{cookie:MIA,body:{path:RP,id:"wp3",data:fisa({type:"membri",name:"Refuzat"}),paths:[RP],revs:{}}});ok(r.status===403&&!r.j.pull,"W+P o scriere refuzata nu intoarce nicio citire");
 }
 // ---------- notificari pe telefon (Web Push): cine primeste ce, abonare, stergere, continut, criptare ----------
 {
