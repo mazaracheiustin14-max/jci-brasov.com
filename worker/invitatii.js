@@ -7,6 +7,7 @@
 import qrcode from "./qrcode.mjs";
 import { paidVipCond } from "./domenii.js";
 import { buildMultumire, MULT_BASE } from "./multumire.js";
+import { buildFbReminder, FBR_BASE } from "./reamintire-feedback.js";
 import { pendingBanca, markBanca, BANCA_BASE } from "./banca.js";
 
 const EVENT = "beyond-2026";
@@ -311,6 +312,18 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
       mr = mr.slice(0, BATCH);
       if (mr.length) return json({ mod: "multumire-" + mm, items: mr.map((x) => ({ id: -(MULT_BASE + x.id), email: x.email, nume: x.nume, ...buildMultumire(x, url.searchParams.get("v") === "2") })) });
     }
+    // Reamintirea pentru chestionarul de feedback (worker/reamintire-feedback.js), după mulțumiri.
+    // fb_reamintire_mod = test: doar adresele din invit_test; live: cei care au primit mulțumirea, nedezabonați, neexcluși.
+    const fm = rows.length ? null : await setting(env, "fb_reamintire_mod");
+    if (fm === "test" || fm === "live") {
+      try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN fb_reamintire TEXT").run(); } catch (e) { /* există */ }
+      let fr = (await env.DB.prepare(
+        "SELECT id, nume, email, token FROM inscrieri WHERE eveniment=? AND status='confirmat' AND multumire_trimisa IS NOT NULL AND multumire_trimisa NOT LIKE 'eroare%' AND fb_reamintire IS NULL AND dezabonat IS NULL AND email NOT LIKE '%@invitatie.jci-brasov.com' ORDER BY id LIMIT 400"
+      ).bind(EVENT).all()).results || [];
+      if (fm === "test") fr = fr.filter((x) => allowed.includes(String(x.email).toLowerCase()));
+      fr = fr.slice(0, BATCH);
+      if (fr.length) return json({ mod: "fb-reamintire-" + fm, items: fr.map((x) => ({ id: -(FBR_BASE + x.id), email: x.email, nume: x.nume, ...buildFbReminder(x) })) });
+    }
     if (!rows.length && mod === "live" && (await setting(env, "invit_reamintire")) === "1") {
       try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN reamintire_trimisa TEXT").run(); } catch (e) { /* există */ }
       const rr = (await env.DB.prepare(
@@ -334,6 +347,10 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
   if (id <= -FORM_BASE) {
     // trimis=1: a plecat; trimis=3: Gmail a refuzat adresa (nu se mai reîncearcă)
     await env.DB.prepare("UPDATE formulare SET trimis=?, dest=?, eroare=? WHERE id=? AND trimis=0").bind(b.ok ? 1 : 3, "gmail, " + val, b.ok ? null : String(b.eroare || "").slice(0, 200), -id - FORM_BASE).run();
+    return json({ ok: true });
+  }
+  if (id <= -FBR_BASE) {
+    await env.DB.prepare("UPDATE inscrieri SET fb_reamintire=? WHERE id=? AND fb_reamintire IS NULL").bind(val, -id - FBR_BASE).run();
     return json({ ok: true });
   }
   if (id <= -MULT_BASE) {
