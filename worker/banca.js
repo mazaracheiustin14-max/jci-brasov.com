@@ -18,7 +18,7 @@ export const REVOLUT = "https://revolut.me/iustinmazarache";
 const PAGE = "/banca-dorintelor";
 const TOKEN_RE = /^[a-f0-9]{32}$/;
 const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/;
-const EV = { data: "Sâmbătă, 19 decembrie 2026", ora: "14:00", loc: "Clădirea istorică a fostei BCR, Zărnești" };
+const EV = { data: "Sâmbătă, 19 decembrie 2026", ora: "14:00", loc: "Clădirea istorică a sucursalei BCR, Zărnești" };
 export const MAPS = "https://share.google/p5r0pgFc3Oh4AcxTB"; // locația, linkul trimis de Iustin
 // Calendar: 19 decembrie 2026, 14:00-17:00 ora României (ora de final e presupusă), cu memento cu o zi și cu două ore înainte.
 const CAL = { start: "20261219T120000Z", end: "20261219T150000Z", titlu: "Banca Dorințelor, JCI Brașov", desc: "Eveniment de Crăciun pentru părinți și copii. Arată la intrare codul QR din biletul primit pe e-mail. Detalii: https://jci-brasov.com/banca-dorintelor" };

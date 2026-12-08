@@ -14,7 +14,7 @@ P = os.path.join(ROOT, 'public') + '/'
 PRET = 50
 MAPS = 'https://share.google/p5r0pgFc3Oh4AcxTB'  # locația, linkul trimis de Iustin; același în worker/banca.js
 URL = 'https://jci-brasov.com/banca-dorintelor'
-DESC = 'Banca Dorințelor: eveniment de Crăciun pentru părinți și copii, sâmbătă 19 decembrie, de la ora 14:00, în clădirea istorică a fostei BCR din Zărnești.'
+DESC = 'Banca Dorințelor: eveniment de Crăciun pentru părinți și copii, sâmbătă 19 decembrie, de la ora 14:00, în clădirea istorică a sucursalei BCR din Zărnești.'
 SERIF = "Arvo,'Roboto Slab',Georgia,serif"
 
 
@@ -59,7 +59,7 @@ def page():
     # 2. Antetul documentului: adresă canonică, imagine de distribuire, iconiță, date structurate
     ld = ('<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Event", "name": "Banca Dorințelor", "startDate": "2026-12-19T14:00:00+02:00", '
           '"eventStatus": "https://schema.org/EventScheduled", "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode", '
-          '"location": {"@type": "Place", "name": "Clădirea istorică a fostei BCR", "address": {"@type": "PostalAddress", "addressLocality": "Zărnești", "addressRegion": "Brașov", "addressCountry": "RO"}}, '
+          '"location": {"@type": "Place", "name": "Clădirea istorică a sucursalei BCR", "address": {"@type": "PostalAddress", "addressLocality": "Zărnești", "addressRegion": "Brașov", "addressCountry": "RO"}}, '
           '"description": "%s", "organizer": {"@type": "Organization", "name": "JCI Brașov", "url": "https://jci-brasov.com/"}, "url": "%s", '
           '"offers": {"@type": "Offer", "price": "%d", "priceCurrency": "RON", "url": "%s#inscriere", "availability": "https://schema.org/InStock"}}</script>' % (DESC, URL, PRET, URL))
     s = sub1(s, '<meta property="og:locale" content="ro_RO">',
@@ -74,9 +74,9 @@ def page():
     s = sub1(s, '      <a href="https://jci-brasov.com/eveniment" aria-current="page">Evenimente</a>',
              '      <a href="https://jci-brasov.com/banca-dorintelor" aria-current="page">Banca Dorințelor</a>\n      <a href="https://jci-brasov.com/eveniment">Evenimente</a>')
     # 5. Donația: 50 lei de adult, copiii gratuit
-    s = sub1(s, '        <li><b>Unde</b>Fosta BCR, Zărnești</li>', '        <li><b>Unde</b>Fosta BCR, Zărnești</li>\n        <li><b>Bilet</b>Donație de %d lei de adult, copiii gratuit</li>' % PRET)
-    s = sub1(s, '        <div><dt>Locul</dt><dd>Clădirea istorică a fostei BCR, Zărnești</dd></div>',
-             '        <div><dt>Locul</dt><dd>Clădirea istorică a fostei BCR, Zărnești<br><a href="%s" target="_blank" rel="noopener">Cum ajung la locație</a></dd></div>\n        <div><dt>Bilet</dt><dd>Donație de %d lei de adult. Copiii intră gratuit.</dd></div>' % (MAPS, PRET))
+    s = sub1(s, '        <li><b>Unde</b>Sucursala BCR, Zărnești</li>', '        <li><b>Unde</b>Sucursala BCR, Zărnești</li>\n        <li><b>Bilet</b>Donație de %d lei de adult, copiii gratuit</li>' % PRET)
+    s = sub1(s, '        <div><dt>Locul</dt><dd>Clădirea istorică a sucursalei BCR, Zărnești</dd></div>',
+             '        <div><dt>Locul</dt><dd>Clădirea istorică a sucursalei BCR, Zărnești<br><a href="%s" target="_blank" rel="noopener">Cum ajung la locație</a></dd></div>\n        <div><dt>Bilet</dt><dd>Donație de %d lei de adult. Copiii intră gratuit.</dd></div>' % (MAPS, PRET))
     s = sub1(s, '      <details><summary>Trebuie să am cozonac comandat ca să vin?</summary>',
              '      <details><summary>Cât costă biletul?</summary><p>Biletul este o donație de %d lei pentru fiecare adult, iar copiii intră gratuit. Donezi pe Revolut, după înscriere, sau în numerar, la intrare. '
              'Donațiile sunt colectate de JCI Brașov, prin președintele organizației, Iustin Mazarache.</p></details>\n'
@@ -174,7 +174,7 @@ TICKET2 = """<aside class="ticket" aria-label="Banca Dorințelor">
       <div class="date"><b>19</b><span>decembrie 2026<br>de la ora 14:00</span></div>
       <h2 class="as-h3t">Banca Dorințelor, la Zărnești</h2>
       <dl>
-        <dt>Unde</dt><dd>Fosta BCR, Zărnești</dd>
+        <dt>Unde</dt><dd>Sucursala BCR, Zărnești</dd>
         <dt>Bilet</dt><dd>Donație de %d lei de adult</dd>
         <dt>Copii</dt><dd>Intrare gratuită</dd>
       </dl>
