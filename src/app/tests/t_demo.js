@@ -575,10 +575,10 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     click(r,'nav.tabs [data-id="recrutare"]');await sleep(100);
     let t=txt(r);const D=r.window.document;
     ok(/Ion Exemplu/.test(t)&&/Maria Testescu/.test(t)&&/Ana Fictivă/.test(t)&&/Mihai Probescu/.test(t),'recrutare: lista fiselor fictive (membri si voluntari)');
-    ok(D.querySelectorAll('#main .list .row').length===6,'recrutare: 6 fise in lista');
+    ok(D.querySelectorAll('#main button.row[data-act="recopen"]').length===6,'recrutare: 6 fise in lista');
     ok(/Interesat, continuă/.test(t)&&/Confirmat ca voluntar/.test(t)&&/Nu a răspuns/.test(t),'recrutare: status final in lista');
-    click(r,'[data-act="rectype"][data-id="voluntari"]');ok(D.querySelectorAll('#main .list .row').length===3,'recrutare: filtru dupa tip');
-    click(r,'[data-act="recst"][data-id="confirmat"]');ok(D.querySelectorAll('#main .list .row').length===1&&/Ana Fictivă/.test(txt(r)),'recrutare: filtru dupa status');
+    click(r,'[data-act="rectype"][data-id="voluntari"]');ok(D.querySelectorAll('#main button.row[data-act="recopen"]').length===3,'recrutare: filtru dupa tip');
+    click(r,'[data-act="recst"][data-id="confirmat"]');ok(D.querySelectorAll('#main button.row[data-act="recopen"]').length===1&&/Ana Fictivă/.test(txt(r)),'recrutare: filtru dupa status');
     click(r,'[data-act="rectype"][data-id="Toate"]');click(r,'[data-act="recst"][data-id="Toate"]');
     // redeschidere si editare
     click(r,'[data-act="recopen"][data-id="rc1"]');await sleep(60);
@@ -614,10 +614,63 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     ok(/Alege dacă ați reușit să vorbiți/.test(D.getElementById('sheeterr').textContent),'recrutare: fara raspuns la „Ați reușit să vorbiți” nu se salveaza');
     D.querySelector('input[name="answered"][value="nu_a_raspuns"]').click();
     D.querySelector('#rcform').dispatchEvent(new r.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(100);
-    ok(/Test Fictiv/.test(txt(r))&&D.querySelectorAll('#main .list .row').length===7,'recrutare: fisa noua cu doar campurile obligatorii se salveaza');
+    ok(/Test Fictiv/.test(txt(r))&&D.querySelectorAll('#main button.row[data-act="recopen"]').length===7,'recrutare: fisa noua cu doar campurile obligatorii se salveaza');
     ok(!/·/.test(D.getElementById('app').textContent),'recrutare: niciun punct de mijloc in ecran');
   }
 
+
+
+  /* ===== DE CONTACTAT (lista din recrutare) ===== */
+  {
+    const r=await mk();const D=r.window.document;
+    setRole(r,'u-board-bv');await sleep(120);click(r,'nav.tabs [data-id="recrutare"]');await sleep(100);
+    let t=D.getElementById('main').textContent.replace(/\s+/g,' ');
+    ok(/De contactat/.test(t)&&/Vor să devină membri \(2\)/.test(t)&&/Vor să fie voluntari \(2\)/.test(t),'de contactat: sectiunea cu doua liste si numarul de persoane');
+    ok(t.indexOf('De contactat')<t.indexOf('Fișe completate'),'de contactat: apare deasupra fisele completate');
+    ok(/Radu Exemplar/.test(t)&&/Da, vreau să devin membru/.test(t)&&/Chestionar de feedback/.test(t)&&/Sofia Demonstrativă/.test(t)&&/Formular de aderare completat/.test(t),'de contactat: nume, raspuns si sursa');
+    const tel=D.querySelector('a[href="tel:0700000001"]');
+    ok(!!tel&&D.querySelectorAll('a[href^="tel:"]').length===3,'de contactat: telefonul e link tel: (3 persoane au telefon)');
+    ok(!D.querySelector('[data-act="reclead"] [data-act="reclead"]:not(button)'),'de contactat: structura randului');
+    tel.dispatchEvent(new r.window.MouseEvent('click',{bubbles:true,cancelable:true}));await sleep(40);
+    ok(!D.getElementById('rcform'),'de contactat: apasarea pe linkul tel: nu deschide chestionarul');
+    click(r,'[data-act="reclead"][data-id="membri|p0700000002"]');await sleep(80);
+    ok(D.getElementById('rcform')&&/Recrutare membri/.test(D.getElementById('main').textContent)&&D.getElementById('rc_name').value==='Sofia Demonstrativă'&&D.getElementById('rc_phone').value==='0700000002'&&D.getElementById('rc_email').value==='sofia.demo@exemplu.ro','de contactat: chestionarul de membri precompletat cu nume, telefon, e-mail');
+    ok(D.querySelector('input[name="source"][value="formular"]').checked,'de contactat: sursa din aderare = Formular de aderare');
+    click(r,'[data-act="recback"]');await sleep(60);
+    ok(!/Ai o fișă nesalvată/.test(D.getElementById('main').textContent),'de contactat: formularul neatins nu lasa ciorna');
+    click(r,'[data-act="reclead"][data-id="membri|p0700000001"]');await sleep(80);
+    ok(D.querySelector('input[name="source"][value="eveniment"]').checked,'de contactat: sursa din feedback = Eveniment JCI');
+    D.querySelector('input[name="answered"][value="da"]').click();
+    D.querySelector('#rcform').dispatchEvent(new r.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(100);
+    t=D.getElementById('main').textContent.replace(/\s+/g,' ');
+    ok(/Vor să devină membri \(1\)/.test(t)&&!/Radu Exemplar \b.*Da, vreau/.test(t.split('Fișe completate')[0])&&/Vor să fie voluntari \(2\)/.test(t),'de contactat: dupa salvarea fisei persoana dispare din lista de membri; voluntarii raman');
+    click(r,'[data-act="reclead"][data-id="voluntari|e'+'irina.probescu@exemplu.ro"]');await sleep(80);
+    ok(/Recrutare voluntari/.test(D.getElementById('main').textContent)&&D.getElementById('rc_email').value==='irina.probescu@exemplu.ro'&&D.querySelector('input[name="source"][value="eveniment"]').checked,'de contactat: chestionarul de voluntari precompletat, fara telefon');
+    click(r,'[data-act="recback"]');
+    // alta filiala: lista goala
+    setRole(r,'u-pres-cj');await sleep(150);click(r,'nav.tabs [data-id="recrutare"]');await sleep(100);
+    ok(/Vor să devină membri \(0\)/.test(D.getElementById('main').textContent)&&!D.querySelector('a[href^="tel:"]'),'de contactat: presedintele altei filiale primeste lista goala');
+  }
+  /* server simulat: lista se cere o data, se reincarca dupa salvare */
+  {
+    const calls=[];let leadsN=0;
+    const lead={key:'p0700000011',name:'Persoana Fictiva',phone:'0700000011',email:'p.fictiva@exemplu.ro',via:['feedback'],ans:['afla'],date:'2026-12-07'};
+    const fakeFetch=async(url,o)=>{calls.push(url);const j=(b,st=200)=>({status:st,json:async()=>b});
+      if(url==='/api/app/me')return j({id:'vp1',isOwner:false,name:'VP Fictiv',state:'active',branch:'Brașov',role:'board',title:'Vicepreședinte Proiecte',needCred:false});
+      if(url==='/api/app/leads'){leadsN++;return j({ok:true,members:leadsN>1?[]:[lead],volunteers:[]});}
+      if(url==='/api/app/write')return j({ok:true});
+      if(url==='/api/app/pull'){const b=JSON.parse(o.body);const out={rev:{},data:{},errors:{}};b.paths.forEach(p=>{out.rev[p]=1;out.data[p]=p==='roles'?[{id:'vp1',role:'board',branch:'Brașov',title:'Vicepreședinte Proiecte',name:'VP Fictiv'}]:p==='branchlist'?[{id:'brasov',name:'Brașov'}]:p==='profiles'?[{id:'vp1',name:'VP Fictiv',branch:'Brașov',consent:{}}]:p==='badges'?[{id:'vp1',verified:true,active:true,branch:'Brașov'}]:[]});return j(out)}
+      return j({});};
+    const sd=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/app',beforeParse(w){w.scrollTo=()=>{};w.matchMedia=()=>({matches:false});w.fetch=fakeFetch}});
+    await sleep(500);const D=sd.window.document;
+    click(sd,'nav.tabs [data-id="recrutare"]');await sleep(300);
+    ok(leadsN===1&&/Persoana Fictiva/.test(D.getElementById('main').textContent)&&/Vreau să aflu mai multe întâi/.test(D.getElementById('main').textContent),'de contactat (server): lista se cere o data la intrarea in fila si se afiseaza');
+    sd.window.render();await sleep(100);ok(leadsN===1,'de contactat (server): re-randarea nu cere din nou lista in 60 s');
+    click(sd,'[data-act="reclead"][data-id="membri|p0700000011"]');await sleep(80);
+    D.querySelector('input[name="answered"][value="da"]').click();
+    D.querySelector('#rcform').dispatchEvent(new sd.window.Event('submit',{bubbles:true,cancelable:true}));await sleep(300);
+    ok(leadsN===2&&/Vor să devină membri \(0\)/.test(D.getElementById('main').textContent),'de contactat (server): dupa salvare lista se reincarca si persoana a disparut');
+  }
 
   /* ===== INSTALARE PE TELEFON ===== */
   {

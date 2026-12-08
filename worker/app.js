@@ -10,6 +10,7 @@
 //    Votul e secret: tabelul app_votes nu se citește niciodată pe om, iar totalurile pe opțiuni se dau doar după închidere.
 //  - Fișele de recrutare (branches/<b>/recruit): conțin date personale ale unor persoane din afara aplicației. Le citesc și le scriu doar
 //    președintele filialei și titularul funcției „Vicepreședinte Proiecte” (rol board, cu acest titlu) din aceeași filială. Nu se șterg.
+//  - Persoane de contactat (POST /api/app/leads): doar citire din tabelele site-ului (feedback, formulare), cu același drept ca fișele; vezi leads().
 // Aplicația nu face legătura înapoi spre site; singura legătură este butonul de pe pagina Echipa.
 
 const COOKIE = "jci_app";
@@ -340,6 +341,7 @@ export async function handleApp(request, env, url) {
   if (p === "/api/app/write" && request.method === "POST") return write(env, u, body);
   if (p === "/api/app/code" && request.method === "POST") return makeCode(env, u, body);
   if (p === "/api/app/vote" && request.method === "POST") return vote(env, u, body);
+  if (p === "/api/app/leads" && request.method === "POST") return leads(env, u);
   if (p === "/api/app/admin" && request.method === "POST") return admin(env, u, body);
   return fail(404, "Negăsit.");
 }
@@ -645,13 +647,90 @@ async function checkEvent(env, path, id, d, u) {
   return { doc: { title, date: d.date, place, note, cancelled: d.cancelled === true, createdBy: ex && ex.createdBy ? ex.createdBy : u.id, createdAt: ex && ex.createdAt ? ex.createdAt : new Date().toISOString() } };
 }
 
+// ---------- persoane de contactat ----------
+// Din chestionarul de feedback (tabelul feedback: doar rândurile cu un contact lăsat de om la ultima întrebare; chestionarul e anonim, deci
+// fără contact nu există nicio persoană de găsit) și din formularele de aderare ale site-ului (tabelul formulare, strict subiectele de mai jos;
+// rândurile din „Feedback ...: cerere de contact” sunt aceleași persoane ca în feedback și nu se iau a doua oară).
+// Datele sunt ale site-ului JCI Brașov, deci doar pentru filiala Brașov. Se trimit doar nume, telefon, e-mail, sursa, răspunsul și data.
+const LEAD_BRANCH = "Brașov";
+const LEAD_FORMS = ["Cerere nouă de înscriere JCI Brașov", "Formular de aderare JCI Brașov (link direct)", "New membership application JCI Brașov (EN)"];
+const LEAD_IMPL = ["membru", "afla", "voluntar"];
+const LEAD_MAX = 300;
+function normPhone(v) {
+  let d = String(v == null ? "" : v).replace(/\D/g, "");
+  if (d.startsWith("0040")) d = "0" + d.slice(4);
+  else if (d.startsWith("40") && d.length === 11) d = "0" + d.slice(2);
+  else if (d.length === 9 && d[0] === "7") d = "0" + d;
+  return d.length >= 9 && d.length <= 15 ? d : "";
+}
+// câmpul „contact” din feedback e text liber: un e-mail, un telefon sau ambele
+function splitContact(t) {
+  const m = /[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]+/.exec(t);
+  const email = m ? cleanEmail(m[0]) : "";
+  return { email, phone: normPhone(m ? t.replace(m[0], " ") : t) };
+}
+const leadDate = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : "");
+const leadKeys = (x) => [x.phone && "p" + x.phone, x.email && "e" + x.email].filter(Boolean);
+function mergeLeads(cands) {
+  const items = [], idx = new Map();
+  for (const c of cands) {
+    const ks = leadKeys(c);
+    if (!ks.length) continue;
+    let it = null;
+    for (const k of ks) { if (idx.has(k)) { it = idx.get(k); break; } }
+    if (!it) { it = { name: "", phone: "", email: "", via: [], ans: [], date: "" }; items.push(it); }
+    if (!it.name) it.name = c.name;
+    if (!it.phone) it.phone = c.phone;
+    if (!it.email) it.email = c.email;
+    if (!it.via.includes(c.via)) it.via.push(c.via);
+    if (!it.ans.includes(c.ans)) it.ans.push(c.ans);
+    if (c.date > it.date) it.date = c.date;
+    for (const k of leadKeys(it)) idx.set(k, it);
+  }
+  return items;
+}
+async function leads(env, u) {
+  if (!recruitOf(u, u.branch)) return fail(403, "Nu ai dreptul să vezi aceste date.");
+  if (u.branch !== LEAD_BRANCH) return json({ ok: true, members: [], volunteers: [] });
+  let fb = [], fm = [], done = [];
+  try { fb = (await env.DB.prepare("SELECT implicare, nume, contact, COALESCE(actualizat, creat) AS dt FROM feedback WHERE implicare IN (?,?,?) AND contact IS NOT NULL AND TRIM(contact) <> '' ORDER BY id DESC LIMIT 1000").bind(...LEAD_IMPL).all()).results || []; }
+  catch (e) { /* tabel lipsă: listă goală */ }
+  try { fm = (await env.DB.prepare("SELECT email, date, creat FROM formulare WHERE subiect IN (?,?,?) ORDER BY id DESC LIMIT 1000").bind(...LEAD_FORMS).all()).results || []; }
+  catch (e) { /* tabel lipsă: listă goală */ }
+  try { done = (await env.DB.prepare("SELECT data FROM app_docs WHERE path=?").bind("branches/" + LEAD_BRANCH + "/recruit").all()).results || []; }
+  catch (e) { done = []; }
+  const mem = [], vol = [];
+  for (const r of fb) {
+    const c = splitContact(String(r.contact || ""));
+    const x = { name: String(r.nume || "").trim().slice(0, 100), phone: c.phone, email: c.email, via: "feedback", ans: r.implicare, date: leadDate(r.dt) };
+    (r.implicare === "voluntar" ? vol : mem).push(x);
+  }
+  for (const r of fm) {
+    let d = {}; try { d = JSON.parse(r.date) || {}; } catch (e) { d = {}; }
+    mem.push({ name: String(d.Nume || "").trim().slice(0, 100), phone: normPhone(d.Telefon), email: cleanEmail(String(r.email || d.email || "")), via: "aderare", ans: "aderare", date: leadDate(r.creat) });
+  }
+  // cine are deja o fișă în chestionarul potrivit (telefon, e-mail sau referința păstrată în fișă) nu mai e de contactat
+  const had = { membri: new Set(), voluntari: new Set() };
+  for (const r of done) {
+    let d; try { d = JSON.parse(r.data); } catch (e) { continue; }
+    if (!d || !had[d.type]) continue;
+    for (const k of [...leadKeys({ phone: normPhone(d.phone), email: cleanEmail(String(d.email || "")) }), d.leadKey]) if (k) had[d.type].add(k);
+  }
+  const pack = (cands, type) => mergeLeads(cands)
+    .filter((it) => !leadKeys(it).some((k) => had[type].has(k)))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .slice(0, LEAD_MAX)
+    .map((it) => ({ key: leadKeys(it)[0], name: it.name, phone: it.phone, email: it.email, via: it.via, ans: it.ans, date: it.date }));
+  return json({ ok: true, members: pack(mem, "membri"), volunteers: pack(vol, "voluntari") });
+}
+
 // ---------- fișe de recrutare ----------
 // Fiecare completare a unui chestionar de apel e o fișă (o persoană sunată). Câmpurile de alegere se păstrează ca identificatori scurți
 // (etichetele sunt în interfață); aici se verifică forma, lungimile și valorile care contează pentru listă (răspuns, status).
 // „Cine a sunat” și data apelului le pune serverul din contul autentificat; la modificare rămân cele de la creare.
 const RC_ANSWERED = ["da", "nu_a_raspuns", "revenim", "gresit"];
 const RC_STATUS = { membri: ["interesat", "recontactat", "indecis", "nu_interesat", "neindeplinit"], voluntari: ["confirmat", "recontactat", "indecis", "nu_interesat"] };
-const RC_TEXT = { name: 100, phone: 30, email: 120, city: 100, heard: 200, prevDetails: 300, questions: 500, notes: 1000 };
+const RC_TEXT = { leadKey: 80, name: 100, phone: 30, email: 120, city: 100, heard: 200, prevDetails: 300, questions: 500, notes: 1000 };
 const RC_TYPE = {
   membri: { text: { domain: 120, firm: 120, evDetails: 300, meet: 200 }, choice: ["source", "occupation", "prev", "evAttended", "time", "fee", "consentData", "consentInfo", "next"], multi: ["goals", "areas"] },
   voluntari: { text: { occDetails: 200, skills: 400 }, choice: ["source", "occupation", "prev", "hours", "period", "travel", "contract", "member", "consentData", "consentInfo", "next"], multi: ["activities", "projects", "avail"] },

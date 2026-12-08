@@ -256,6 +256,7 @@ function ensureAppSubs() {
   sub("branches/" + b + "/events");
   sub("branches/" + b + "/attend");
   if (canRecruit()) sub("branches/" + b + "/recruit");
+  if (canRecruit() && !S.server) sub("branches/" + b + "/leadsdemo");
   if (rl !== "national") sub("branches/" + b + "/polls");
 }
 function ensureLeadSubs() {

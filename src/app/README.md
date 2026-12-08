@@ -78,6 +78,16 @@ Formularul e un ecran, nu o foaie: `render()` nu îl reface cât e deschis (`rcH
 Se compune din `inp`, `uiSection`, `uiTag`, `uiKV`, `uiChips`, `uiStats`, `row`, `.notice`, `.opt`, fără stil nou. Dacă se schimbă o întrebare cu
 opțiuni de status sau răspuns, se schimbă și `RC_STATUS` / `RC_ANSWERED` din worker.
 
+### De contactat (în fila Recrutare)
+
+`POST /api/app/leads` (worker/app.js, `leads()`) întoarce două liste, „Vor să devină membri” și „Vor să fie voluntari”, cu același drept ca fișele
+(`recruitOf`) și doar pentru filiala Brașov (datele sunt ale site-ului; alte filiale primesc liste goale). Surse, doar citire, interogări parametrizate:
+tabelul `feedback` (`implicare` membru, afla sau voluntar, și doar dacă omul a lăsat un contact; chestionarul e anonim, deci fără contact nu există persoană)
+și tabelul `formulare` cu exact cele trei subiecte de aderare (RO public, EN public, formularul nelistat); niciodată „TEST”, „Feedback ...: cerere de contact”
+sau alte subiecte. Aceeași persoană (telefon sau e-mail normalizat) apare o dată pe listă; o persoană cu fișă salvată în chestionarul potrivit (telefon, e-mail
+sau referința `leadKey` din fișă) dispare din lista aceea. Ecranul cere lista la intrarea în fila (cel mult o dată pe minut) și după fiecare salvare;
+în modul demo lista vine din `branches/Brașov/leadsdemo`.
+
 ## Instalare pe telefon
 
 `manifest.webmanifest` (name „JCI Business”, short_name „JIB”, start_url și scope `/app`, standalone, culorile JCI) și pictogramele `icon-192.png`,

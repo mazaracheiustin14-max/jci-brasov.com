@@ -681,6 +681,58 @@ rows=await PULL(MIA,[RP]);ok(rows.errors[RP]===403,"R8 membrul ramane fara acces
 // jurnalul fisei nu contine date personale
 {const a=env.DB._db.prepare("SELECT data FROM app_docs WHERE path='audit'").all().map(x=>x.data).filter(x=>/Fișă de recrutare/.test(x));
  ok(a.length>=4&&a.every(x=>!/Persoana|Voluntar Fictiv/.test(x)),"R9 jurnalul are intrari pentru fise, fara numele persoanei");}
+// ---------- persoane de contactat (feedback si formulare de aderare), strict pentru Brasov ----------
+{
+const L=(ck)=>api("/api/app/leads",{cookie:ck,body:{}});
+r=await L(null);ok(r.status===401,"L1 fara sesiune: 401");
+r=await L(VPP);ok(r.status===200&&r.j.members.length===0&&r.j.volunteers.length===0,"L1 tabelele site-ului lipsesc: liste goale, nu eroare");
+env.DB._db.exec("CREATE TABLE feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, creat TEXT NOT NULL DEFAULT (datetime('now')), actualizat TEXT, eveniment TEXT, rid TEXT, complet INTEGER, implicare TEXT, nume TEXT, contact TEXT, imbunatatiri TEXT, nps TEXT)");
+env.DB._db.exec("CREATE TABLE formulare (id INTEGER PRIMARY KEY AUTOINCREMENT, creat TEXT NOT NULL DEFAULT (datetime('now')), subiect TEXT, email TEXT, date TEXT, trimis INTEGER NOT NULL DEFAULT 0, dest TEXT, eroare TEXT)");
+const fbI=env.DB._db.prepare("INSERT INTO feedback (creat, eveniment, rid, complet, implicare, nume, contact, imbunatatiri, nps) VALUES (?,?,?,?,?,?,?,?,?)");
+const SECRET="TEXT-INTERN-NU-SE-TRIMITE";
+fbI.run("2026-12-06 10:00:00","beyond-2026","r01",1,"membru","Ana Fictiva","0700 000 101",SECRET,"9");
+fbI.run("2026-12-06 11:00:00","beyond-2026","r02",1,"afla","Bogdan Fictiv","bogdan.fictiv@exemplu.ro",SECRET,"8");
+fbI.run("2026-12-06 12:00:00","beyond-2026","r03",1,"voluntar","Carmen Fictiva","0700000103 / carmen@exemplu.ro",SECRET,"7");
+fbI.run("2026-12-06 13:00:00","beyond-2026","r04",1,"membru","Fara Contact",null,SECRET,"7");
+fbI.run("2026-12-06 14:00:00","beyond-2026","r05",1,null,"Fara Implicare","0700 000 105",SECRET,"7");
+fbI.run("2026-12-06 15:00:00","beyond-2026","r06",1,"nu","Nu Vrea","0700 000 106",SECRET,"7");
+fbI.run("2026-12-07 09:00:00","beyond-2026","r07",1,"membru","","+40 700 000 101 ana@exemplu.ro",SECRET,"9");
+fbI.run("2026-12-07 10:00:00","beyond-2026","r08",1,"voluntar","Ana Fictiva","ana@exemplu.ro",SECRET,"9");
+fbI.run("2026-12-07 11:00:00","beyond-2026","r09",0,"membru","Doar Nota","   ",SECRET,"9");
+const fmI=env.DB._db.prepare("INSERT INTO formulare (creat, subiect, email, date) VALUES (?,?,?,?)");
+fmI.run("2026-12-04 08:00:00","Formular de aderare JCI Brașov (link direct)","ana@exemplu.ro",JSON.stringify({Nume:"Ana Fictiva",Telefon:"0700 000 101",email:"ana@exemplu.ro",Varsta:"25",Motivatie:SECRET}));
+fmI.run("2026-12-05 08:00:00","Cerere nouă de înscriere JCI Brașov","dan@exemplu.ro",JSON.stringify({Nume:"Dan Fictiv",Telefon:"0700000104",email:"dan@exemplu.ro",Varsta:"30"}));
+fmI.run("2026-12-05 09:00:00","New membership application JCI Brașov (EN)","ellie@exemplu.ro",JSON.stringify({Nume:"Ellie Fictive",Telefon:"0700 000 107",email:"ellie@exemplu.ro"}));
+fmI.run("2026-12-05 10:00:00","Feedback Beyond the Initiative: cerere de contact","eva@exemplu.ro",JSON.stringify({Nume:"Eva Dublura",Contact:"eva@exemplu.ro"}));
+fmI.run("2026-12-05 11:00:00","TEST aderare","test@exemplu.ro",JSON.stringify({Nume:"Test Persoana",Telefon:"0700 000 108",email:"test@exemplu.ro"}));
+fmI.run("2026-12-05 12:00:00","Mesaj nou de pe jci-brasov.com","altul@exemplu.ro",JSON.stringify({Nume:"Alt Mesaj",Telefon:"0700 000 109"}));
+// drepturi
+for(const [nm,ck] of [["VP Proiecte",VPP],["presedintele filialei",ANA2]]){r=await L(ck);ok(r.status===200&&Array.isArray(r.j.members)&&Array.isArray(r.j.volunteers),"L2 "+nm+" primeste listele");}
+for(const [nm,ck] of [["trezorier",TIM],["board cu alt titlu",SEC],["membru simplu",MIA],["membru din alta filiala",CLU1],["presedinte national",CORA],["mod",MOD]]){r=await L(ck);ok(r.status===403&&!r.j.members,"L2 "+nm+" nu primeste listele");}
+for(const [nm,ck] of [["presedinte Cluj",PCLUJ],["VP Proiecte Cluj",VPC]]){r=await L(ck);ok(r.status===200&&r.j.members.length===0&&r.j.volunteers.length===0,"L2 "+nm+": lista goala, datele sunt ale filialei Brasov");}
+r=await L(VPP);const LM=r.j.members,LV=r.j.volunteers;
+const nm=(a)=>a.map(x=>x.name).sort().join("|");
+ok(nm(LM)==="Ana Fictiva|Bogdan Fictiv|Dan Fictiv|Ellie Fictive","L3 membri: membru, afla si aderare, fara nu, fara implicare NULL, fara contact, fara TEST, fara „cerere de contact” si fara alte subiecte: "+nm(LM));
+ok(nm(LV)==="Ana Fictiva|Carmen Fictiva","L3 voluntari: doar „voluntar”: "+nm(LV));
+{const ana=LM.find(x=>x.name==="Ana Fictiva");
+ ok(LM.length===4&&ana.phone==="0700000101"&&ana.email==="ana@exemplu.ro"&&ana.via.includes("feedback")&&ana.via.includes("aderare")&&ana.ans.includes("membru")&&ana.ans.includes("aderare"),"L4 aceeasi persoana (telefon in forme diferite, e-mail) apare o data pe lista, cu ambele surse");
+ ok(LM[0].date>=LM[LM.length-1].date&&ana.date==="2026-12-07","L4 cele mai noi primele; data e a celei mai recente raspunsuri");}
+ok(LM.find(x=>x.name==="Bogdan Fictiv").email==="bogdan.fictiv@exemplu.ro"&&LM.find(x=>x.name==="Bogdan Fictiv").phone===""&&LV.find(x=>x.name==="Carmen Fictiva").phone==="0700000103"&&LV.find(x=>x.name==="Carmen Fictiva").email==="carmen@exemplu.ro","L4 contactul text liber din feedback se imparte in telefon si e-mail");
+ok(LM.every(x=>Object.keys(x).sort().join()==="ans,date,email,key,name,phone,via")&&!JSON.stringify(r.j).includes(SECRET)&&!JSON.stringify(r.j).includes("Motivatie"),"L5 se trimit doar nume, telefon, e-mail, sursa, raspunsul si data; niciun alt camp");
+// disparitia dupa salvarea fisei
+r=await W(VPP,RP,"l1",fisa({type:"membri",name:"Dan Fictiv",phone:"0700 000 104",email:""}));ok(r.status===200,"L6 fisa de membri pentru Dan");
+r=await L(VPP);ok(nm(r.j.members)==="Ana Fictiva|Bogdan Fictiv|Ellie Fictive","L6 dupa fisa potrivita dupa telefon, Dan dispare din lista de membri");
+r=await W(VPP,RP,"l2",fisa({type:"membri",name:"Alt Nume Tastat",phone:"",email:"",leadKey:LM.find(x=>x.name==="Bogdan Fictiv").key}));ok(r.status===200,"L6 fisa cu referinta la sursa (fara telefon si e-mail)");
+r=await L(ANA2);ok(nm(r.j.members)==="Ana Fictiva|Ellie Fictive","L6 potrivire dupa referinta pastrata in fisa");
+r=await W(ANA2,RP,"l3",fisa({type:"membri",name:"Ellie",phone:"",email:" ELLIE@Exemplu.RO "}));ok(r.status===200,"L6 fisa cu e-mail scris altfel");
+r=await L(VPP);ok(nm(r.j.members)==="Ana Fictiva","L6 potrivire dupa e-mail normalizat (majuscule, spatii)");
+ok(nm(r.j.volunteers)==="Ana Fictiva|Carmen Fictiva","L6 o fisa de membri nu scoate persoana din lista de voluntari (independente)");
+r=await W(VPP,RP,"l4",fisa({type:"voluntari",name:"Carmen",phone:"+40700000103",email:"",status:"confirmat"}));ok(r.status===200,"L6 fisa de voluntar, telefon cu prefix international");
+r=await L(VPP);ok(nm(r.j.volunteers)==="Ana Fictiva"&&nm(r.j.members)==="Ana Fictiva","L6 dispare din voluntari dupa fisa de voluntari; Ana ramane in ambele liste");
+r=await W(VPP,RP,"l5",fisa({type:"membri",name:"Ana",phone:"0700000101",email:""}));
+r=await L(VPP);ok(r.j.members.length===0&&nm(r.j.volunteers)==="Ana Fictiva","L6 fisa de membri pentru Ana: lista de membri goala, Ana ramane la voluntari");
+r=await W(VPP,RP,"l6",fisa({type:"membri",name:"Ref",leadKey:"x".repeat(81)}));ok(r.status===400,"L7 referinta prea lunga respinsa");
+}
 // predarea functiei duce si dreptul
 r=await A(VPP,{op:"handover",to:"mia"});ok(r.status===200,"R10 VP Proiecte preda functia");
 {const cm=await api("/api/app/me",{method:"GET",cookie:MIA});ok(cm.j.role==="board"&&cm.j.title.toLowerCase().includes("proiecte"),"R10 noul titular are rolul si titlul");}

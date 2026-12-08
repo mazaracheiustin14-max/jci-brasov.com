@@ -745,6 +745,7 @@ function bindMain() {
     });
 }
 document.addEventListener("click", function (ev) {
+  if (ev.target.closest("a[href^='tel:']")) return; /* apelul direct din telefon: linkul tel: nu deschide chestionarul */
   var t = ev.target.closest("[data-act]");
   if (t) {
     onAct(t.getAttribute("data-act"), t.getAttribute("data-id"));

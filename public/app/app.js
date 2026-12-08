@@ -1075,6 +1075,24 @@ function demoSeed(put) {
     );
     put("branches/Brașov/recruit", id, d);
   }
+  /* persoane de contactat de probă (în server vin din chestionarul de feedback și din formularele de aderare); telefoane evident fictive */
+  [
+    ["ld1", "members", "Radu Exemplar", "0700000001", "", ["feedback"], ["membru"], -2],
+    ["ld2", "members", "Sofia Demonstrativă", "0700000002", "sofia.demo@exemplu.ro", ["aderare"], ["aderare"], -1],
+    ["ld3", "volunteers", "Tudor Fictiv", "0700000003", "", ["feedback"], ["voluntar"], -2],
+    ["ld4", "volunteers", "Irina Probescu", "", "irina.probescu@exemplu.ro", ["feedback"], ["voluntar"], -3],
+  ].forEach(function (a) {
+    put("branches/Brașov/leadsdemo", a[0], {
+      list: a[1],
+      name: a[2],
+      phone: a[3],
+      email: a[4],
+      via: a[5],
+      ans: a[6],
+      date: addDays(t, a[7]),
+      key: a[3] ? "p" + a[3] : "e" + a[4],
+    });
+  });
   rec("membri", "rc1", "Ion Exemplu", 3, {
     email: "ion.exemplu@exemplu.ro",
     source: "site",
@@ -1533,6 +1551,7 @@ function ensureAppSubs() {
   sub("branches/" + b + "/events");
   sub("branches/" + b + "/attend");
   if (canRecruit()) sub("branches/" + b + "/recruit");
+  if (canRecruit() && !S.server) sub("branches/" + b + "/leadsdemo");
   if (rl !== "national") sub("branches/" + b + "/polls");
 }
 function ensureLeadSubs() {
@@ -5026,6 +5045,7 @@ function rcKeys(type) {
     if (q.det) ks.push([q.det, "str"]);
     if (q.date) ks.push(["nextDate", "str"]);
   });
+  ks.push(["leadKey", "str"]);
   return ks;
 }
 function rcEmptyVals(type) {
@@ -5096,7 +5116,7 @@ function rcDraftNow() {
   if (!f || !S.rcForm) return;
   var type = S.rcForm.type,
     vals = rcReadForm(f, type);
-  var base = S.rcForm.id && rcSaved(S.rcForm.id) ? rcDocToVals(type, rcSaved(S.rcForm.id)) : rcEmptyVals(type);
+  var base = S.rcForm.id && rcSaved(S.rcForm.id) ? rcDocToVals(type, rcSaved(S.rcForm.id)) : S.rcForm.base || rcEmptyVals(type);
   if (JSON.stringify(vals) === JSON.stringify(base)) rcClearDraft();
   else lsSet(rcDraftKey(), JSON.stringify({ id: S.rcForm.id || "", type: type, vals: vals, at: Date.now() }));
 }
@@ -5139,6 +5159,7 @@ function vRecruit() {
   h +=
     uiSection("Apel nou") +
     '<div class="acts" style="margin-top:0"><button class="btn" data-act="recnew" data-id="membri">Recrutare membri</button><button class="btn" data-act="recnew" data-id="voluntari">Recrutare voluntari</button></div>';
+  h += rcLeadsHtml();
   var nM = all.filter(function (r) {
     return r.type === "membri";
   }).length;
@@ -5315,7 +5336,9 @@ function rcFormHtml() {
       ["Data", dro(when)],
     ]) +
     '<div class="notice info">Câmpurile cu * sunt singurele obligatorii; restul se pot completa și ulterior. Blocurile marcate Apelant nu se citesc cu voce tare. Ce scrieți se păstrează automat pe acest telefon până la salvare.</div>' +
-    '<form id="rcform" novalidate autocomplete="off"><div class="acts" style="margin-top:0"><button class="btn" type="submit">Salvează fișa</button></div><div class="err" id="sheeterr"></div>';
+    '<form id="rcform" novalidate autocomplete="off"><input type="hidden" name="leadKey" value="' +
+    esc(vals.leadKey) +
+    '"><div class="acts" style="margin-top:0"><button class="btn" type="submit">Salvează fișa</button></div><div class="err" id="sheeterr"></div>';
   def.groups.forEach(function (g) {
     var inner = "";
     if (g.head) inner += uiSection(g.head);
@@ -5471,9 +5494,10 @@ async function rcSave(f) {
   S.rcForm = null;
   rcRedraw();
   toast("Fișa a fost salvată.");
+  rcLoadLeads(true);
 }
-function rcOpenForm(id, type, vals) {
-  S.rcForm = { id: id || "", type: type, vals: vals };
+function rcOpenForm(id, type, vals, base) {
+  S.rcForm = { id: id || "", type: type, vals: vals, base: base || null };
   rcRedraw();
 }
 /* Acțiunile ecranului; întoarce true dacă acțiunea e a lui */
@@ -5514,6 +5538,27 @@ function recAct(act, id) {
       S.rcForm = null;
       rcRedraw();
       return true;
+    case "reclead": {
+      var pr = String(id).split("|"),
+        ty = pr[0],
+        lead = rcLeadByKey(ty, pr.slice(1).join("|"));
+      if (!lead || !RC_FORMS[ty]) return true;
+      if (dr) {
+        toast("Ai o fișă nesalvată. Continuă cu ea sau renunță la ea, apoi începe alta.");
+        return true;
+      }
+      var lv = rcEmptyVals(ty);
+      lv.name = lead.name || "";
+      lv.phone = lead.phone || "";
+      lv.email = lead.email || "";
+      lv.source = ty === "membri" && lead.via.indexOf("aderare") >= 0 ? "formular" : "eveniment";
+      lv.leadKey = lead.key;
+      rcOpenForm("", ty, lv, Object.assign({}, lv));
+      return true;
+    }
+    case "recleads":
+      rcLoadLeads(true);
+      return true;
     case "rectype":
       S.rcType = id;
       render();
@@ -5524,6 +5569,133 @@ function recAct(act, id) {
       return true;
   }
   return false;
+}
+
+/* ---- De contactat: persoane care au cerut, pe site, să devină membri sau voluntari (server: POST /api/app/leads) ---- */
+var RC_LEAD_ANS = {
+  membru: "Da, vreau să devin membru",
+  afla: "Vreau să aflu mai multe întâi",
+  voluntar: "Aș vrea să fiu voluntar la un eveniment",
+  aderare: "Formular de aderare completat",
+};
+var RC_LEAD_SRC = { feedback: "Chestionar de feedback", aderare: "Formular de aderare" };
+function rcDigits(v) {
+  return String(v || "").replace(/\D/g, "");
+}
+/* În modul demonstrativ lista vine din date de probă; fișa o scoate din listă după referința păstrată, telefon sau e-mail (pe server face același lucru). */
+function rcLeadDone(x, type) {
+  return col(rcPath()).some(function (f) {
+    return (
+      f.type === type &&
+      ((f.leadKey && f.leadKey === x.key) ||
+        (x.phone && rcDigits(f.phone) === rcDigits(x.phone)) ||
+        (x.email &&
+          String(f.email || "")
+            .trim()
+            .toLowerCase() === x.email))
+    );
+  });
+}
+function rcLeads() {
+  if (S.server) return S.leads || null;
+  var d = col("branches/" + myBranchName() + "/leadsdemo");
+  function pick(list, type) {
+    return d
+      .filter(function (x) {
+        return x.list === list && !rcLeadDone(x, type);
+      })
+      .sort(function (a, c) {
+        return a.date < c.date ? 1 : -1;
+      });
+  }
+  return { members: pick("members", "membri"), volunteers: pick("volunteers", "voluntari") };
+}
+function rcLeadByKey(type, key) {
+  var L = rcLeads();
+  if (!L || L.err) return null;
+  return (
+    (type === "membri" ? L.members : L.volunteers).filter(function (x) {
+      return x.key === key;
+    })[0] || null
+  );
+}
+async function rcLoadLeads(force) {
+  if (!S.server || S._leadsBusy) return;
+  if (!force && S.leadsAt && Date.now() - S.leadsAt < 60000) return;
+  S._leadsBusy = true;
+  S.leadsAt = Date.now();
+  try {
+    var r = await svPost("/api/app/leads", {});
+    if (r.status === 401) {
+      location.reload();
+      return;
+    }
+    S.leads = r.status === 200 && r.body && !r.body.error ? r.body : { err: true };
+  } catch (e) {
+    S.leads = { err: true };
+  }
+  S._leadsBusy = false;
+  schedule();
+}
+function rcLeadRow(x, type) {
+  var contact = [];
+  if (x.phone) contact.push('<a href="tel:' + esc(x.phone) + '">' + esc(x.phone) + "</a>");
+  if (x.email) contact.push(esc(x.email));
+  var ans = x.ans.map(function (a) {
+    return RC_LEAD_ANS[a] || a;
+  });
+  var src = x.via.map(function (a) {
+    return RC_LEAD_SRC[a] || a;
+  });
+  return (
+    '<div data-act="reclead" data-id="' +
+    esc(type + "|" + x.key) +
+    '">' +
+    row({
+      avatar: x.name || "?",
+      title: x.name || "Nume necompletat",
+      meta:
+        esc(ans.join("; ")) +
+        "<br>" +
+        esc(src.join(", ")) +
+        (x.date ? " | " + dro(x.date) : "") +
+        (contact.length ? "<br>" + contact.join(" | ") : ""),
+    }) +
+    "</div>"
+  );
+}
+function rcLeadsHtml() {
+  rcLoadLeads(false);
+  var h = uiSection("De contactat");
+  var L = rcLeads();
+  if (!L) return h + '<p class="small">Se încarcă lista.</p>';
+  if (L.err)
+    return (
+      h +
+      '<p class="small">Nu am putut încărca lista de contact.</p><div class="acts"><button class="btn sm sec" data-act="recleads">Reîncearcă</button></div>'
+    );
+  function part(title, list, type) {
+    return (
+      '<p class="lab">' +
+      esc(title + " (" + list.length + ")") +
+      "</p>" +
+      (list.length
+        ? '<div class="list">' +
+          list
+            .map(function (x) {
+              return rcLeadRow(x, type);
+            })
+            .join("") +
+          "</div>"
+        : '<p class="small" style="margin-bottom:16px">Nimeni de contactat.</p>')
+    );
+  }
+  return (
+    h +
+    '<p class="small" style="margin-bottom:12px">Apăsați pe un număr pentru a suna, pe restul rândului pentru a începe chestionarul cu datele precompletate.</p>' +
+    part("Vor să devină membri", L.members, "membri") +
+    part("Vor să fie voluntari", L.volunteers, "voluntari")
+  );
 }
 /* Instalare pe ecranul principal. Android/Chrome: evenimentul beforeinstallprompt; iPhone: nu există prompt, deci doar instrucțiunea.
    Ascuns când aplicația rulează deja instalată (display-mode standalone) și după „Ascunde” (30 de zile). Piese: .notice, .acts, .btn. */
@@ -6327,6 +6499,7 @@ function bindMain() {
     });
 }
 document.addEventListener("click", function (ev) {
+  if (ev.target.closest("a[href^='tel:']")) return; /* apelul direct din telefon: linkul tel: nu deschide chestionarul */
   var t = ev.target.closest("[data-act]");
   if (t) {
     onAct(t.getAttribute("data-act"), t.getAttribute("data-id"));

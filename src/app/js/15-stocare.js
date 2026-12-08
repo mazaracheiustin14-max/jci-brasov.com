@@ -470,6 +470,24 @@ function demoSeed(put) {
     );
     put("branches/Brașov/recruit", id, d);
   }
+  /* persoane de contactat de probă (în server vin din chestionarul de feedback și din formularele de aderare); telefoane evident fictive */
+  [
+    ["ld1", "members", "Radu Exemplar", "0700000001", "", ["feedback"], ["membru"], -2],
+    ["ld2", "members", "Sofia Demonstrativă", "0700000002", "sofia.demo@exemplu.ro", ["aderare"], ["aderare"], -1],
+    ["ld3", "volunteers", "Tudor Fictiv", "0700000003", "", ["feedback"], ["voluntar"], -2],
+    ["ld4", "volunteers", "Irina Probescu", "", "irina.probescu@exemplu.ro", ["feedback"], ["voluntar"], -3],
+  ].forEach(function (a) {
+    put("branches/Brașov/leadsdemo", a[0], {
+      list: a[1],
+      name: a[2],
+      phone: a[3],
+      email: a[4],
+      via: a[5],
+      ans: a[6],
+      date: addDays(t, a[7]),
+      key: a[3] ? "p" + a[3] : "e" + a[4],
+    });
+  });
   rec("membri", "rc1", "Ion Exemplu", 3, {
     email: "ion.exemplu@exemplu.ro",
     source: "site",
