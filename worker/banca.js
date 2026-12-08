@@ -9,6 +9,7 @@
 // Biletul pleacă pe e-mail prin coada din Gmail (worker/invitatii.js: pendingBanca, markBanca).
 import { staffSession, sameOrigin, esc, html, CHECKIN_CSS } from "./checkin.js";
 import { qrPng } from "./invitatii.js";
+import { ROS, SEM, stamp } from "./banca-cec.js";
 
 const SITE = "https://jci-brasov.com";
 export const BANCA_BASE = 2000000000; // id în coada de e-mail: -(BANCA_BASE + id)
@@ -125,19 +126,55 @@ function donCard(r) {
 <a class="btn b-blue mt" href="${REVOLUT}" target="_blank" rel="noopener">Donează pe Revolut</a>
 <p class="muted mt">La detaliile plății scrie „Banca Dorințelor” și numele de pe bilet, ca să o putem confirma. Poți dona și în numerar, la intrare.</p></div>`;
 }
+// Biletul are forma cecului din pagina evenimentului (desenele vin din worker/banca-cec.js, generat de src/banca.py).
+// Ștampila spune „ÎNSCRIS” până la primirea donației și „DEPUS” după.
+const nrCec = (r) => "2026-" + String(r.id).padStart(4, "0");
+const CEC_CSS = `<style>
+@font-face{font-family:S;src:url(/assets/fonts/roboto-slab-latin-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:S;src:url(/assets/fonts/roboto-slab-latin-ext-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-02AF,U+0218-021B,U+1E00-1EFF}
+.cq{background:#EEF6FA;border-radius:18px;padding:9px;color:#130F2D;box-shadow:0 30px 70px -30px rgba(0,0,0,.8)}
+.cq-b{position:relative;border:3px solid #3B8FCB;outline:2px solid #7CC7C7;outline-offset:2px;border-radius:10px;padding:20px 18px 22px;overflow:hidden;
+ background:repeating-radial-gradient(circle at 0 30%,transparent 0 13px,rgba(87,188,188,.10) 13px 14.5px),linear-gradient(135deg,#F7FBFD,#E6F1F6)}
+.cq-b::before{content:"";position:absolute;inset:6px;border:1px dashed #8E99A8;border-radius:6px;pointer-events:none}
+.cq-b>*{position:relative}
+.cq-h{display:flex;gap:12px;align-items:center}
+.cq-r{position:relative;flex:none;width:104px;height:104px}.cq-r svg{width:100%;height:100%;display:block}
+.cq-r span{position:absolute;inset:27px;border-radius:50%;background:#fff;border:2px solid #130F2D;display:grid;place-items:center;font-weight:800;font-size:15px}
+.cq-t{font-family:S,Georgia,serif;font-weight:800;font-size:21px;line-height:1.15;letter-spacing:.01em}
+.cq-s{font-size:12.5px;font-weight:700;color:#2F8FCF;margin-top:4px;line-height:1.3}
+.cq-n{font-size:12.5px;color:#4A4862;margin-top:4px}
+.cq-l{font-size:13px;color:#4A4862;margin-top:18px}
+.cq-o{font-family:S,Georgia,serif;font-style:italic;font-size:25px;line-height:1.2;color:#2B7FBF;padding:2px 0 6px 8px;border-bottom:2px solid #130F2D;overflow-wrap:anywhere}
+.cq-sum{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:#4A4862}
+.cq-sum b{flex:1;background:#130F2D;color:#fff;font-family:S,Georgia,serif;font-weight:500;font-size:16px;padding:8px 12px;border-radius:5px}
+.cq-g{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:18px}
+.cq-g p{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:#2F8FCF}.cq-g b{display:block;font-size:16px;line-height:1.3;color:#130F2D;margin-top:2px}
+.cq-g .w2{grid-column:1/-1}
+.cq-qr{margin-top:18px;padding-top:18px;border-top:2px dashed #8E99A8;text-align:center}
+.cq-qr #qr{width:212px;margin:0 auto;background:#fff;padding:8px;border-radius:10px}.cq-qr #qr svg{display:block;width:100%;height:auto}
+.cq-qr p{font-size:13.5px;line-height:1.45;color:#4A4862;margin-top:10px}
+.cq-f{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px;padding-bottom:12px;border-bottom:3px solid #EFC40F}
+.cq-f .sg{width:46%}.cq-f .sg svg{display:block;width:84px;height:auto;margin-left:6px}
+.cq-f .sg p{border-top:2px solid #130F2D;padding-top:6px;font-size:12px;color:#4A4862}
+.cq-f>svg{width:104px;height:104px;transform:rotate(-9deg);margin:0 2px -4px 0}
+</style>`;
 async function ticketPage(env, token, nou) {
   const r = await byToken(env, token);
   if (!r) return html(shell("Bilet negăsit", `<h1>Biletul nu a fost găsit</h1><p class="muted">Verifică linkul primit sau scrie-ne la contact@jci-brasov.com.</p>`), 404);
   const inner = `${nou ? '<div class="ok-msg">Înscrierea a fost salvată. Biletul ajunge și pe e-mail în câteva minute.</div>' : ""}
 <p class="k">Biletul familiei</p><h1>Ne vedem pe 20 decembrie</h1>
-<div class="t"><div class="in"><p class="lab">TITULAR DE CONT</p><p class="name">${esc(r.nume)}</p><p class="val">${cine(r)}</p>
-<div class="grid2"><div><p class="lab">DATA</p><p class="val">${EV.data}</p></div><div><p class="lab">INTRARE</p><p class="val">De la ${EV.ora}</p></div></div>
-<div class="mt"><p class="lab">LOCUL</p><p class="val">${EV.loc}</p></div></div>
-<hr class="sep"><div class="qr"><div id="qr" data-url="${SITE}/banca/c/${token}" role="img" aria-label="Cod QR de intrare"></div><p>Arată acest cod la intrare. Salvează o captură de ecran, ca să îl ai și fără internet.</p></div></div>
+<div class="cq mt"><div class="cq-b">
+<div class="cq-h"><div class="cq-r">${ROS}<span>20.12</span></div><div><p class="cq-t">BANCA DORINȚELOR</p><p class="cq-s">Sucursala Zărnești, emis de JCI Brașov</p><p class="cq-n">Nr. ${nrCec(r)}</p></div></div>
+<p class="cq-l">Plătiți la ordinul</p><p class="cq-o">${esc(r.nume)}</p>
+<div class="cq-sum"><span>Suma de</span><b>o după-amiază de Crăciun</b></div>
+<div class="cq-g"><div><p>TITULARI</p><b>${cine(r)}</b></div><div><p>INTRARE</p><b>De la ${EV.ora}</b></div><div class="w2"><p>DATA</p><b>${EV.data}</b></div><div class="w2"><p>LOCUL</p><b>${EV.loc}</b></div></div>
+<div class="cq-qr"><div id="qr" data-url="${SITE}/banca/c/${token}" role="img" aria-label="Cod QR de intrare"></div><p>Arată acest cod la intrare. Salvează o captură de ecran, ca să îl ai și fără internet.</p></div>
+<div class="cq-f"><div class="sg">${SEM}<p>Semnătura casierului</p></div>${stamp(r.platit_la ? "DEPUS" : "ÎNSCRIS")}</div>
+</div></div>
 ${donCard(r)}
 ${r.cozonac ? '<p class="muted mt">Cozonacul comandat prin Dar din Dar te așteaptă la Ghișeul de Retrageri.</p>' : ""}
 <a class="btn b-ghost mt" href="${PAGE}">Detalii despre eveniment</a>`;
-  const head = `<meta property="og:title" content="Bilet Banca Dorințelor: ${esc(r.nume)}"><meta property="og:description" content="${EV.data}, de la ${EV.ora}, Zărnești"><meta property="og:image" content="${SITE}/banca/bilet/${token}/qr.png">`;
+  const head = `<meta property="og:title" content="Bilet Banca Dorințelor: ${esc(r.nume)}"><meta property="og:description" content="${EV.data}, de la ${EV.ora}, Zărnești"><meta property="og:image" content="${SITE}/banca/bilet/${token}/qr.png">${CEC_CSS}`;
   return html(shell("Biletul tău", inner, `<script src="/assets/js/qrcode.js"></script><script src="/assets/js/bilet.js"></script>`, head));
 }
 
@@ -249,7 +286,7 @@ export function buildBancaEmail(r, cid) {
   const F = "font-family:Arial,Helvetica,sans-serif";
   const bilet = `${SITE}/banca/bilet/${r.token}`;
   const paid = !!r.platit_la;
-  const subject = "Biletul familiei tale la Banca Dorințelor, 20 decembrie";
+  const subject = "Cecul familiei tale la Banca Dorințelor, 20 decembrie";
   const text = `Bună, ${r.nume},
 
 Înscrierea la Banca Dorințelor este confirmată: ${cine(r)}.
@@ -266,28 +303,47 @@ ${paid ? "Am primit donația. Mulțumim." : `Poți dona pe Revolut, la ${REVOLUT
 Ne vedem pe 20 decembrie.
 Echipa JCI Brașov
 contact@jci-brasov.com, +40 790 827 426`;
-  const row = (k, v) => `<tr><td style="padding:6px 0;${F};font-size:13px;color:#A9ABC8;letter-spacing:.06em">${k}</td></tr><tr><td style="padding:0 0 12px;${F};font-size:17px;font-weight:bold;color:#FFFFFF">${v}</td></tr>`;
+  const G = "font-family:Georgia,'Times New Roman',serif";
+  const img = (n) => (cid ? "cid:" + n : `${SITE}/assets/img/banca/${{ rozeta: "rozeta", stampila: paid ? "stampila-depus" : "stampila-inscris", semnatura: "semnatura" }[n]}.png`);
+  const det = (k, v) => `<td valign="top" style="padding:12px 8px 0 0;${F}"><span style="font-size:11px;font-weight:bold;letter-spacing:1px;color:#2F8FCF">${k}</span><br><span style="font-size:15px;line-height:1.35;font-weight:bold;color:#130F2D">${v}</span></td>`;
   const htmlBody = `<div style="margin:0;padding:0;background:#130F2D"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#130F2D" style="background:#130F2D"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:0 0 22px"><img src="${cid ? "cid:logo" : SITE + "/assets/img/logo-jci-brasov-invers.png"}" width="120" alt="JCI Brașov" style="display:block;border:0;height:auto"></td></tr>
-<tr><td style="${F};font-size:13px;font-weight:bold;letter-spacing:.08em;color:#57BCBC;padding:0 0 8px">BANCA DORINȚELOR</td></tr>
-<tr><td style="${F};font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;padding:0 0 14px">Contul familiei tale este deschis</td></tr>
-<tr><td style="${F};font-size:16px;line-height:1.6;color:#D9DAEA;padding:0 0 22px">Bună, ${esc(r.nume)}. Înscrierea este confirmată. Mai jos ai biletul cu codul QR, pe care îl arăți la intrare, de pe telefon.</td></tr>
-<tr><td bgcolor="#1A1646" style="background:#1A1646;border-radius:16px;padding:22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-${row("TITULAR DE CONT", esc(r.nume) + ", " + cine(r))}${row("DATA", EV.data + ", de la ora " + EV.ora)}${row("LOCUL", EV.loc)}
-<tr><td align="center" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:12px;padding:10px"><img src="${cid ? "cid:qr" : bilet + "/qr.png"}" width="200" height="200" alt="Codul QR al biletului" style="display:block;margin:0 auto;border:0"></td></tr>
-<tr><td align="center" style="padding:18px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#0097D7" style="background:#0097D7;border-radius:999px">
-<a href="${bilet}" style="display:inline-block;padding:14px 28px;${F};font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">Deschide biletul</a></td></tr></table></td></tr>
-</table></td></tr>
-<tr><td style="padding:18px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#2A2440" style="background:#2A2440;border:1px solid #EFC40F;border-radius:16px;padding:22px">
+<tr><td style="${F};font-size:15px;font-weight:bold;color:#57BCBC;padding:0 0 8px">Eveniment de Crăciun JCI Brașov</td></tr>
+<tr><td style="${G};font-size:32px;line-height:1.15;font-weight:bold;color:#FFFFFF;padding:0 0 10px">Banca Dorințelor</td></tr>
+<tr><td style="${G};font-size:19px;line-height:1.4;color:#FFFFFF;padding:0 0 14px">Cecul familiei tale a fost emis.</td></tr>
+<tr><td style="${F};font-size:16px;line-height:1.6;color:#D9DAEA;padding:0 0 22px">Bună, ${esc(r.nume)}. Înscrierea este confirmată. Cecul de mai jos este biletul vostru: arată codul QR la intrare, de pe telefon.</td></tr>
+<tr><td bgcolor="#EEF6FA" style="background:#EEF6FA;border-radius:16px;padding:8px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7FBFD" style="background:#F7FBFD;border:3px solid #3B8FCB;border-radius:9px"><tr><td style="padding:4px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px dashed #8E99A8;border-radius:6px"><tr><td style="padding:14px 14px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="96" valign="middle" style="padding:0 10px 0 0"><img src="${img("rozeta")}" width="96" height="96" alt="20.12" style="display:block;border:0"></td>
+<td valign="middle"><span style="${G};font-size:20px;line-height:1.2;font-weight:bold;color:#130F2D">BANCA DORINȚELOR</span><br><span style="${F};font-size:12px;font-weight:bold;color:#2F8FCF">Sucursala Zărnești, emis de JCI Brașov</span><br><span style="${F};font-size:12px;color:#4A4862">Nr. ${nrCec(r)}</span></td></tr></table>
+<p style="margin:16px 0 0;${F};font-size:13px;color:#4A4862">Plătiți la ordinul</p>
+<p style="margin:0;padding:2px 0 6px 8px;border-bottom:2px solid #130F2D;${G};font-style:italic;font-size:24px;line-height:1.25;color:#2B7FBF">${esc(r.nume)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>
+<td width="66" style="${F};font-size:13px;color:#4A4862">Suma de</td>
+<td bgcolor="#130F2D" style="background:#130F2D;border-radius:5px;padding:8px 12px;${G};font-size:16px;color:#FFFFFF">o după-amiază de Crăciun</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${det("TITULARI", cine(r))}${det("INTRARE", "De la " + EV.ora)}</tr><tr>${det("DATA", EV.data)}${det("LOCUL", EV.loc)}</tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;border-top:2px dashed #8E99A8"><tr><td align="center" style="padding:16px 0 0">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:10px;padding:8px"><img src="${cid ? "cid:qr" : bilet + "/qr.png"}" width="190" height="190" alt="Codul QR al biletului" style="display:block;border:0"></td></tr></table>
+<p style="margin:10px 0 0;${F};font-size:13px;line-height:1.45;color:#4A4862">Arată acest cod la intrare, de pe telefon.</p></td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #EFC40F"><tr>
+<td valign="bottom" style="padding:0 0 12px"><img src="${img("semnatura")}" width="96" height="32" alt="" style="display:block;border:0"><table role="presentation" width="150" cellpadding="0" cellspacing="0"><tr><td style="border-top:2px solid #130F2D;padding-top:5px;${F};font-size:12px;color:#4A4862">Semnătura casierului</td></tr></table></td>
+<td align="right" valign="bottom" style="padding:0 0 6px"><img src="${img("stampila")}" width="104" height="104" alt="${paid ? "Depus" : "Înscris"}, aprobat de Moș Crăciun" style="display:block;border:0"></td></tr></table>
+</td></tr></table></td></tr></table></td></tr>
+<tr><td align="center" style="padding:20px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#0097D7" style="background:#0097D7;border-radius:14px">
+<a href="${bilet}" style="display:inline-block;padding:15px 30px;${F};font-size:16px;font-weight:bold;color:#FFFFFF;text-decoration:none">Deschide biletul</a></td></tr></table></td></tr>
+<tr><td style="padding:20px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td bgcolor="#2A2440" style="background:#2A2440;border:1px solid #EFC40F;border-radius:16px;padding:22px">
 <p style="margin:0 0 4px;${F};font-size:13px;letter-spacing:.06em;color:#EFC40F;font-weight:bold">DONAȚIA BILETULUI</p>
-<p style="margin:0 0 8px;${F};font-size:30px;font-weight:bold;color:#FFFFFF">${lei(r.suma)}</p>
+<p style="margin:0 0 8px;${G};font-size:30px;font-weight:bold;color:#FFFFFF">${lei(r.suma)}</p>
 <p style="margin:0;${F};font-size:15px;line-height:1.6;color:#D9DAEA">${pl(r.adulti, "adult", "adulți")} x ${lei(PRET_ADULT)}. Copiii intră gratuit. ${paid ? "Am primit donația. Mulțumim." : `Poți dona pe Revolut, cu mențiunea „Banca Dorințelor” și numele de pe bilet, sau în numerar, la intrare.`}</p>
 ${paid ? "" : `<p style="margin:16px 0 0"><a href="${REVOLUT}" style="${F};font-size:16px;font-weight:bold;color:#7FD3F7">Donează pe Revolut</a></p>`}
 </td></tr></table></td></tr>
 <tr><td style="${F};font-size:13px;line-height:1.6;color:#A9ABC8;padding:22px 0 0">Ai primit acest e-mail pentru că ai înscris familia la Banca Dorințelor, pe jci-brasov.com. Întrebări: contact@jci-brasov.com, +40 790 827 426.</td></tr>
 </table></td></tr></table></div>`;
   const out = { subject, text, html: htmlBody };
-  if (cid) out.inline = { logo: `${SITE}/assets/img/logo-jci-brasov-invers.png`, qr: `${bilet}/qr.png` };
+  if (cid) out.inline = { logo: `${SITE}/assets/img/logo-jci-brasov-invers.png`, qr: `${bilet}/qr.png`, rozeta: `${SITE}/assets/img/banca/rozeta.png`,
+    stampila: `${SITE}/assets/img/banca/stampila-${paid ? "depus" : "inscris"}.png`, semnatura: `${SITE}/assets/img/banca/semnatura.png` };
   return out;
 }

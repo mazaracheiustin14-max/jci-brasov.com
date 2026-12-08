@@ -42,6 +42,7 @@ assert.equal(db.prepare("SELECT COUNT(*) n FROM formulare").get().n, 1);
 // biletul: QR, suma, butonul Revolut
 r = await go("/banca/bilet/" + token + "?nou=1"); let t = await r.text();
 assert.equal(r.status, 200); assert.ok(t.includes("100 lei") && t.includes("revolut.me/iustinmazarache") && t.includes(`/banca/c/${token}`) && t.includes("Maria Popescu"));
+assert.ok(t.includes(">ÎNSCRIS<") && t.includes("Nr. 2026-0001"));
 writeFileSync("/tmp/banca-bilet.html", t);
 assert.equal((await go("/banca/bilet/" + "0".repeat(32))).status, 404);
 r = await go(`/banca/bilet/${token}/qr.png`); assert.equal(r.headers.get("Content-Type"), "image/png");
@@ -53,7 +54,7 @@ assert.equal(db.prepare("SELECT COUNT(*) n FROM banca_inscrieri").get().n, 1);
 assert.equal(db.prepare("SELECT email_trimis FROM banca_inscrieri").get().email_trimis, null);
 // coada de e-mail
 let q = await pendingBanca(env, true);
-assert.equal(q.length, 1); assert.equal(q[0].id, -(BANCA_BASE + row.id)); assert.ok(q[0].html.includes("cid:qr") && q[0].text.includes("100 lei") && q[0].inline.qr.endsWith("/qr.png"));
+assert.equal(q.length, 1); assert.equal(q[0].id, -(BANCA_BASE + row.id)); assert.ok(q[0].html.includes("cid:rozeta") && q[0].inline.stampila.endsWith("stampila-inscris.png") && q[0].html.includes("cid:qr") && q[0].text.includes("100 lei") && q[0].inline.qr.endsWith("/qr.png"));
 writeFileSync("/tmp/banca-email.html", (await pendingBanca(env, false))[0].html);
 await markBanca(env, q[0].id, "2026-12-08 12:00:00");
 assert.equal((await pendingBanca(env, true)).length, 0);
@@ -72,7 +73,8 @@ row = db.prepare("SELECT * FROM banca_inscrieri").get(); assert.ok(row.platit_la
 r = await post("/api/banca/staff", { token, a: "prezent" }, C);
 row = db.prepare("SELECT * FROM banca_inscrieri").get(); assert.ok(row.prezent_la); assert.equal(row.prezent_de, "Ana");
 t = await (await go("/banca/c/" + token, { headers: C })).text(); assert.ok(t.includes("INTRARE CONFIRMATĂ") && t.includes("DONAȚIE PRIMITĂ (NUMERAR)"));
-t = await (await go("/banca/bilet/" + token)).text(); assert.ok(t.includes("DONAȚIE PRIMITĂ") && !t.includes("revolut.me"));
+t = await (await go("/banca/bilet/" + token)).text(); assert.ok(t.includes("DONAȚIE PRIMITĂ") && !t.includes("revolut.me") && t.includes(">DEPUS<"));
+writeFileSync("/tmp/banca-bilet-platit.html", t);
 r = await go("/checkin/banca", { headers: C }); t = await r.text();
 assert.ok(t.includes("Maria Popescu") && t.includes("Donație primită, 100 lei (numerar)"));
 writeFileSync("/tmp/banca-panou.html", t);
