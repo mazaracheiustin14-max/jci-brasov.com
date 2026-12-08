@@ -26,8 +26,6 @@ const ok = { nume: "Maria Popescu", telefon: "0722 111 222", email: "Maria@Examp
 // câmpuri lipsă
 let r = await post("/api/banca", { ...ok, email: "x", acord: "" });
 assert.equal(r.status, 400); assert.equal((await r.json()).length, 2);
-// copii fără vârste
-r = await post("/api/banca", { ...ok, varste: "" }); assert.equal(r.status, 400);
 // capcana pentru roboți nu salvează nimic
 r = await post("/api/banca", { ...ok, _honey: "spam" }); assert.equal(r.status, 303);
 assert.throws(() => db.prepare("SELECT COUNT(*) n FROM banca_inscrieri").get());

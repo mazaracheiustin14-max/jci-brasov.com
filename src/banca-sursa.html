@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banca Dorințelor | JCI Brașov</title>
+<meta name="description" content="Banca Dorințelor: eveniment de Crăciun pentru părinți și copii, duminică 20 decembrie, de la ora 16:00, în clădirea istorică a fostei BCR din Zărnești.">
+<meta name="theme-color" content="#130F2D">
+<meta property="og:title" content="Banca Dorințelor | JCI Brașov">
+<meta property="og:description" content="Depune o dorință. Retrage o amintire. Duminică, 20 decembrie, de la 16:00, Zărnești.">
+<meta property="og:locale" content="ro_RO">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#130F2D;--blue:#0097D7;--teal:#57BCBC;--yel:#EFC40F;--bg:light-dark(#ffffff,#0d0a20);--soft:light-dark(#f2f8fb,#1a1538);--ink:light-dark(#130F2D,#eef2f8);--mut:light-dark(#4a4866,#b3b6cc);--line:light-dark(#d9e6ee,#2c2752)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Arvo,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,42px)}a{color:inherit}html{scroll-padding-top:80px;scroll-behavior:smooth}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}.wrap{max-width:1200px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:8px;font-weight:700;text-decoration:none;border:2px solid var(--blue);transition:background .2s,color .2s}
+.btn.p{background:var(--blue);color:#fff}.btn.p:hover{background:#007fb5}.btn.g{color:inherit;background:transparent}.btn.g:hover{background:var(--blue);color:#fff}
+a:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.rule{width:56px;height:3px;background:var(--yel);border:0;margin:0 0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;border-bottom:1px solid #ffffff14}
+.hd .wrap{display:flex;align-items:center;gap:24px;padding:12px max(5vw,16px);max-width:none}
+.logo img{height:40px;display:block}.logo span{display:none;font:700 18px Arvo,serif}
+.nav{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}.nav a{text-decoration:none;font-weight:500;font-size:15px;opacity:.85}.nav a:hover,.nav a[aria-current]{opacity:1;color:var(--teal)}
+.hd .join{min-height:40px;padding:8px 16px;font-size:14px}
+.mt{display:none;margin-left:auto;background:none;border:1px solid #ffffff40;color:#fff;border-radius:8px;min-height:44px;padding:0 14px;font:inherit;cursor:pointer}
+@media(max-width:860px){.mt{display:block}.nav,.hd .join{display:none}.hd.open .nav{display:flex;flex-direction:column;position:absolute;top:100%;left:0;right:0;background:var(--navy);padding:16px max(5vw,16px) 24px;gap:14px}}
+</style>
+<header class="hd" id="hd">
+  <div class="wrap">
+    <a class="logo" href="https://jci-brasov.com/" aria-label="JCI Brașov, acasă"><img src="https://jci-brasov.com/assets/img/logo-jci-brasov-invers.png" alt="JCI Brașov" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span>JCI Brașov</span></a>
+    <nav class="nav" aria-label="Meniu principal">
+      <a href="https://jci-brasov.com/despre">Despre</a>
+      <a href="https://jci-brasov.com/cozonaci">Cozonaci</a>
+      <a href="https://jci-brasov.com/eveniment" aria-current="page">Evenimente</a>
+      <a href="https://jci-brasov.com/proiecte">Proiecte</a>
+      <a href="https://jci-brasov.com/echipa">Echipa</a>
+      <a href="https://jci-brasov.com/contact">Contact</a>
+    </nav>
+    <a class="btn p join" href="https://jci-brasov.com/implica-te">Devino membru</a>
+    <button class="mt" id="mt" aria-expanded="false" aria-controls="hd">Deschide meniul</button>
+  </div>
+</header>
+
+<style>
+.hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(var(--navy),var(--blue))}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,4vw,56px);align-items:center;position:relative;z-index:1;padding-bottom:40px}
+.crumb{font-size:14px;opacity:.7;margin-bottom:28px}.crumb a{text-decoration:none}.crumb a:hover{text-decoration:underline}
+.lbl{color:var(--teal);font-weight:700;font-size:15px;margin-bottom:12px}
+.hero h1{font-size:clamp(44px,6.5vw,76px)}
+.tag{font:400 clamp(20px,2.4vw,26px)/1.3 Arvo,serif;margin:16px 0 20px;color:#dff3f3}
+.lead{max-width:34em;color:#d5d8ea;margin:0 0 24px}
+.facts{display:flex;flex-wrap:wrap;margin:0 0 28px;padding:0;list-style:none;border-top:1px solid #ffffff26;border-bottom:1px solid #ffffff26}
+.facts li{padding:14px 20px 14px 0;margin-right:20px;border-right:1px solid #ffffff26;font-weight:500}.facts li:last-child{border:0;margin:0}
+.facts b{display:block;font-size:13px;color:var(--teal);font-weight:700}
+.cta{display:flex;gap:12px;flex-wrap:wrap}.hero .btn.g{color:#fff}
+.chq{filter:drop-shadow(0 24px 40px #00000066);transform:rotate(-2deg)}
+.chq svg{width:100%;height:auto;display:block}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.chq{order:-1;max-width:620px;transform:none}}
+</style>
+<section class="hero band">
+  <div class="wrap">
+    <div>
+      <div class="crumb"><a href="https://jci-brasov.com/">Acasă</a> / <a href="https://jci-brasov.com/eveniment">Evenimente</a> / Banca Dorințelor</div>
+      <div class="lbl">Eveniment de Crăciun JCI Brașov</div>
+      <h1>Banca Dorințelor</h1>
+      <p class="tag">Depune o dorință. Retrage o amintire.</p>
+      <p class="lead">Pentru o singură zi, clădirea istorică a fostei bănci din Zărnești își redeschide ghișeele. Copiii depun scrisori pentru Moș Crăciun și pictează globulețe. Părinții își ridică cozonacul, beau un vin fiert și cunosc oameni noi. E ca o zi la un muzeu de Crăciun.</p>
+      <ul class="facts">
+        <li><b>Când</b>Duminică, 20 decembrie</li>
+        <li><b>Ora</b>De la 16:00</li>
+        <li><b>Unde</b>Fosta BCR, Zărnești</li>
+      </ul>
+      <div class="cta">
+        <a class="btn p" href="#inscriere">Înscrie familia</a>
+        <a class="btn g" href="#ghisee">Ce găsești la bancă</a>
+      </div>
+    </div>
+    <div class="chq" aria-hidden="true">
+      <svg viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7f5f8"/></linearGradient>
+          <linearGradient id="br" x1="0" x2="1"><stop offset="0" stop-color="#57BCBC"/><stop offset="1" stop-color="#0097D7"/></linearGradient>
+          <pattern id="wv" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 6 Q6 0 12 6 T24 6" fill="none" stroke="#57BCBC" stroke-width=".7" opacity=".45"/></pattern>
+        </defs>
+        <rect x="4" y="4" width="632" height="312" rx="14" fill="url(#pg)"/>
+        <rect x="4" y="4" width="632" height="312" rx="14" fill="url(#wv)" opacity=".5"/>
+        <rect x="16" y="16" width="608" height="288" rx="8" fill="none" stroke="url(#br)" stroke-width="3"/>
+        <rect x="24" y="24" width="592" height="272" rx="5" fill="none" stroke="#130F2D" stroke-width=".8" stroke-dasharray="2 3" opacity=".5"/>
+        <g id="ros" transform="translate(118 160)"></g>
+        <text x="118" y="166" text-anchor="middle" font-family="Arvo,serif" font-weight="700" font-size="20" fill="#130F2D">20.12</text>
+        <text x="228" y="66" font-family="Arvo,serif" font-weight="700" font-size="22" fill="#130F2D">BANCA DORINȚELOR</text>
+        <text x="228" y="88" font-family="Plus Jakarta Sans,sans-serif" font-size="13" fill="#0097D7" font-weight="700">Sucursala Zărnești, emis de JCI Brașov</text>
+        <text x="596" y="66" text-anchor="end" font-family="Plus Jakarta Sans,sans-serif" font-size="12" fill="#4a4866">Nr. 2026-1220</text>
+        <text x="228" y="132" font-family="Plus Jakarta Sans,sans-serif" font-size="13" fill="#4a4866">Plătiți la ordinul</text>
+        <line x1="228" y1="156" x2="596" y2="156" stroke="#130F2D" stroke-width="1"/>
+        <text x="236" y="150" font-family="Arvo,serif" font-style="italic" font-size="20" fill="#0097D7">comunității JCI Brașov</text>
+        <text x="228" y="190" font-family="Plus Jakarta Sans,sans-serif" font-size="13" fill="#4a4866">Suma de</text>
+        <rect x="290" y="172" width="306" height="28" rx="4" fill="#130F2D"/>
+        <text x="300" y="191" font-family="Arvo,serif" font-size="15" fill="#ffffff">o după-amiază de Crăciun</text>
+        <line x1="228" y1="250" x2="400" y2="250" stroke="#130F2D" stroke-width="1"/>
+        <path d="M236 244 c10 -18 18 6 28 -6 s14 -14 22 0 s12 6 22 -8 s10 4 18 2" fill="none" stroke="#130F2D" stroke-width="1.6"/>
+        <text x="228" y="268" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#4a4866">Semnătura casierului</text>
+        <line x1="228" y1="282" x2="596" y2="282" stroke="#EFC40F" stroke-width="2"/>
+        <g transform="translate(528 228) rotate(-14)" opacity=".9">
+          <circle r="50" fill="none" stroke="#0097D7" stroke-width="3"/>
+          <circle r="40" fill="none" stroke="#0097D7" stroke-width="1"/>
+          <path id="sa" d="M-45 0 A45 45 0 0 1 45 0" fill="none"/>
+          <text font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="9.5" fill="#0097D7" letter-spacing="1"><textPath href="#sa" startOffset="50%" text-anchor="middle">APROBAT DE MOȘ CRĂCIUN</textPath></text>
+          <text y="8" text-anchor="middle" font-family="Arvo,serif" font-weight="700" font-size="22" fill="#0097D7">DEPUS</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<style>
+.cd{background:var(--soft);text-align:center}
+.cd h2{font-size:clamp(22px,3vw,28px);margin-bottom:24px}
+.tm{display:flex;justify-content:center;gap:clamp(10px,3vw,28px);flex-wrap:wrap}
+.tm div{min-width:92px;padding:16px 10px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.tm b{display:block;font:700 clamp(34px,5vw,48px)/1 Arvo,serif;color:var(--blue);font-variant-numeric:tabular-nums}
+.tm span{font-size:14px;color:var(--mut)}
+</style>
+<section class="cd band" aria-labelledby="cdh">
+  <div class="wrap">
+    <h2 id="cdh">Până la deschiderea ghișeelor</h2>
+    <div class="tm" id="tm"><div><b id="d">00</b><span>Zile</span></div><div><b id="h">00</b><span>Ore</span></div><div><b id="m">00</b><span>Min</span></div><div><b id="s">00</b><span>Sec</span></div></div>
+  </div>
+</section>
+
+<style>
+.gh .hdr{max-width:640px;margin-bottom:40px}.gh .hdr p{color:var(--mut);margin:14px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:26px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.card .ic{width:52px;height:52px}
+.card h3{font-size:22px}.card .w{font-size:13px;font-weight:700;color:var(--teal)}
+.card p{margin:0;color:var(--mut)}
+</style>
+<section class="gh band" id="ghisee" aria-labelledby="ghh">
+  <div class="wrap">
+    <div class="hdr"><hr class="rule"><h2 id="ghh">Ghișeele băncii</h2><p>Fiecare activitate are ghișeul ei. Copiii primesc la intrare un libret de economii al dorințelor și strâng câte o ștampilă la fiecare oprire.</p></div>
+    <div class="grid">
+      <article class="card">
+        <svg class="ic" viewBox="0 0 52 52"><rect x="6" y="12" width="40" height="28" rx="3" fill="none" stroke="#0097D7" stroke-width="2.5"/><path d="M6 14 L26 29 L46 14" fill="none" stroke="#0097D7" stroke-width="2.5"/><circle cx="40" cy="38" r="7" fill="#57BCBC"/></svg>
+        <div class="w">Pentru copii</div><h3>Ghișeul de Depuneri</h3>
+        <p>Copiii scriu scrisoarea pentru Moș Crăciun și o depun la ghișeu. Primesc o chitanță ștampilată, iar scrisoarea pleacă spre Polul Nord.</p>
+      </article>
+      <article class="card">
+        <svg class="ic" viewBox="0 0 52 52"><circle cx="26" cy="30" r="15" fill="none" stroke="#0097D7" stroke-width="2.5"/><rect x="22" y="9" width="8" height="6" fill="#57BCBC"/><path d="M12 28 Q26 36 40 28" fill="none" stroke="#57BCBC" stroke-width="2.5"/></svg>
+        <div class="w">Pentru copii</div><h3>Monetăria de globulețe</h3>
+        <p>Un atelier de creație unde fiecare copil își pictează globulețul. Fiecare iese o monedă de colecție unică, de pus în brad acasă.</p>
+      </article>
+      <article class="card">
+        <svg class="ic" viewBox="0 0 52 52"><path d="M8 34 Q8 18 26 18 Q44 18 44 34 Z" fill="none" stroke="#0097D7" stroke-width="2.5"/><path d="M14 26 Q20 22 26 26 T38 26" fill="none" stroke="#57BCBC" stroke-width="2.5"/><line x1="6" y1="38" x2="46" y2="38" stroke="#0097D7" stroke-width="2.5"/></svg>
+        <div class="w">Pentru părinți</div><h3>Ghișeul de Retrageri</h3>
+        <p>Aici îți ridici cozonacul comandat prin campania <a href="https://jci-brasov.com/cozonaci">Dar din Dar</a>. Ai deja comanda pregătită, doar o încasezi.</p>
+      </article>
+      <article class="card">
+        <svg class="ic" viewBox="0 0 52 52"><path d="M14 12 H38 L35 30 Q26 36 17 30 Z" fill="none" stroke="#0097D7" stroke-width="2.5"/><line x1="26" y1="34" x2="26" y2="44" stroke="#0097D7" stroke-width="2.5"/><line x1="18" y1="44" x2="34" y2="44" stroke="#0097D7" stroke-width="2.5"/><path d="M17 20 H35" stroke="#57BCBC" stroke-width="2.5"/></svg>
+        <div class="w">Pentru părinți</div><h3>Salonul Consiliului</h3>
+        <p>Un colț pentru adulți, cu vin fiert și networking. Cât timp cei mici pictează, voi cunoașteți alți părinți și antreprenori din zonă.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.lib{background:var(--navy);color:#fff}
+.lib .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.lib p{color:#d5d8ea}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:18px;align-items:center;padding:18px;border:1px solid #ffffff22;border-radius:12px}
+.st{width:64px;height:64px;border-radius:50%;border:2px solid var(--teal);display:grid;place-items:center;font:700 11px/1.1 "Plus Jakarta Sans",sans-serif;color:var(--teal);text-align:center;transform:rotate(-10deg)}
+.steps h3{font-size:19px;margin-bottom:4px}.steps p{margin:0;font-size:15px}
+.quote{font:400 20px/1.4 Arvo,serif;color:#fff;border-left:3px solid var(--yel);padding-left:18px;margin:24px 0 0}
+@media(max-width:860px){.lib .wrap{grid-template-columns:1fr}}
+</style>
+<section class="lib band" id="cum" aria-labelledby="libh">
+  <div class="wrap">
+    <div>
+      <hr class="rule">
+      <h2 id="libh">Cum funcționează libretul</h2>
+      <p>La intrare, fiecare copil primește un libret de economii al dorințelor. Îl duce de la un ghișeu la altul și strânge ștampile. Un libret plin înseamnă o după-amiază de Crăciun trăită până la capăt.</p>
+      <p class="quote">Ca într-o bancă adevărată, doar că dobânda se plătește în bucurie.</p>
+    </div>
+    <ol class="steps">
+      <li><span class="st">INTRARE</span><div><h3>Deschizi contul</h3><p>Primești libretul și numele tău trece în registrul băncii.</p></div></li>
+      <li><span class="st">DEPUS</span><div><h3>Depui dorința</h3><p>Scrisoarea pentru Moș Crăciun intră la ghișeu și primește ștampila.</p></div></li>
+      <li><span class="st">EMIS</span><div><h3>Bați moneda</h3><p>Pictezi globulețul la monetărie și îl iei acasă.</p></div></li>
+      <li><span class="st">APROBAT</span><div><h3>Încasezi amintirea</h3><p>Cu libretul plin primești o surpriză la ieșire.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.reg{background:var(--soft)}
+.reg .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px);align-items:start}
+.reg .intro p{color:var(--mut)}
+.reg .intro ul{padding-left:18px;color:var(--mut);margin:16px 0 0}.reg .intro li{margin-bottom:6px}
+.frm{background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:12px;padding:clamp(20px,3vw,36px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 20px}
+.frm .full{grid-column:1/-1}
+.fl label,.fl legend{display:block;font-weight:700;font-size:15px;margin-bottom:6px;padding:0}
+.fl small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.frm input[type=text],.frm input[type=email],.frm input[type=tel],.frm input[type=number],.frm textarea{width:100%;font:16px "Plus Jakarta Sans",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:12px 14px;min-height:48px}
+.frm textarea{min-height:88px;resize:vertical}
+.frm input:focus,.frm textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px #0097D733}
+.frm [aria-invalid=true]{border-color:#d33c4a!important}
+fieldset.fl{border:0;margin:0;padding:0}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.opts label,.chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px;cursor:pointer}
+.opts label{border:1.5px solid var(--line);border-radius:8px;padding:10px 16px;min-height:48px;margin:0}
+.opts input,.chk input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+.chk{align-items:flex-start;margin:0}.chk span{line-height:1.45}
+.err{color:#d33c4a;font-size:13px;margin-top:4px;min-height:0}
+.frm .btn{width:100%;font-size:17px;cursor:pointer;font-family:inherit}
+.frm .btn[disabled]{opacity:.6;cursor:wait}
+.msg{grid-column:1/-1;border-radius:8px;padding:14px 16px;display:none}
+.msg.ok{display:block;background:#57BCBC22;border:1px solid var(--teal)}
+.msg.bad{display:block;background:#d33c4a14;border:1px solid #d33c4a}
+.done{text-align:center;padding:24px 8px}.done h3{font-size:26px;margin:12px 0 8px}.done p{color:var(--mut);margin:0}
+@media(max-width:860px){.reg .wrap{grid-template-columns:1fr}}
+@media(max-width:560px){.frm{grid-template-columns:1fr}}
+</style>
+<section class="reg band" id="inscriere" aria-labelledby="regh">
+  <div class="wrap">
+    <div class="intro">
+      <hr class="rule">
+      <h2 id="regh">Deschide-ți contul la Banca Dorințelor</h2>
+      <p style="margin-top:16px">Înscrie familia ca să știm câte librete, globulețe și căni de vin fiert pregătim. Durează un minut.</p>
+      <ul>
+        <li>Primești confirmarea pe e-mail.</li>
+        <li>Fiecare copil înscris are libretul gata la intrare.</li>
+        <li>Locurile la atelier sunt limitate, așa că înscrierea contează.</li>
+      </ul>
+    </div>
+    <form class="frm" id="frm" novalidate>
+      <div class="fl full"><label for="f-nume">Numele părintelui</label><input type="text" id="f-nume" name="nume" autocomplete="name" required><div class="err" id="e-nume"></div></div>
+      <div class="fl"><label for="f-tel">Telefon</label><input type="tel" id="f-tel" name="telefon" autocomplete="tel" inputmode="tel" placeholder="07xx xxx xxx" required><div class="err" id="e-tel"></div></div>
+      <div class="fl"><label for="f-email">E-mail</label><input type="email" id="f-email" name="email" autocomplete="email" required><div class="err" id="e-email"></div></div>
+      <div class="fl"><label for="f-adulti">Câți adulți vin?</label><input type="number" id="f-adulti" name="adulti" min="1" max="10" value="1" required><div class="err" id="e-adulti"></div></div>
+      <div class="fl"><label for="f-copii">Câți copii vin?</label><input type="number" id="f-copii" name="copii" min="0" max="10" value="1" required><div class="err" id="e-copii"></div></div>
+      <div class="fl full"><label for="f-varste">Vârstele copiilor</label><input type="text" id="f-varste" name="varste_copii" placeholder="ex. 5 și 8 ani"><small>Ne ajută să pregătim atelierul pe măsura lor.</small></div>
+      <fieldset class="fl full"><legend>Ai comandat cozonac prin Dar din Dar?</legend>
+        <div class="opts"><label><input type="radio" name="cozonac" value="da"> Da, îl ridic la eveniment</label><label><input type="radio" name="cozonac" value="nu" checked> Nu</label></div>
+      </fieldset>
+      <div class="fl full"><label for="f-obs">Ceva ce ar trebui să știm?</label><textarea id="f-obs" name="observatii" placeholder="Opțional"></textarea></div>
+      <label class="chk full"><input type="checkbox" id="f-gdpr" name="acord_date" required><span>Sunt de acord cu prelucrarea datelor pentru organizarea evenimentului, conform <a href="https://jci-brasov.com/confidentialitate">politicii de confidențialitate</a>.</span></label>
+      <div class="err full" id="e-gdpr" style="margin-top:-12px"></div>
+      <label class="chk full"><input type="checkbox" name="newsletter"><span>Vreau să aflu și de alte evenimente JCI Brașov.</span></label>
+      <div class="msg full" id="msg" role="status" aria-live="polite"></div>
+      <div class="full"><button class="btn p" type="submit" id="sub">Trimite înscrierea</button></div>
+    </form>
+  </div>
+</section>
+
+<style>
+.info .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+.dl{margin:0;display:grid;gap:0;border-top:1px solid var(--line)}
+.dl div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.dl dt{font-weight:700;color:var(--blue)}.dl dd{margin:0}
+details{border-bottom:1px solid var(--line);padding:16px 0}details:first-of-type{border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:28px}
+summary::after{content:"+";color:var(--blue);font-size:22px;line-height:1}details[open] summary::after{content:"–"}
+details p{margin:10px 0 0;color:var(--mut)}
+@media(max-width:860px){.info .wrap{grid-template-columns:1fr}}
+@media(max-width:480px){.dl div{grid-template-columns:1fr;gap:2px}}
+</style>
+<section class="info band" aria-labelledby="infh">
+  <div class="wrap">
+    <div>
+      <hr class="rule"><h2 id="infh" style="margin-bottom:24px">Informații practice</h2>
+      <dl class="dl">
+        <div><dt>Data</dt><dd>Duminică, 20 decembrie 2026</dd></div>
+        <div><dt>Intrare</dt><dd>De la ora 16:00</dd></div>
+        <div><dt>Locul</dt><dd>Clădirea istorică a fostei BCR, Zărnești</dd></div>
+        <div><dt>Pentru cine</dt><dd>Părinți și copii, familii din Zărnești, Brașov și împrejurimi</dd></div>
+        <div><dt>Organizator</dt><dd>JCI Brașov</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h2 style="margin-bottom:24px">Întrebări frecvente</h2>
+      <details><summary>Trebuie să am cozonac comandat ca să vin?</summary><p>Nu. Ghișeul de Retrageri e pentru cei care au comandat prin Dar din Dar, dar atelierele și Salonul Consiliului sunt pentru toată lumea.</p></details>
+      <details><summary>Ce vârstă trebuie să aibă copiii?</summary><p>Atelierele sunt gândite pentru copii care pot ține o pensulă în mână. Cei mai mici vin împreună cu părinții la ghișee.</p></details>
+      <details><summary>Trebuie să aduc materiale pentru atelier?</summary><p>Nu, globulețele, culorile și plicurile pentru scrisori sunt pregătite de noi.</p></details>
+      <details><summary>Trebuie să mă înscriu?</summary><p>Da, te rugăm să completezi <a href="#inscriere">formularul de înscriere</a>, ca să pregătim librete și materiale pentru fiecare copil.</p></details>
+      <details><summary>Cum aflu noutățile?</summary><p>Intră în grupul de WhatsApp al comunității sau sună-ne la +40 790 827 426.</p></details>
+    </div>
+  </div>
+</section>
+
+<style>
+.fin{background:var(--soft);text-align:center}
+.fin h2{margin:0 auto 14px;max-width:18em}.fin p{color:var(--mut);margin:0 auto 26px;max-width:34em}
+.fin .cta{justify-content:center}.fin .tel{margin-top:14px;font-size:15px;color:var(--mut)}
+</style>
+<section class="fin band" aria-labelledby="finh">
+  <div class="wrap">
+    <h2 id="finh">Ghișeele se deschid o singură zi</h2>
+    <p>Înscrie familia acum și intră în comunitatea JCI Brașov ca să afli primul programul atelierelor și cum îți ridici cozonacul.</p>
+    <div class="cta">
+      <a class="btn p" href="#inscriere">Înscrie familia</a>
+      <a class="btn g" href="https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs">Intră în comunitate</a>
+    </div>
+    <p class="tel">+40 790 827 426<br>contact@jci-brasov.com</p>
+  </div>
+</section>
+
+<style>
+.ft{background:var(--navy);color:#c9cce0;font-size:15px;position:relative}
+.ft::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--navy),var(--blue))}
+.ft .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:32px}
+.ft h3{font:700 15px "Plus Jakarta Sans",sans-serif;color:#fff;margin-bottom:12px}
+.ft ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.ft a{text-decoration:none}.ft a:hover{color:var(--teal)}
+.ft .cp{grid-column:1/-1;border-top:1px solid #ffffff1f;padding-top:20px;font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){.ft .wrap{grid-template-columns:1fr}}
+</style>
+<footer class="ft band">
+  <div class="wrap">
+    <div>
+      <a class="logo" href="https://jci-brasov.com/"><img src="https://jci-brasov.com/assets/img/logo-jci-brasov-invers.png" alt="JCI Brașov" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span style="color:#fff">JCI Brașov</span></a>
+      <p>Parte din JCI România și Junior Chamber International, comunitatea tinerilor activi între 18 și 40 de ani.</p>
+    </div>
+    <div><h3>Explorează</h3><ul><li><a href="https://jci-brasov.com/despre#istoric">Istoric</a></li><li><a href="https://jci-brasov.com/eveniment#parteneri">Parteneri</a></li><li><a href="https://jciromania.ro">JCI România</a></li><li><a href="https://jci.cc">JCI Internațional</a></li></ul></div>
+    <div><h3>Contact</h3><ul><li><a href="tel:+40790827426">+40 790 827 426</a></li><li><a href="mailto:contact@jci-brasov.com">contact@jci-brasov.com</a></li><li><a href="https://www.instagram.com/jcibrasov">Instagram</a></li><li><a href="https://www.facebook.com/share/1G4xX5D4Mi/">Facebook</a></li></ul></div>
+    <div class="cp"><span>© 2026 JCI Brașov</span><a href="https://jci-brasov.com/confidentialitate">Politica de confidențialitate</a></div>
+  </div>
+</footer>
+
+<script>
+{
+  const hd = document.getElementById('hd'), mt = document.getElementById('mt');
+  mt.addEventListener('click', () => {
+    const o = hd.classList.toggle('open');
+    mt.setAttribute('aria-expanded', o);
+    mt.textContent = o ? 'Închide meniul' : 'Deschide meniul';
+  });
+
+  // rozeta guilloche din cec
+  const g = document.getElementById('ros');
+  let out = '';
+  const cols = ['#0097D7', '#57BCBC'];
+  for (let k = 0; k < 2; k++) {
+    let pts = [];
+    const R = k ? 62 : 82, r = k ? 9 : 13, n = k ? 22 : 30;
+    for (let i = 0; i <= 720; i++) {
+      const t = i / 720 * Math.PI * 2;
+      const rad = R + r * Math.sin(n * t);
+      pts.push((rad * Math.cos(t)).toFixed(1) + ',' + (rad * Math.sin(t)).toFixed(1));
+    }
+    out += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + cols[k] + '" stroke-width="1"/>';
+  }
+  for (let a = 0; a < 36; a++) {
+    out += '<ellipse rx="44" ry="16" transform="rotate(' + a * 5 + ')" fill="none" stroke="#130F2D" stroke-width=".45" opacity=".35"/>';
+  }
+  out += '<circle r="38" fill="#ffffff"/><circle r="38" fill="none" stroke="#130F2D" stroke-width="1"/>';
+  g.innerHTML = out;
+
+  // numărătoare inversă până duminică, 20 decembrie 2026, 16:00 ora României
+  const target = new Date('2026-12-20T16:00:00+02:00').getTime();
+  const el = id => document.getElementById(id);
+  const pad = v => String(v).padStart(2, '0');
+  const tick = () => {
+    let diff = Math.max(0, target - Date.now());
+    const d = Math.floor(diff / 864e5); diff -= d * 864e5;
+    const h = Math.floor(diff / 36e5); diff -= h * 36e5;
+    const m = Math.floor(diff / 6e4); diff -= m * 6e4;
+    el('d').textContent = pad(d); el('h').textContent = pad(h);
+    el('m').textContent = pad(m); el('s').textContent = pad(Math.floor(diff / 1e3));
+    if (target - Date.now() <= 0) document.getElementById('cdh').textContent = 'Ghișeele sunt deschise';
+  };
+  tick(); setInterval(tick, 1000);
+
+  // FORMULAR DE ÎNSCRIERE
+  // Pune aici adresa la care site-ul primește înscrierile (endpoint propriu, Formspree, Google Apps Script etc.).
+  // Formularul trimite un POST cu JSON. Cât timp e gol, nu se trimite nimic și pagina spune asta.
+  const ENDPOINT = '';
+
+  const frm = document.getElementById('frm'), msg = document.getElementById('msg'), sub = document.getElementById('sub');
+  const setErr = (id, inp, text) => {
+    document.getElementById(id).textContent = text || '';
+    if (inp) inp.setAttribute('aria-invalid', text ? 'true' : 'false');
+    return !text;
+  };
+  const check = () => {
+    const f = frm.elements;
+    let ok = true;
+    ok = setErr('e-nume', f.nume, f.nume.value.trim().length < 3 ? 'Scrie numele complet.' : '') && ok;
+    ok = setErr('e-tel', f.telefon, /^(\+?4?0)?7\d{8}$/.test(f.telefon.value.replace(/[\s.-]/g, '')) ? '' : 'Număr de mobil invalid.') && ok;
+    ok = setErr('e-email', f.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim()) ? '' : 'Adresă de e-mail invalidă.') && ok;
+    const a = +f.adulti.value, c = +f.copii.value;
+    ok = setErr('e-adulti', f.adulti, a >= 1 && a <= 10 ? '' : 'Între 1 și 10.') && ok;
+    ok = setErr('e-copii', f.copii, c >= 0 && c <= 10 ? '' : 'Între 0 și 10.') && ok;
+    ok = setErr('e-gdpr', f.acord_date, f.acord_date.checked ? '' : 'Bifează acordul ca să putem înregistra înscrierea.') && ok;
+    return ok;
+  };
+  frm.addEventListener('submit', async e => {
+    e.preventDefault();
+    msg.className = 'msg full'; msg.textContent = '';
+    if (!check()) { frm.querySelector('[aria-invalid=true]')?.focus(); return; }
+    const data = Object.fromEntries(new FormData(frm));
+    data.newsletter = !!data.newsletter;
+    data.acord_date = true;
+    data.eveniment = 'Banca Dorințelor, Zărnești, 20.12.2026';
+    data.trimis_la = new Date().toLocaleString('ro-RO');
+    if (!ENDPOINT) {
+      msg.className = 'msg bad full';
+      msg.textContent = 'Formularul nu este încă conectat, așa că înscrierea nu a fost trimisă. Între timp, sună-ne la +40 790 827 426.';
+      return;
+    }
+    sub.disabled = true; sub.textContent = 'Se trimite…';
+    try {
+      const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) });
+      if (!r.ok) throw new Error(r.status);
+      const n = +data.copii;
+      frm.innerHTML = '<div class="done full"><svg width="96" height="96" viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(-12)"><circle r="44" fill="none" stroke="#0097D7" stroke-width="3"/><circle r="36" fill="none" stroke="#0097D7"/><text y="8" text-anchor="middle" font-family="Arvo,serif" font-weight="700" font-size="20" fill="#0097D7">DEPUS</text></g></svg><h3>Contul a fost deschis</h3><p></p></div>';
+      frm.querySelector('.done p').textContent = 'Mulțumim! ' + (n ? 'Pregătim ' + (n === 1 ? 'un libret' : n + ' librete') + ' pentru cei mici. ' : '') + 'Ne vedem duminică, 20 decembrie, de la ora 16:00, la Zărnești.';
+    } catch (err) {
+      msg.className = 'msg bad full';
+      msg.textContent = 'Înscrierea nu a putut fi trimisă. Încearcă din nou sau sună-ne la +40 790 827 426.';
+      sub.disabled = false; sub.textContent = 'Trimite înscrierea';
+    }
+  });
+  frm.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true') check(); });
+}
+</script>
+</body>
+</html>

@@ -81,7 +81,6 @@ async function signup(request, env, ctx, H) {
   if (!EMAIL_RE.test(f.email)) err.push("Adresa de e-mail nu este validă.");
   if (!(f.adulti >= 1 && f.adulti <= 10)) err.push("Numărul de adulți trebuie să fie între 1 și 10.");
   if (!(f.copii >= 0 && f.copii <= 10)) err.push("Numărul de copii trebuie să fie între 0 și 10.");
-  if (f.copii > 0 && !f.varste) err.push("Scrie vârstele copiilor.");
   if (!d.get("acord")) err.push("Este nevoie de acordul pentru prelucrarea datelor.");
   if (err.length) return H.formErrorPage(err, false, PAGE + "#inscriere");
 
@@ -130,33 +129,37 @@ function donCard(r) {
 // Ștampila spune „ÎNSCRIS” până la primirea donației și „DEPUS” după.
 const nrCec = (r) => "2026-" + String(r.id).padStart(4, "0");
 const CEC_CSS = `<style>
-@font-face{font-family:S;src:url(/assets/fonts/roboto-slab-latin-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
-@font-face{font-family:S;src:url(/assets/fonts/roboto-slab-latin-ext-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-02AF,U+0218-021B,U+1E00-1EFF}
+@font-face{font-family:'Plus Jakarta Sans';src:url(/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format('woff2');font-weight:200 800;unicode-range:U+0000-00FF}
+@font-face{font-family:'Plus Jakarta Sans';src:url(/assets/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2) format('woff2');font-weight:200 800;unicode-range:U+0100-02AF,U+0218-021B}
+@font-face{font-family:Arvo;src:url(/assets/fonts/arvo-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal}
+@font-face{font-family:Arvo;src:url(/assets/fonts/arvo-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic}
+@font-face{font-family:Arvo;src:url(/assets/fonts/arvo-latin-700-normal.woff2) format('woff2');font-weight:700;font-style:normal}
+@font-face{font-family:'Roboto Slab';src:url(/assets/fonts/roboto-slab-latin-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'Roboto Slab';src:url(/assets/fonts/roboto-slab-latin-ext-wght-normal.woff2) format('woff2');font-weight:100 900;unicode-range:U+0100-02AF,U+0218-021B,U+1E00-1EFF}
 .cq{background:#EEF6FA;border-radius:18px;padding:9px;color:#130F2D;box-shadow:0 30px 70px -30px rgba(0,0,0,.8)}
-.cq-b{position:relative;border:3px solid #3B8FCB;outline:2px solid #7CC7C7;outline-offset:2px;border-radius:10px;padding:20px 18px 22px;overflow:hidden;
+.cq-b{position:relative;border:3px solid #0097D7;outline:2px solid #57BCBC;outline-offset:2px;border-radius:10px;padding:20px 18px 22px;overflow:hidden;
  background:repeating-radial-gradient(circle at 0 30%,transparent 0 13px,rgba(87,188,188,.10) 13px 14.5px),linear-gradient(135deg,#F7FBFD,#E6F1F6)}
 .cq-b::before{content:"";position:absolute;inset:6px;border:1px dashed #8E99A8;border-radius:6px;pointer-events:none}
 .cq-b>*{position:relative}
 .cq-h{display:flex;gap:12px;align-items:center}
 .cq-r{position:relative;flex:none;width:104px;height:104px}.cq-r svg{width:100%;height:100%;display:block}
-.cq-r span{position:absolute;inset:27px;border-radius:50%;background:#fff;border:2px solid #130F2D;display:grid;place-items:center;font-weight:800;font-size:15px}
-.cq-t{font-family:S,Georgia,serif;font-weight:800;font-size:21px;line-height:1.15;letter-spacing:.01em}
-.cq-s{font-size:12.5px;font-weight:700;color:#2F8FCF;margin-top:4px;line-height:1.3}
+.cq-t{font-family:Arvo,'Roboto Slab',Georgia,serif;font-weight:700;font-size:21px;line-height:1.15;letter-spacing:.01em}
+.cq-s{font-size:12.5px;font-weight:700;color:#0097D7;margin-top:4px;line-height:1.3}
 .cq-n{font-size:12.5px;color:#4A4862;margin-top:4px}
 .cq-l{font-size:13px;color:#4A4862;margin-top:18px}
-.cq-o{font-family:S,Georgia,serif;font-style:italic;font-size:25px;line-height:1.2;color:#2B7FBF;padding:2px 0 6px 8px;border-bottom:2px solid #130F2D;overflow-wrap:anywhere}
+.cq-o{font-family:Arvo,'Roboto Slab',Georgia,serif;font-style:italic;font-size:25px;line-height:1.2;color:#0097D7;padding:2px 0 6px 8px;border-bottom:2px solid #130F2D;overflow-wrap:anywhere}
 .cq-sum{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:#4A4862}
-.cq-sum b{flex:1;background:#130F2D;color:#fff;font-family:S,Georgia,serif;font-weight:500;font-size:16px;padding:8px 12px;border-radius:5px}
+.cq-sum b{flex:1;background:#130F2D;color:#fff;font-family:Arvo,'Roboto Slab',Georgia,serif;font-weight:400;font-size:16px;padding:8px 12px;border-radius:5px}
 .cq-g{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:18px}
-.cq-g p{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:#2F8FCF}.cq-g b{display:block;font-size:16px;line-height:1.3;color:#130F2D;margin-top:2px}
+.cq-g p{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:#0097D7}.cq-g b{display:block;font-size:16px;line-height:1.3;color:#130F2D;margin-top:2px}
 .cq-g .w2{grid-column:1/-1}
 .cq-qr{margin-top:18px;padding-top:18px;border-top:2px dashed #8E99A8;text-align:center}
 .cq-qr #qr{width:212px;margin:0 auto;background:#fff;padding:8px;border-radius:10px}.cq-qr #qr svg{display:block;width:100%;height:auto}
 .cq-qr p{font-size:13.5px;line-height:1.45;color:#4A4862;margin-top:10px}
 .cq-f{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px;padding-bottom:12px;border-bottom:3px solid #EFC40F}
-.cq-f .sg{width:46%}.cq-f .sg svg{display:block;width:84px;height:auto;margin-left:6px}
+.cq-f .sg{width:46%}.cq-f .sg svg{display:block;width:110px;height:auto;margin-left:2px}
 .cq-f .sg p{border-top:2px solid #130F2D;padding-top:6px;font-size:12px;color:#4A4862}
-.cq-f>svg{width:104px;height:104px;transform:rotate(-9deg);margin:0 2px -4px 0}
+.cq-f>svg{width:108px;height:108px;margin:0 0 -6px 0}
 </style>`;
 async function ticketPage(env, token, nou) {
   const r = await byToken(env, token);
@@ -164,7 +167,7 @@ async function ticketPage(env, token, nou) {
   const inner = `${nou ? '<div class="ok-msg">Înscrierea a fost salvată. Biletul ajunge și pe e-mail în câteva minute.</div>' : ""}
 <p class="k">Biletul familiei</p><h1>Ne vedem pe 20 decembrie</h1>
 <div class="cq mt"><div class="cq-b">
-<div class="cq-h"><div class="cq-r">${ROS}<span>20.12</span></div><div><p class="cq-t">BANCA DORINȚELOR</p><p class="cq-s">Sucursala Zărnești, emis de JCI Brașov</p><p class="cq-n">Nr. ${nrCec(r)}</p></div></div>
+<div class="cq-h"><div class="cq-r">${ROS}</div><div><p class="cq-t">BANCA DORINȚELOR</p><p class="cq-s">Sucursala Zărnești, emis de JCI Brașov</p><p class="cq-n">Nr. ${nrCec(r)}</p></div></div>
 <p class="cq-l">Plătiți la ordinul</p><p class="cq-o">${esc(r.nume)}</p>
 <div class="cq-sum"><span>Suma de</span><b>o după-amiază de Crăciun</b></div>
 <div class="cq-g"><div><p>TITULARI</p><b>${cine(r)}</b></div><div><p>INTRARE</p><b>De la ${EV.ora}</b></div><div class="w2"><p>DATA</p><b>${EV.data}</b></div><div class="w2"><p>LOCUL</p><b>${EV.loc}</b></div></div>
@@ -305,7 +308,7 @@ Echipa JCI Brașov
 contact@jci-brasov.com, +40 790 827 426`;
   const G = "font-family:Georgia,'Times New Roman',serif";
   const img = (n) => (cid ? "cid:" + n : `${SITE}/assets/img/banca/${{ rozeta: "rozeta", stampila: paid ? "stampila-depus" : "stampila-inscris", semnatura: "semnatura" }[n]}.png`);
-  const det = (k, v) => `<td valign="top" style="padding:12px 8px 0 0;${F}"><span style="font-size:11px;font-weight:bold;letter-spacing:1px;color:#2F8FCF">${k}</span><br><span style="font-size:15px;line-height:1.35;font-weight:bold;color:#130F2D">${v}</span></td>`;
+  const det = (k, v) => `<td valign="top" style="padding:12px 8px 0 0;${F}"><span style="font-size:11px;font-weight:bold;letter-spacing:1px;color:#0097D7">${k}</span><br><span style="font-size:15px;line-height:1.35;font-weight:bold;color:#130F2D">${v}</span></td>`;
   const htmlBody = `<div style="margin:0;padding:0;background:#130F2D"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#130F2D" style="background:#130F2D"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:0 0 22px"><img src="${cid ? "cid:logo" : SITE + "/assets/img/logo-jci-brasov-invers.png"}" width="120" alt="JCI Brașov" style="display:block;border:0;height:auto"></td></tr>
@@ -314,13 +317,13 @@ contact@jci-brasov.com, +40 790 827 426`;
 <tr><td style="${G};font-size:19px;line-height:1.4;color:#FFFFFF;padding:0 0 14px">Cecul familiei tale a fost emis.</td></tr>
 <tr><td style="${F};font-size:16px;line-height:1.6;color:#D9DAEA;padding:0 0 22px">Bună, ${esc(r.nume)}. Înscrierea este confirmată. Cecul de mai jos este biletul vostru: arată codul QR la intrare, de pe telefon.</td></tr>
 <tr><td bgcolor="#EEF6FA" style="background:#EEF6FA;border-radius:16px;padding:8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7FBFD" style="background:#F7FBFD;border:3px solid #3B8FCB;border-radius:9px"><tr><td style="padding:4px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7FBFD" style="background:#F7FBFD;border:3px solid #0097D7;border-radius:9px"><tr><td style="padding:4px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px dashed #8E99A8;border-radius:6px"><tr><td style="padding:14px 14px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td width="96" valign="middle" style="padding:0 10px 0 0"><img src="${img("rozeta")}" width="96" height="96" alt="20.12" style="display:block;border:0"></td>
-<td valign="middle"><span style="${G};font-size:20px;line-height:1.2;font-weight:bold;color:#130F2D">BANCA DORINȚELOR</span><br><span style="${F};font-size:12px;font-weight:bold;color:#2F8FCF">Sucursala Zărnești, emis de JCI Brașov</span><br><span style="${F};font-size:12px;color:#4A4862">Nr. ${nrCec(r)}</span></td></tr></table>
+<td valign="middle"><span style="${G};font-size:20px;line-height:1.2;font-weight:bold;color:#130F2D">BANCA DORINȚELOR</span><br><span style="${F};font-size:12px;font-weight:bold;color:#0097D7">Sucursala Zărnești, emis de JCI Brașov</span><br><span style="${F};font-size:12px;color:#4A4862">Nr. ${nrCec(r)}</span></td></tr></table>
 <p style="margin:16px 0 0;${F};font-size:13px;color:#4A4862">Plătiți la ordinul</p>
-<p style="margin:0;padding:2px 0 6px 8px;border-bottom:2px solid #130F2D;${G};font-style:italic;font-size:24px;line-height:1.25;color:#2B7FBF">${esc(r.nume)}</p>
+<p style="margin:0;padding:2px 0 6px 8px;border-bottom:2px solid #130F2D;${G};font-style:italic;font-size:24px;line-height:1.25;color:#0097D7">${esc(r.nume)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>
 <td width="66" style="${F};font-size:13px;color:#4A4862">Suma de</td>
 <td bgcolor="#130F2D" style="background:#130F2D;border-radius:5px;padding:8px 12px;${G};font-size:16px;color:#FFFFFF">o după-amiază de Crăciun</td></tr></table>
@@ -329,7 +332,7 @@ contact@jci-brasov.com, +40 790 827 426`;
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:10px;padding:8px"><img src="${cid ? "cid:qr" : bilet + "/qr.png"}" width="190" height="190" alt="Codul QR al biletului" style="display:block;border:0"></td></tr></table>
 <p style="margin:10px 0 0;${F};font-size:13px;line-height:1.45;color:#4A4862">Arată acest cod la intrare, de pe telefon.</p></td></tr></table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #EFC40F"><tr>
-<td valign="bottom" style="padding:0 0 12px"><img src="${img("semnatura")}" width="96" height="32" alt="" style="display:block;border:0"><table role="presentation" width="150" cellpadding="0" cellspacing="0"><tr><td style="border-top:2px solid #130F2D;padding-top:5px;${F};font-size:12px;color:#4A4862">Semnătura casierului</td></tr></table></td>
+<td valign="bottom" style="padding:0 0 12px"><img src="${img("semnatura")}" width="100" height="26" alt="" style="display:block;border:0"><table role="presentation" width="150" cellpadding="0" cellspacing="0"><tr><td style="border-top:2px solid #130F2D;padding-top:5px;${F};font-size:12px;color:#4A4862">Semnătura casierului</td></tr></table></td>
 <td align="right" valign="bottom" style="padding:0 0 6px"><img src="${img("stampila")}" width="104" height="104" alt="${paid ? "Depus" : "Înscris"}, aprobat de Moș Crăciun" style="display:block;border:0"></td></tr></table>
 </td></tr></table></td></tr></table></td></tr>
 <tr><td align="center" style="padding:20px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#0097D7" style="background:#0097D7;border-radius:14px">

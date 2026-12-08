@@ -294,17 +294,20 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.
 
 ## Banca Dorințelor, 20 decembrie 2026 (8 dec 2026)
-- `banca.py` (după `cozonaci.py`; idempotent; fără script inline nou, deci nu cere `security.py`): generează `/banca-dorintelor` pe scheletul paginii `/cozonaci`,
-  cu `assets/css/banca.css` și `assets/js/banca.js` (totalul donației și verificarea formularului). Pagina are temă proprie, deschisă, cu titluri în Roboto Slab
-  (`assets/fonts/roboto-slab-*`; Arvo nu are ă, ș, ț). Textele sunt în script (CARDS, STEPS, INFO, FAQ, main_html).
+- Sursa paginii este `src/banca-sursa.html`, macheta trimisă de Iustin, păstrată neschimbată. `banca.py` (idempotent, după `cozonaci.py`) scrie `/banca-dorintelor`
+  din machetă, cu strictul necesar pentru site: fonturi locale (Arvo; pentru ă, ș, ț, pe care Arvo nu le are, urmează Roboto Slab), scriptul mutat în
+  `assets/js/banca.js` (CSP nu admite script în pagină, deci nu e nevoie de `security.py`), formularul legat la `/api/banca` și elementele donației.
+  Pagina are antetul și subsolul din machetă, nu pe cele ale site-ului: fără asistentul „Întreabă-ne”, fără pixel și fără comutatorul de limbă.
+  Textele se schimbă în `banca-sursa.html`; adăugirile (donație, bilet) în `page()`.
+- `banca.py` leagă pagina și în meniul, subsolul și prima pagină a site-ului (funcția `links`) și o pune în sitemap.
 - Bilet: donație de 50 lei de adult, copiii gratuit, pe Revolut (revolut.me/iustinmazarache) sau numerar la intrare. Prețul și linkul stau în două locuri:
-  `PRET`/`REVOLUT` în `banca.py` și `PRET_ADULT`/`REVOLUT` în `worker/banca.js`.
-- `worker/banca.js`, tabel propriu în D1, `banca_inscrieri` (creat la prima cerere): `/api/banca` salvează înscrierea și duce la `/banca/bilet/<cod>` (QR, suma, butonul Revolut).
+  `PRET` în `banca.py` și `PRET_ADULT`/`REVOLUT` în `worker/banca.js`.
+- `worker/banca.js`, tabel propriu în D1, `banca_inscrieri`: `/api/banca` salvează înscrierea și duce la `/banca/bilet/<cod>` (cecul familiei: QR, suma, butonul Revolut).
   O adresă deja înscrisă nu vede biletul; i se retrimite pe e-mail. QR-ul duce la `/banca/c/<cod>`: pentru echipa conectată la `/checkin` e fișa de la intrare
   (donație primită în numerar sau pe Revolut, confirmarea intrării, anulări), pentru oricine altcineva duce la bilet. Panoul: `/checkin/banca` (totaluri, căutare, export CSV cu `?csv=1`).
 - E-mailul cu biletul pleacă prin scriptul din Gmail: `/api/invitatii/de-trimis` dă, după formulare, rândurile cu `email_trimis` NULL (mod „banca”, id `-(2000000000 + id)`).
   Organizatorii primesc anunțul fiecărei înscrieri prin coada `formulare`.
-- Test: `node --no-warnings src/tests/banca.test.mjs`. `banca.py` leagă pagina și în meniu, în subsol și pe prima pagină (funcția `links`). De actualizat manual: `worker/kb.js` și `llms.txt`.
-- Biletul și e-mailul au forma cecului din capul paginii (8 dec 2026). Desenele (rozeta, semnătura, ștampila) au o singură sursă, `CEC` din `banca.py`:
-  scriptul scrie și `worker/banca-cec.js` (pentru bilet), iar `python3 src/banca_img.py` (cere playwright) reface PNG-urile din `public/assets/img/banca/` pentru e-mail,
-  unde Gmail nu afișează SVG. Ștampila spune „ÎNSCRIS” până la primirea donației și „DEPUS” după. Numărul cecului: `2026-` plus id-ul înscrierii.
+- Biletul și e-mailul au forma cecului. Desenele (rozeta, semnătura, ștampila) sunt refăcute în `banca.py` după SVG-ul machetei: scriptul scrie `worker/banca-cec.js`
+  (pentru bilet), iar `python3 src/banca_img.py` (cere playwright) reface PNG-urile din `public/assets/img/banca/` pentru e-mail, unde Gmail nu afișează SVG.
+  Ștampila spune „ÎNSCRIS” până la primirea donației și „DEPUS” după. Numărul cecului: `2026-` plus id-ul înscrierii. `og-banca.jpg` este cecul, pentru distribuirea linkului.
+- Test: `node --no-warnings src/tests/banca.test.mjs`. De actualizat manual: `worker/kb.js` și `llms.txt`.
