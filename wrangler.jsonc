@@ -8,7 +8,9 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": true
+    // Fișierele din /assets (imagini, fonturi, stiluri, scripturi) se servesc direct, fără să treacă prin Worker:
+    // nu consumă din plafonul zilnic de cereri și se încarcă mai repede. Restul rutelor trec în continuare prin Worker.
+    "run_worker_first": ["/*", "!/assets/*"]
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "jci-brasov-inscrieri", "database_id": "1c3fb6c6-db88-48a5-9bb9-7fe7349d3d81" }
