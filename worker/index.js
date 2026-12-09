@@ -27,8 +27,41 @@ async function formDest(env) {
   try { const r = await env.DB.prepare("SELECT valoare FROM setari WHERE cheie='form_dest'").first(); return (r && r.valoare) || DEST_DEFAULT; } catch (e) { return DEST_DEFAULT; }
 }
 
+// ===== Antete de securitate pe orice răspuns (9 dec 2026) =====
+// Fișierul public/_headers acoperă doar paginile statice. Răspunsurile construite de Worker (API, pagini de eroare,
+// redirecționări) primesc aici aceleași antete de bază, dacă nu le au deja. Paginile HTML fără politică proprie primesc
+// una strictă, iar aplicația /app primește o politică fără niciun domeniu extern (nici măcar cele ale pixelului de pe site).
+const BASE_SEC = {
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Permitted-Cross-Domain-Policies": "none",
+};
+const STRICT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests";
+const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests";
+export function harden(res, request) {
+  if (!res || res.status === 101) return res;
+  const p = new URL(request.url).pathname;
+  const set = {};
+  for (const k in BASE_SEC) if (!res.headers.has(k)) set[k] = BASE_SEC[k];
+  if ((res.headers.get("Content-Type") || "").includes("text/html")) {
+    if (p === "/app" || p.startsWith("/app/")) {
+      set["Content-Security-Policy"] = APP_CSP;
+      set["Cross-Origin-Opener-Policy"] = "same-origin";
+    } else if (!res.headers.has("Content-Security-Policy")) set["Content-Security-Policy"] = STRICT_CSP;
+  }
+  if (!Object.keys(set).length) return res;
+  const out = new Response(res.body, res);
+  for (const k in set) out.headers.set(k, set[k]);
+  return out;
+}
+
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env, ctx) { return harden(await route(request, env, ctx), request); },
+};
+
+async function route(request, env, ctx) {
     const url = new URL(request.url);
     // O singură adresă oficială: www.jci-brasov.com și jci-brasov.ro (când e atașat) trimit permanent către jci-brasov.com
     const host = url.hostname.toLowerCase();
@@ -120,8 +153,7 @@ export default {
       return handleForm(request, env, ctx);
     }
     return env.ASSETS.fetch(request);
-  },
-};
+}
 
 // ===== Protecții comune =====
 

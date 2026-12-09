@@ -1,0 +1,22 @@
+import { register } from "node:module";
+register(new URL("../app/tests/cf-hook.mjs", import.meta.url).href);
+const { harden, default: w } = await import(new URL("../../worker/index.js", import.meta.url).href);
+const R = (u) => new Request("https://jci-brasov.com" + u);
+let ok = 0, bad = 0; const t = (c, m) => { c ? ok++ : (bad++, console.log("ESEC", m)); };
+let r = harden(new Response("{}", { headers: { "Content-Type": "application/json" } }), R("/api/stats"));
+t(r.headers.get("Strict-Transport-Security") && r.headers.get("X-Frame-Options") === "DENY" && !r.headers.get("Content-Security-Policy"), "json: antete de baza, fara CSP");
+r = harden(new Response("<p>", { headers: { "Content-Type": "text/html; charset=utf-8" } }), R("/beyond-multumim"));
+t(/script-src 'self';/.test(r.headers.get("Content-Security-Policy")), "html fara politica primeste una stricta");
+r = harden(new Response("<p>", { headers: { "Content-Type": "text/html", "Content-Security-Policy": "default-src 'none'", "Referrer-Policy": "same-origin" } }), R("/checkin"));
+t(r.headers.get("Content-Security-Policy") === "default-src 'none'" && r.headers.get("Referrer-Policy") === "same-origin", "politica existenta nu e inlocuita");
+r = harden(new Response("<p>", { headers: { "Content-Type": "text/html", "Content-Security-Policy": "script-src https://connect.facebook.net" } }), R("/app"));
+t(!/facebook/.test(r.headers.get("Content-Security-Policy")) && r.headers.get("Cross-Origin-Opener-Policy") === "same-origin", "/app: politica fara domenii externe");
+r = harden(Response.redirect("https://jci-brasov.com/x", 303), R("/api/form"));
+t(r.status === 303 && r.headers.get("Location") === "https://jci-brasov.com/x" && r.headers.get("X-Content-Type-Options") === "nosniff", "redirectionarile raman intacte");
+// prin worker: pagina statica cu antetele din _headers ramane neatinsa, eroarea de formular primeste politica
+const env = { ASSETS: { fetch: async () => new Response("<html>", { headers: { "Content-Type": "text/html", "Content-Security-Policy": "X", "Strict-Transport-Security": "a", "X-Content-Type-Options": "b", "X-Frame-Options": "c", "Referrer-Policy": "d", "X-Permitted-Cross-Domain-Policies": "e" } }) } };
+r = await w.fetch(R("/despre"), env, {});
+t(r.headers.get("Content-Security-Policy") === "X" && r.headers.get("X-Frame-Options") === "c", "pagina statica neatinsa");
+r = await w.fetch(new Request("https://www.jci-brasov.com/despre"), env, {});
+t(r.status === 301 && r.headers.get("Strict-Transport-Security"), "redirect www cu HSTS");
+console.log(ok + " ok, " + bad + " esecuri");

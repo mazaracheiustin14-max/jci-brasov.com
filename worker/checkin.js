@@ -288,8 +288,10 @@ async function makeSession(env, who) {
   return `${COOKIE}=${encodeURIComponent(exp + "." + w + "." + sig)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_HOURS * 3600}`;
 }
 export function sameOrigin(request) {
+  // Browserele moderne spun singure de unde vine cererea: orice cerere pornită de pe alt site este respinsă.
+  if (request.headers.get("Sec-Fetch-Site") === "cross-site") return false;
   const o = request.headers.get("Origin");
-  return !o || o === new URL(request.url).origin || /^https:\/\/(www\.)?jci-brasov\.com$/.test(o) || /^http:\/\/localhost:\d+$/.test(o);
+  return !o || o === new URL(request.url).origin || /^https:\/\/(www\.)?jci-brasov\.com$/.test(o);
 }
 
 // ---------- rutare ----------
@@ -361,6 +363,12 @@ export async function handleCheckin(request, env, url, overLimit) {
   if (p === "/api/echipa/login") {
     if (request.method !== "POST" || !sameOrigin(request)) return new Response("Forbidden", { status: 403 });
     if (await overLimit(request, env, "pin", 10, 30)) return Response.redirect(`${url.origin}/checkin?e=1`, 303);
+    // Plafon pe tot site-ul: cel mult 60 de încercări de PIN pe oră, din orice rețea, ca PIN-ul să nu poată fi ghicit
+    // de pe multe adrese deodată. Cine e deja intrat rămâne intrat.
+    try {
+      const g = await env.DB.prepare("SELECT COUNT(*) AS n FROM rate_log WHERE bucket='pin' AND creat > datetime('now','-1 hour')").first();
+      if (g && (g.n || 0) > 60) return Response.redirect(`${url.origin}/checkin?e=1`, 303);
+    } catch (e) { /* dacă baza nu răspunde, rămâne limita pe vizitator */ }
     const f = await request.formData().catch(() => null);
     const pin = String((f && f.get("pin")) || "").replace(/\D/g, "").slice(0, 12);
     const who = String((f && f.get("nume")) || "").replace(/[^\p{L}\p{N} .-]/gu, "").trim().slice(0, 40);

@@ -343,3 +343,12 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Bara de comenzi (9 dec 2026): pe `/cozonaci` și `/en/cozonaci`, sub prețuri, „N din 200 de cozonaci comandați”. Scriptul paginii citește `/api/cozonaci/stats`
   la încărcare și apoi la 30 de secunde. Numărul este suma bucăților din comenzile de pe site (fără cele anulate) plus cele comandate în afara site-ului,
   pe care echipa le trece în `/checkin/cozonaci` (setari, cheia `cozonaci_offline`). Ținta: `TINTA` în `worker/cozonaci.js`.
+
+## Securitate, runda din 9 decembrie 2026
+
+- `worker/index.js`, funcția `harden`: orice răspuns al Worker-ului primește antetele de bază (HSTS, nosniff,
+  X-Frame-Options, Referrer-Policy) dacă nu le are; paginile HTML fără politică proprie primesc o politică strictă;
+  `/app` primește o politică fără niciun domeniu extern (nici cele ale pixelului). Test: `src/tests/antete.test.mjs`.
+- `worker/checkin.js`: cererile marcate de browser ca venite de pe alt site (`Sec-Fetch-Site: cross-site`) sunt respinse;
+  originea `localhost` nu mai este acceptată; cel mult 60 de încercări de PIN pe oră pe tot site-ul.
+- Testele `apeluri`, `blitz` și `formulare` din `src/tests` picau și înainte de această rundă (țin de evenimentul arhivat).
