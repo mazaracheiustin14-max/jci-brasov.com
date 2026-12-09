@@ -11,6 +11,7 @@ export const PRET = { simplu: 75, babka: 90 }; // lei pe bucată
 export const REVOLUT = "https://revolut.me/iustinmazarache";
 export const TERMEN = Date.UTC(2026, 11, 16, 21, 59, 59); // 16 decembrie 2026, 23:59:59, ora României
 const MAX = 20; // bucăți dintr-un sortiment pe o comandă
+export const TINTA = 200; // ținta campaniei, în bucăți (bara de pe pagina /cozonaci)
 const TOKEN_RE = /^[a-f0-9]{32}$/;
 const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/;
 
@@ -143,11 +144,32 @@ ${pay}
 }
 
 // ---------- echipa ----------
+// Bucățile comandate în afara site-ului (la telefon sau direct), trecute de echipă în panou: setari, cheia cozonaci_offline.
+async function offline(env) {
+  const r = await env.DB.prepare("SELECT valoare FROM setari WHERE cheie='cozonaci_offline'").first().catch(() => null);
+  const n = parseInt(r && r.valoare, 10);
+  return n > 0 ? n : 0;
+}
+// Bara publică: bucăți comandate pe site (fără comenzile anulate) plus cele din afara site-ului, din ținta de 200.
+async function stats(env) {
+  await ensure(env);
+  const r = await env.DB.prepare("SELECT COALESCE(SUM(simplu + babka), 0) AS n FROM cozonaci_comenzi WHERE anulat_la IS NULL").first();
+  const site = Number(r && r.n) || 0, extra = await offline(env);
+  return new Response(JSON.stringify({ comandati: site + extra, tinta: TINTA }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=20" } });
+}
+
 async function staffAction(request, env, s) {
   if (!sameOrigin(request)) return new Response("Forbidden", { status: 403 });
   let d;
   try { d = await request.formData(); } catch { return new Response("Bad Request", { status: 400 }); }
   const token = clean(d.get("token"), 32), a = clean(d.get("a"), 12);
+  if (a === "offline") {
+    const n = parseInt(clean(d.get("n"), 5), 10);
+    if (!(n >= 0 && n <= 2000)) return new Response("Bad Request", { status: 400 });
+    const u = await env.DB.prepare("UPDATE setari SET valoare=? WHERE cheie='cozonaci_offline'").bind(String(n)).run();
+    if (!(u.meta && u.meta.changes > 0)) await env.DB.prepare("INSERT INTO setari (cheie, valoare) VALUES ('cozonaci_offline', ?)").bind(String(n)).run();
+    return Response.redirect(`${SITE}/checkin/cozonaci`, 303);
+  }
   if (!TOKEN_RE.test(token)) return new Response("Not found", { status: 404 });
   await ensure(env);
   const q = {
@@ -174,6 +196,7 @@ async function panel(env, url, s) {
     return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="comenzi-cozonaci.csv"', "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
   }
   const live = all.filter((r) => !r.anulat_la);
+  const extra = await offline(env);
   const sum = (f, rows = live) => rows.reduce((n, r) => n + f(r), 0);
   const at = (loc) => live.filter((r) => r.preluare === loc);
   const q = clean(url.searchParams.get("q"), 60).toLowerCase(), loc = clean(url.searchParams.get("loc"), 10);
@@ -192,6 +215,10 @@ async function panel(env, url, s) {
 <div class="row mt"><div><p class="lab">ÎNCASAT</p><p class="val" style="color:#fff">${sum((r) => (r.platit_la ? r.suma : 0))} lei</p></div><div><p class="lab">DE ÎNCASAT</p><p class="val" style="color:#fff">${sum((r) => (r.platit_la ? 0 : r.suma))} lei</p></div></div>
 <div class="row mt"><div><p class="lab">ZĂRNEȘTI, 19 DEC.</p><p class="muted">${at("zarnesti").length} comenzi: ${tot(at("zarnesti"))}</p></div><div><p class="lab">BRAȘOV</p><p class="muted">${at("brasov").length} comenzi: ${tot(at("brasov"))}</p></div></div>
 <p class="muted mt">Predați până acum: ${tot(live.filter((r) => r.predat_la))}. Pagina nu se actualizează singură; reîncarc-o.</p></div>
+<form method="POST" action="/api/cozonaci/staff" class="card mt"><input type="hidden" name="a" value="offline">
+<p class="lab">BARA DE PE SITE: ${sum((r) => r.simplu + r.babka) + extra} DIN ${TINTA} COZONACI</p>
+<p class="muted">${sum((r) => r.simplu + r.babka)} comandați pe site, plus cei comandați în afara site-ului, trecuți mai jos.</p>
+<label class="lab mt" for="off" style="display:block">COMANDAȚI ÎN AFARA SITE-ULUI (BUCĂȚI)</label><input id="off" name="n" type="number" min="0" max="2000" inputmode="numeric" class="mt" value="${extra}"><button class="btn b-blue mt" type="submit">Salvează</button></form>
 <form method="GET" action="/checkin/cozonaci" class="card mt"><label class="lab" for="q">CAUTĂ DUPĂ NUME, E-MAIL SAU TELEFON</label><input id="q" name="q" class="mt" value="${esc(q)}" placeholder="ex. Popescu" autocomplete="off" enterkeyhint="search">${loc ? `<input type="hidden" name="loc" value="${esc(loc)}">` : ""}<button class="btn b-blue mt" type="submit">Caută</button></form>
 <div class="card mt"><div class="fil">${fil("", "Toate")}${fil("zarnesti", "Zărnești")}${fil("brasov", "Brașov")}</div><p class="lab mt">${q ? "REZULTATE" : "COMENZI"} (${rows.length})</p>${rows.map(item).join("") || '<p class="muted mt">Nicio comandă.</p>'}</div>
 <a class="btn b-ghost mt" href="/checkin/cozonaci?csv=1">Descarcă lista (Excel)</a><a class="btn b-ghost mt" href="/checkin">Panoul general</a>
@@ -202,6 +229,7 @@ async function panel(env, url, s) {
 export async function handleCozonaci(request, env, url, ctx, H) {
   const p = url.pathname;
   if (!env.DB) return null;
+  if (p === "/api/cozonaci/stats") return stats(env);
   if (p === "/api/cozonaci") {
     if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
     if (await H.overLimit(request, env, "cozonaci", 8, 20)) return H.tooMany(request);

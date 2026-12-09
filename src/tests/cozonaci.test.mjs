@@ -81,4 +81,20 @@ assert.match(r.headers.get("Content-Type"), /text\/csv/); assert.ok(t.includes('
 Date.now = () => TERMEN + 1000;
 r = await post("/api/cozonaci", ok); assert.equal(r.status, 410);
 Date.now = realNow;
+// bara publică: bucăți de pe site (fără anulate) plus cele trecute de echipă din afara site-ului
+{
+  const site = db.prepare("SELECT COALESCE(SUM(simplu + babka),0) n FROM cozonaci_comenzi WHERE anulat_la IS NULL").get().n;
+  let rr = await go("/api/cozonaci/stats"); let j = await rr.json();
+  assert.equal(j.tinta, 200); assert.equal(j.comandati, site);
+  rr = await post("/api/cozonaci/staff", { a: "offline", n: "6" }); assert.equal(rr.status, 302); // fără sesiune: la conectare
+  assert.equal((await (await go("/api/cozonaci/stats")).json()).comandati, site);
+  rr = await post("/api/cozonaci/staff", { a: "offline", n: "6" }, { Cookie: cookie }); assert.equal(rr.status, 303);
+  assert.equal((await (await go("/api/cozonaci/stats")).json()).comandati, site + 6);
+  rr = await post("/api/cozonaci/staff", { a: "offline", n: "9" }, { Cookie: cookie });
+  assert.equal((await (await go("/api/cozonaci/stats")).json()).comandati, site + 9);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM setari WHERE cheie='cozonaci_offline'").get().n, 1);
+  rr = await post("/api/cozonaci/staff", { a: "offline", n: "-3" }, { Cookie: cookie }); assert.equal(rr.status, 400);
+  const pt = await (await go("/checkin/cozonaci", { headers: { Cookie: cookie } })).text();
+  assert.ok(pt.includes(`BARA DE PE SITE: ${site + 9} DIN 200 COZONACI`));
+}
 console.log("cozonaci: toate verificările au trecut");

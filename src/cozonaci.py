@@ -63,6 +63,12 @@ CSS = """/* Campania Dar din Dar (src/cozonaci.py) */
 .coz-info dd{margin:0;font-weight:600;color:#fff}
 .coz-pay{margin-top:24px;padding:20px;border-radius:16px;background:rgba(239,196,15,.08);border:1px solid rgba(239,196,15,.45)}
 .coz-pay p{margin:12px 0 0;font-size:14px;color:#B9BBD6}
+.coz-bar{margin:22px 0 6px;max-width:520px}
+.coz-bar-top{margin:0 0 10px;font-size:16px;color:#D9DAEA}
+.coz-bar-top b{font-size:22px;color:#fff;font-weight:800;margin-right:4px}
+.coz-bar-track{height:14px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.coz-bar-track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#57BCBC,#0097D7);transition:width .8s ease}
+.coz-bar-note{margin:8px 0 0;font-size:13px;color:#A9ABC8}
 .coz-form{display:grid;grid-template-columns:1fr 1fr;gap:18px;background:#14113A;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:28px}
 .coz-form .full{grid-column:1/-1}
 .coz-form fieldset{border:0;padding:0;margin:0;min-width:0}
@@ -102,6 +108,16 @@ if(calm||save){v.removeAttribute('autoplay');v.pause();}else{var p=v.play();if(p
 v.addEventListener('play',lab);v.addEventListener('pause',lab);lab();
 btn.addEventListener('click',function(){if(v.paused){v.play();}else{v.pause();}});
 }
+var bar=document.getElementById('coz-bar');
+if(bar&&window.fetch){
+var bn=document.getElementById('coz-bar-n'),bt=document.getElementById('coz-bar-t'),tr=document.getElementById('coz-bar-track');
+function load(){if(document.hidden){return;}
+fetch('/api/cozonaci/stats',{headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+if(!d||!(d.tinta>0)){return;}
+var n=Math.max(0,d.comandati|0);bn.textContent=n;bt.textContent=d.tinta;tr.setAttribute('aria-valuemax',d.tinta);tr.setAttribute('aria-valuenow',Math.min(n,d.tinta));
+tr.firstElementChild.style.width=(n>0?Math.max(3,Math.min(100,n/d.tinta*100)):0)+'%';bar.hidden=false;}).catch(function(){});}
+load();setInterval(load,30000);document.addEventListener('visibilitychange',load);
+}
 var f=document.getElementById('coz-form');
 if(f){
 if(Date.now()>end){var cl=document.createElement('p');cl.className='form-msg info show';cl.textContent=f.dataset.closed;f.className='coz-form closed';f.replaceChildren(cl);return;}
@@ -138,6 +154,7 @@ T = {
   tag='Campanie caritabilă JCI Brașov', h1='Dar din Dar',
   lead='Cozonaci de casă, făcuți într-o bucătărie profesională, cu ingrediente de calitate. O parte din fiecare cozonac comandat devine cadou pentru copii din familii defavorizate.',
   p1='Cozonac simplu', p2='Babka', cur='lei', when='Comenzi până miercuri, 16 decembrie 2026',
+  bar_of='din', bar_txt='de cozonaci comandați', bar_aria='Cozonaci comandați din ținta campaniei', bar_note='Se actualizează în timp real, cu fiecare comandă.',
   cta1='Comandă acum', cta2='Cum funcționează', b1='Comandă cozonac simplu', b2='Comandă babka',
   cap='Babka, filmată în bucătărie', pause='Pauză', play='Redă', valt='Babka proaspăt coaptă, cu umplutură de nucă și cacao',
   kick='Până la închiderea comenzilor', live='Comenzile pentru această ediție s-au încheiat. Pentru detalii: +40 790 827 426.',
@@ -191,6 +208,7 @@ T = {
   tag='JCI Brașov charity campaign', h1='Dar din Dar',
   lead='Homemade cozonac, the Romanian festive sweet bread, baked in a professional kitchen with quality ingredients. Part of every loaf ordered becomes a gift for children from disadvantaged families.',
   p1='Classic cozonac', p2='Babka', cur='RON', when='Orders until Wednesday, 16 December 2026',
+  bar_of='of', bar_txt='cozonaci ordered', bar_aria='Cozonaci ordered out of the campaign target', bar_note='Updated live, with every order.',
   cta1='Order now', cta2='How it works', b1='Order classic cozonac', b2='Order babka',
   cap='Babka, filmed in the kitchen', pause='Pause', play='Play', valt='Freshly baked babka with walnut and cocoa filling',
   kick='Until orders close', live='Orders for this edition are closed. For details: +40 790 827 426.',
@@ -279,6 +297,11 @@ def main_html(t, a, lang='ro'):
       <h1>{h1}</h1>
       <p class="lead">{lead}</p>
       <ul class="coz-prices"><li><span>{p1}</span><b>75 {cur}</b></li><li><span>{p2}</span><b>90 {cur}</b></li></ul>
+      <div class="coz-bar" id="coz-bar" hidden>
+        <p class="coz-bar-top"><b><span id="coz-bar-n">0</span> {bar_of} <span id="coz-bar-t">200</span></b> {bar_txt}</p>
+        <div class="coz-bar-track" id="coz-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0" aria-label="{bar_aria}"><i></i></div>
+        <p class="coz-bar-note">{bar_note}</p>
+      </div>
       <p class="coz-when">{when}</p>
       <div class="coz-ctas"><a class="btn btn-blue" href="#comanda">{cta1}</a><a class="btn btn-ghost" href="#cum">{cta2}</a></div>
     </div>

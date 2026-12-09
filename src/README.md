@@ -340,3 +340,6 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Service worker-ul `/app/sw.js` are scope `/app/`, fără fetch și fără cache; paginile publice nu îl încarcă și nu pot fi afectate. `_headers` și `security.py` nu s-au schimbat
   (CSP `default-src 'self'` acoperă `worker-src`); `worker/index.js` pune `Cache-Control: no-cache` pe `/app/sw.js`, ca să se actualizeze la fiecare deschidere.
 - Cheile VAPID se generează pe server la prima folosire (`setari`: `app_vapid_pub`, `app_vapid_jwk`). Nu se pun în depozit.
+- Bara de comenzi (9 dec 2026): pe `/cozonaci` și `/en/cozonaci`, sub prețuri, „N din 200 de cozonaci comandați”. Scriptul paginii citește `/api/cozonaci/stats`
+  la încărcare și apoi la 30 de secunde. Numărul este suma bucăților din comenzile de pe site (fără cele anulate) plus cele comandate în afara site-ului,
+  pe care echipa le trece în `/checkin/cozonaci` (setari, cheia `cozonaci_offline`). Ținta: `TINTA` în `worker/cozonaci.js`.

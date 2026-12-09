@@ -18,6 +18,16 @@ if(calm||save){v.removeAttribute('autoplay');v.pause();}else{var p=v.play();if(p
 v.addEventListener('play',lab);v.addEventListener('pause',lab);lab();
 btn.addEventListener('click',function(){if(v.paused){v.play();}else{v.pause();}});
 }
+var bar=document.getElementById('coz-bar');
+if(bar&&window.fetch){
+var bn=document.getElementById('coz-bar-n'),bt=document.getElementById('coz-bar-t'),tr=document.getElementById('coz-bar-track');
+function load(){if(document.hidden){return;}
+fetch('/api/cozonaci/stats',{headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null;}).then(function(d){
+if(!d||!(d.tinta>0)){return;}
+var n=Math.max(0,d.comandati|0);bn.textContent=n;bt.textContent=d.tinta;tr.setAttribute('aria-valuemax',d.tinta);tr.setAttribute('aria-valuenow',Math.min(n,d.tinta));
+tr.firstElementChild.style.width=(n>0?Math.max(3,Math.min(100,n/d.tinta*100)):0)+'%';bar.hidden=false;}).catch(function(){});}
+load();setInterval(load,30000);document.addEventListener('visibilitychange',load);
+}
 var f=document.getElementById('coz-form');
 if(f){
 if(Date.now()>end){var cl=document.createElement('p');cl.className='form-msg info show';cl.textContent=f.dataset.closed;f.className='coz-form closed';f.replaceChildren(cl);return;}

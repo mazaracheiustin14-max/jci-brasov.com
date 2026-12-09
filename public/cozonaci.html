@@ -93,9 +93,9 @@ fbq('track', 'PageView', {}, {eventID: window.jciPv});
 <link rel="stylesheet" href="/assets/css/consent.css?v=a396e1ad">
 <script src="/assets/js/meta-pixel.js?v=d64cc9fe" async></script>
 <!-- End Meta Pixel Code -->
-<link rel="stylesheet" href="/assets/css/cozonaci.css?v=7f25b3ee">
+<link rel="stylesheet" href="/assets/css/cozonaci.css?v=9b6bc6e1">
 <link rel="preload" as="image" href="/assets/img/cozonaci/babka-poster.webp" fetchpriority="high">
-<script src="/assets/js/cozonaci.js?v=f442e6b7" defer></script>
+<script src="/assets/js/cozonaci.js?v=142ab619" defer></script>
 </head>
 <body>
 <header>
@@ -125,6 +125,11 @@ fbq('track', 'PageView', {}, {eventID: window.jciPv});
       <h1>Dar din Dar</h1>
       <p class="lead">Cozonaci de casă, făcuți într-o bucătărie profesională, cu ingrediente de calitate. O parte din fiecare cozonac comandat devine cadou pentru copii din familii defavorizate.</p>
       <ul class="coz-prices"><li><span>Cozonac simplu</span><b>75 lei</b></li><li><span>Babka</span><b>90 lei</b></li></ul>
+      <div class="coz-bar" id="coz-bar" hidden>
+        <p class="coz-bar-top"><b><span id="coz-bar-n">0</span> din <span id="coz-bar-t">200</span></b> de cozonaci comandați</p>
+        <div class="coz-bar-track" id="coz-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0" aria-label="Cozonaci comandați din ținta campaniei"><i></i></div>
+        <p class="coz-bar-note">Se actualizează în timp real, cu fiecare comandă.</p>
+      </div>
       <p class="coz-when">Comenzi până miercuri, 16 decembrie 2026</p>
       <div class="coz-ctas"><a class="btn btn-blue" href="#comanda">Comandă acum</a><a class="btn btn-ghost" href="#cum">Cum funcționează</a></div>
     </div>

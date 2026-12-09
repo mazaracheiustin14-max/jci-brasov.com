@@ -71,7 +71,7 @@ export default {
       if (r) return r;
     }
     // Dar din Dar (worker/cozonaci.js): comenzile de cozonaci, confirmarea cu plata pe Revolut, panoul echipei
-    if (/^\/cozonaci\/comanda\/|^\/api\/cozonaci(\/staff)?$|^\/checkin\/cozonaci$/.test(url.pathname)) {
+    if (/^\/cozonaci\/comanda\/|^\/api\/cozonaci(\/staff|\/stats)?$|^\/checkin\/cozonaci$/.test(url.pathname)) {
       const r = await handleCozonaci(request, env, url, ctx, { overLimit, tooMany, formErrorPage });
       if (r) return r;
     }

@@ -93,9 +93,9 @@ fbq('track', 'PageView', {}, {eventID: window.jciPv});
 <link rel="stylesheet" href="/assets/css/consent.css?v=a396e1ad">
 <script src="/assets/js/meta-pixel.js?v=d64cc9fe" async></script>
 <!-- End Meta Pixel Code -->
-<link rel="stylesheet" href="/assets/css/cozonaci.css?v=7f25b3ee">
+<link rel="stylesheet" href="/assets/css/cozonaci.css?v=9b6bc6e1">
 <link rel="preload" as="image" href="/assets/img/cozonaci/babka-poster.webp" fetchpriority="high">
-<script src="/assets/js/cozonaci.js?v=f442e6b7" defer></script>
+<script src="/assets/js/cozonaci.js?v=142ab619" defer></script>
 </head>
 <body>
 <header>
@@ -125,6 +125,11 @@ fbq('track', 'PageView', {}, {eventID: window.jciPv});
       <h1>Dar din Dar</h1>
       <p class="lead">Homemade cozonac, the Romanian festive sweet bread, baked in a professional kitchen with quality ingredients. Part of every loaf ordered becomes a gift for children from disadvantaged families.</p>
       <ul class="coz-prices"><li><span>Classic cozonac</span><b>75 RON</b></li><li><span>Babka</span><b>90 RON</b></li></ul>
+      <div class="coz-bar" id="coz-bar" hidden>
+        <p class="coz-bar-top"><b><span id="coz-bar-n">0</span> of <span id="coz-bar-t">200</span></b> cozonaci ordered</p>
+        <div class="coz-bar-track" id="coz-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0" aria-label="Cozonaci ordered out of the campaign target"><i></i></div>
+        <p class="coz-bar-note">Updated live, with every order.</p>
+      </div>
       <p class="coz-when">Orders until Wednesday, 16 December 2026</p>
       <div class="coz-ctas"><a class="btn btn-blue" href="#comanda">Order now</a><a class="btn btn-ghost" href="#cum">How it works</a></div>
     </div>
