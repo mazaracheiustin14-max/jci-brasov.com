@@ -1,0 +1,23 @@
+# Scanare de securitate OWASP ZAP, pasivă, pe site-ul publicat. Se pornește manual: Actions, „Securitate ZAP”, Run workflow.
+# Formularele nu se trimit (spider.postform și spider.processform oprite), ca să nu apară cereri false în baza de date.
+name: Securitate ZAP
+on:
+  workflow_dispatch:
+    inputs:
+      tinta:
+        description: Adresa scanată
+        default: https://jci-brasov.com
+permissions:
+  contents: read
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ inputs.tinta }}
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: raport-zap
+          cmd_options: '-m 2 -z "-config spider.postform=false -config spider.processform=false"'

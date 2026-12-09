@@ -1,0 +1,30 @@
+# Test de încărcare Grafana k6 pe paginile publice. Se pornește manual: Actions, „Stres k6”, Run workflow.
+# Atenție la plafonul Workers Free (100.000 de cereri pe zi): valorile implicite produc câteva mii de cereri.
+name: Stres k6
+on:
+  workflow_dispatch:
+    inputs:
+      vizitatori:
+        description: Vizitatori simultani la vârf (maximum 100)
+        default: "40"
+      secunde:
+        description: Durata vârfului, în secunde (maximum 180)
+        default: "60"
+permissions:
+  contents: read
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - run: k6 run src/tests/stres.k6.js --summary-export=rezumat-k6.json
+        env:
+          VIZITATORI: ${{ inputs.vizitatori }}
+          SECUNDE: ${{ inputs.secunde }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rezumat-k6
+          path: rezumat-k6.json
