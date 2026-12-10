@@ -14,7 +14,7 @@ P = os.path.join(ROOT, 'public') + '/'
 PRET = 50
 MAPS = 'https://share.google/p5r0pgFc3Oh4AcxTB'  # locația, linkul trimis de Iustin; același în worker/banca.js
 URL = 'https://jci-brasov.com/banca-dorintelor'
-DESC = 'Banca Dorințelor: eveniment de Crăciun pentru părinți și copii, sâmbătă 19 decembrie, de la ora 14:00, în clădirea istorică a sucursalei BCR din Zărnești.'
+DESC = 'Banca Dorințelor: pentru o singură zi, clădirea istorică a fostei sucursale BCR din Zărnești își redeschide ghișeele pentru familii, sâmbătă 19 decembrie, de la ora 14:00.'
 SERIF = "Arvo,'Roboto Slab',Georgia,serif"
 
 
@@ -81,7 +81,7 @@ def page():
              '      <details><summary>Cât costă biletul?</summary><p>Biletul este o donație de %d lei pentru fiecare adult, iar copiii intră gratuit. Donezi pe Revolut, după înscriere, sau în numerar, la intrare. '
              'Donațiile sunt colectate de JCI Brașov, prin președintele organizației, Iustin Mazarache.</p></details>\n'
              '      <details><summary>Trebuie să am cozonac comandat ca să vin?</summary>' % PRET)
-    s = sub1(s, '        <li>Primești confirmarea pe e-mail.</li>', '        <li>Primești confirmarea pe e-mail, cu biletul și codul QR.</li>')
+    # (textul listei din secțiunea de înscriere, inclusiv biletul și codul QR, vine acum direct din banca-sursa.html)
     s = sub1(s, '      <a class="btn g" href="https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs">Intră în comunitate</a>',
              '      <a class="btn g" href="https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs">Intră în comunitate</a>\n      <a class="btn g" href="%s" target="_blank" rel="noopener">Cum ajung la locație</a>' % MAPS)
     s = sub1(s, '        <a class="btn g" href="#ghisee">Ce găsești la bancă</a>',
