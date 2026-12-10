@@ -684,7 +684,7 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     click(x,'[data-act="install"]');await sleep(100);
     ok(prompted===1&&!x.window.document.getElementById('install'),'instalare: butonul cheama prompt() si elementul dispare');
     x=await mkx(w=>{Object.defineProperty(w.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'})});
-    ok(/Apăsați Partajare, apoi Adaugă pe ecranul principal\./.test(txt(x))&&!x.window.document.querySelector('[data-act="install"]'),'instalare: pe iPhone apare instructiunea, fara buton');
+    ok(/apăsați butonul de meniu din bara de adresă[\s\S]*Adaugă pe ecranul principal\./.test(txt(x))&&!x.window.document.querySelector('[data-act="install"]'),'instalare: pe iPhone apare instructiunea, fara buton');
     click(x,'[data-act="installhide"]');await sleep(60);
     ok(!x.window.document.getElementById('install'),'instalare: „Ascunde” il ascunde');
     x=await mkx(w=>{Object.defineProperty(w.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'});Object.defineProperty(w.navigator,'standalone',{value:true})});

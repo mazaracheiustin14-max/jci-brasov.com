@@ -97,7 +97,7 @@ Doar `/app` le încarcă; paginile publice nu. CSP: `manifest-src` și `worker-s
 Pentru instalare nu e nevoie de service worker (Chrome nu îl mai cere) și nu se pune niciun cache pe `/app`, ca să nu rămână date personale sau sesiuni pe telefon;
 singurul service worker e cel de notificări, descris mai jos. Elementul
 „Instalează aplicația” (`js/68-instalare.js`, din `.notice` și `.btn`) apare pe Director și Profil: buton cu `beforeinstallprompt` pe Android, instrucțiunea
-„Apăsați Partajare, apoi Adaugă pe ecranul principal” pe iPhone; se ascunde în `display-mode: standalone` și 30 de zile după „Ascunde”.
+instrucțiunea în 3 pași (meniul din bara de adresă Safari, Partajare, Adaugă pe ecranul principal) pe iPhone; se ascunde în `display-mode: standalone` și 30 de zile după „Ascunde”.
 Pe iPhone aplicația instalată are cookie-uri separate de Safari: omul intră o dată în ea cu e-mail și parolă.
 
 ## Notificări pe telefon (Web Push)

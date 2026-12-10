@@ -55,7 +55,7 @@ function pushHtml() {
   var what = "voturi și evenimente noi din filială" + (canRecruit() ? " și cereri noi de contactat" : "");
   if (st === "ios")
     txt =
-      "Notificările pe iPhone funcționează doar în aplicația instalată pe ecranul principal. Instalați mai întâi aplicația: apăsați Partajare, apoi Adaugă pe ecranul principal.";
+      "Notificările pe iPhone funcționează doar în aplicația instalată pe ecranul principal. Instalați mai întâi aplicația: în Safari, apăsați butonul de meniu din bara de adresă, apoi Partajare și Adaugă pe ecranul principal.";
   else if (st === "denied")
     txt = "Notificările sunt blocate în setările telefonului sau ale browserului. Permiteți-le de acolo, apoi reveniți aici.";
   else if (st === "on") {

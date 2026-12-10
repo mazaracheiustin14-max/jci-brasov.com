@@ -5767,7 +5767,7 @@ function installHtml() {
   if (!prompt && !instIos()) return "";
   return (
     '<div class="notice info" id="install"><b>Instalează aplicația</b><p style="margin-top:4px">' +
-    (prompt ? "Pictograma JIB pe ecranul principal deschide direct aplicația." : "Apăsați Partajare, apoi Adaugă pe ecranul principal.") +
+    (prompt ? "Pictograma JIB pe ecranul principal deschide direct aplicația." : '1. În Safari, apăsați butonul de meniu din bara de adresă (trei linii sau trei puncte).<br>2. Apăsați Partajare.<br>3. Derulați și alegeți Adaugă pe ecranul principal.<br>Dacă opțiunea lipsește, deschideți întâi pagina în Safari.') +
     '</p><div class="acts">' +
     (prompt ? '<button class="btn sm" data-act="install">Instalează aplicația</button>' : "") +
     '<button class="btn sm sec" data-act="installhide">Ascunde</button></div></div>'
@@ -5856,7 +5856,7 @@ function pushHtml() {
   var what = "voturi și evenimente noi din filială" + (canRecruit() ? " și cereri noi de contactat" : "");
   if (st === "ios")
     txt =
-      "Notificările pe iPhone funcționează doar în aplicația instalată pe ecranul principal. Instalați mai întâi aplicația: apăsați Partajare, apoi Adaugă pe ecranul principal.";
+      "Notificările pe iPhone funcționează doar în aplicația instalată pe ecranul principal. Instalați mai întâi aplicația: în Safari, apăsați butonul de meniu din bara de adresă, apoi Partajare și Adaugă pe ecranul principal.";
   else if (st === "denied")
     txt = "Notificările sunt blocate în setările telefonului sau ale browserului. Permiteți-le de acolo, apoi reveniți aici.";
   else if (st === "on") {
