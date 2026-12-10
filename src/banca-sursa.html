@@ -274,6 +274,7 @@ fieldset.fl{border:0;margin:0;padding:0}
 .dl dt{font-weight:700;color:var(--blue)}.dl dd{margin:0}
 details{border-bottom:1px solid var(--line);padding:16px 0}details:first-of-type{border-top:1px solid var(--line)}
 summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:28px}
+summary::-webkit-details-marker{display:none}summary::marker{content:""}
 summary::after{content:"+";color:var(--blue);font-size:22px;line-height:1}details[open] summary::after{content:"–"}
 details p{margin:10px 0 0;color:var(--mut)}
 @media(max-width:860px){.info .wrap{grid-template-columns:1fr}}
