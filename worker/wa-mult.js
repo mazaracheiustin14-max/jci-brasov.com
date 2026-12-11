@@ -23,7 +23,7 @@ export function waMultMessage(row) {
   const pr = String(row.wa_mult_prenume || "").trim();
   const salut = pr ? `Bună, ${pr}!` : "Bună ziua!";
   const semn = `Cu drag,\n${NUME_COMPLET[row.wa_mult_cui] || row.wa_mult_cui}, Echipa JCI Brașov`;
-  const urmator = `Te așteptăm la următorul nostru eveniment: Banca Dorințelor, sâmbătă, 19 decembrie, ora 14:00, la Zărnești, un eveniment caritabil pentru părinți și copii. Detalii și înscriere: ${LINK_BANCA}`;
+  const urmator = `Ce urmează?\n\nTe așteptăm la următorul nostru eveniment: Banca Dorințelor, sâmbătă, 19 decembrie, ora 14:00, la Zărnești, un eveniment caritabil pentru părinți și copii. Detalii și înscriere: ${LINK_BANCA}\n\nEști pregătit să intrăm împreună în spiritul Crăciunului? Dacă da, confirmă participarea.`;
   if (row.wa_mult_tip === "invitat") {
     return [
       `${salut} Îți mulțumim pentru timpul și implicarea ta la JCI Brașov Beyond the Initiative. Contribuția ta a dat greutate evenimentului, iar participanții ne-au transmis aprecierea lor.`,
