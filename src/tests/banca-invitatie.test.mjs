@@ -7,7 +7,7 @@ const e = buildBancaInvitatie({ nume: "Ana", token: tok });
 assert.equal(e.subject, "Câte Crăciunuri mai crede în Moș Crăciun?");
 assert.ok(e.html.includes(`https://jci-brasov.com/dezabonare/${tok}`) && e.text.includes(`/dezabonare/${tok}`));
 assert.ok(e.html.includes("Sucursala BCR, Zărnești") && !/fost(a|ei) b[aă]nc/i.test(e.html + e.text));
-assert.ok(e.html.includes("https://jci-brasov.com/assets/img/banca/email-banca-dorintelor-cec.jpg"));
+assert.ok(e.html.includes("https://jci-brasov.com/assets/img/banca/email-banca-dorintelor-cec.jpg?v=2"));
 assert.ok(e.html.includes("utm_content=cta#inscriere") && e.text.includes("#inscriere"));
 assert.ok(!/[·{}]|\$\{|undefined/.test(e.html.replace(/<style>[\s\S]*?<\/style>/, "")) && !/·|undefined/.test(e.text));
 assert.ok(e.html.includes("19 decembrie") && e.html.includes("16 decembrie") && e.html.includes("50 de lei"));

@@ -1,5 +1,5 @@
 // Invitația la Banca Dorințelor (19 decembrie 2026, Zărnești), după codul HTML trimis de Iustin pe 11 dec 2026.
-// Imaginea de sus (cecul cu „Depune o dorință. Retrage o amintire.”, 1200 x 800): public/assets/img/banca/email-banca-dorintelor-cec.jpg.
+// Imaginea de sus (decupată din afișul trimis de Iustin pe 11 dec 2026, 1200 x 800; ?v= se schimbă la fiecare înlocuire, Gmail ține imaginile în memorie): public/assets/img/banca/email-banca-dorintelor-cec.jpg.
 // Pleacă prin scriptul din Gmail al contului JCI (worker/invitatii.js, coada /api/invitatii/de-trimis), după reamintirea de feedback.
 // Setarea D1 `banca_inv_mod`: lipsă = oprit; `test` = doar adresele din `invit_test`; `live` = înscrișii confirmați la
 // Beyond the Initiative, cu adresă reală, nedezabonați. Coloana `inscrieri.banca_inv` ține data trimiterii.
@@ -54,7 +54,7 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
   <tr>
     <td style="padding:0;">
       <a href="https://jci-brasov.com/banca-dorintelor?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=banca-dorintelor&amp;utm_content=hero">
-        <img src="${img("hero", "banca/email-banca-dorintelor-cec.jpg")}" width="600" height="400" alt="Depune o dorință. Retrage o amintire. Cecul Băncii Dorințelor, aprobat de Moș Crăciun" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+        <img src="${img("hero", "banca/email-banca-dorintelor-cec.jpg?v=2")}" width="600" height="400" alt="Depune o dorință. Retrage o amintire. Cecul Băncii Dorințelor, aprobat de Moș Crăciun" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
       </a>
     </td>
   </tr>
