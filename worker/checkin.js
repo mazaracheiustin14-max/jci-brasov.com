@@ -5,6 +5,7 @@
 // PIN-ul (hash + sare) și secretul de semnare a sesiunii stau în D1, tabelul setari.
 
 import { handleWaInvit, handleReamintire } from "./wa-invit.js";
+import { handleWaMult } from "./wa-mult.js";
 import { handleApeluri, chestionarPage, chestionarSave } from "./apeluri.js";
 import { DOMENII, domClean, domLabel, parseTinte, ensureDomCols, syncVipDomenii, paidVipCond } from "./domenii.js";
 import { preallocVip, suggestK } from "./blitz-match.js";
@@ -335,6 +336,11 @@ export async function handleCheckin(request, env, url, overLimit) {
     return s ? handleWaInvit(request, env, url, s, H) : Response.redirect(`${url.origin}/checkin`, 302);
   }
 
+  if (p === "/checkin/multumiri" || p === "/checkin/multumiri/") {
+    const s = await staffSession(request, env);
+    return s ? handleWaMult(request, env, url, s, H) : Response.redirect(`${url.origin}/checkin`, 302);
+  }
+
   if (p === "/checkin/reamintire" || p === "/checkin/reamintire/") {
     const s = await staffSession(request, env);
     return s ? handleReamintire(request, env, url, s, H) : Response.redirect(`${url.origin}/checkin`, 302);
@@ -434,6 +440,8 @@ export async function handleCheckin(request, env, url, overLimit) {
     if (rem) return rem;
     const wa = await handleWaInvit(request, env, url, s, H);
     if (wa) return wa;
+    const wm = await handleWaMult(request, env, url, s, H);
+    if (wm) return wm;
     const ap = await handleApeluri(request, env, url, s, H);
     if (ap) return ap;
     return json({ error: "not found" }, 404);
@@ -757,6 +765,7 @@ function dashboardPage(s) {
 <a class="btn b-blue mt" href="/checkin/apeluri">Apeluri și contacte</a>
 <a class="btn b-green mt" href="/checkin/reamintire">Reamintire pe WhatsApp (azi)</a>
 <a class="btn b-ghost mt" href="/checkin/neconfirmate">Invitații pe WhatsApp</a>
+<a class="btn b-green mt" href="/checkin/multumiri">Mulțumiri pe WhatsApp</a>
 <a class="btn b-ghost mt" href="/checkin/blitz">Blitz Networking pe domenii</a>
 <a class="btn b-ghost mt" href="/api/echipa/export.csv">Descarcă lista de prezență (Excel)</a>
 <form method="POST" action="/api/echipa/logout"><button class="btn b-ghost mt" type="submit">Deconectare (${esc(s.who)})</button></form>`,

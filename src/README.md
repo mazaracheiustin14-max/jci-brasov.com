@@ -224,6 +224,11 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
   Formular (ultimul chestionar, online sau la apel, are `status_final = 'confirmat'`), Gmail (`primire_confirmata`) și Restul (nici una, nici alta), care primesc mesajul.
   Trimiterile noi se notează în `wa_spam_trimis` / `wa_spam_de` (cele din 19 nov rămân în `wa_invit_trimis`).
 
+## Mulțumiri pe WhatsApp (11 dec 2026)
+- Pagina `/checkin/multumiri` (PIN-ul echipei, buton verde în panoul /checkin, `?cine=Iustin|Alexandra|Daria`): trei liste de câte 33 de contacte, fiecare cu mesajul complet afișat și buton wa.me.
+  Date în `inscrieri` (`wa_mult_cui`, `wa_mult_prenume`, `wa_mult_tip` general/personal/invitat, `wa_mult_text`); apăsarea se marchează în `wa_mult_trimis` / `wa_mult_de` prin `/api/echipa/wa-mult-trimis`.
+  Cod: `worker/wa-mult.js` (textele sunt în `waMultMessage`); interfața e `public/assets/js/wa-invit.js` (nemodificat, ia ruta din `data-api`). Linkuri în mesaje: `/feedback` și `/beyond-multumim`.
+
 ## Stația de printare a ecusoanelor (25 nov 2026)
 - Pagina `/checkin/print` (PIN-ul echipei, buton în panoul /checkin), deschisă pe laptopul de la intrare, legat prin USB la imprimanta termică de etichete Printex X500 (100 x 70 mm).
 - Fiecare check-in cu loc în bloc intră în coadă (`inscrieri.ecuson_la` NULL). Pagina cere la 2 secunde `/api/echipa/print-next` (preluare atomică, `UPDATE ... RETURNING`), desenează ecusonul (cod, simbolul blocului, nume, domeniu și companie, mesele celor 6 runde, VIP cu chenar dublu) și apelează `window.print()`.
