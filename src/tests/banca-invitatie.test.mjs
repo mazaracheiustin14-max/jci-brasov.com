@@ -4,7 +4,8 @@ import { buildBancaInvitatie, BINV_BASE } from "../../worker/banca-invitatie.js"
 
 const tok = "a".repeat(32);
 const e = buildBancaInvitatie({ nume: "Ana", token: tok });
-assert.equal(e.subject, "Câte Crăciunuri mai crede în Moș Crăciun?");
+assert.equal(e.subject, "Moș Crăciun și-a deschis sucursală la Zărnești \u{1F385}");
+assert.ok(e.html.includes("Ne vedem la bancă,") && e.html.includes("Rezervați-vă locul la ghișeu") && e.html.includes("vin fiert și cozonac.&nbsp;") && !e.html.includes("Câte Crăciunuri"));
 assert.ok(e.html.includes(`https://jci-brasov.com/dezabonare/${tok}`) && e.text.includes(`/dezabonare/${tok}`));
 assert.ok(e.html.includes("Sucursala BCR, Zărnești") && !/fost(a|ei) b[aă]nc/i.test(e.html + e.text));
 assert.ok(e.html.includes("https://jci-brasov.com/assets/img/banca/email-banca-dorintelor-cec.jpg?v=2"));

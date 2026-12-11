@@ -2,12 +2,15 @@
 // Imaginea de sus (decupată din afișul trimis de Iustin pe 11 dec 2026, 1200 x 800; ?v= se schimbă la fiecare înlocuire, Gmail ține imaginile în memorie): public/assets/img/banca/email-banca-dorintelor-cec.jpg.
 // Pleacă prin scriptul din Gmail al contului JCI (worker/invitatii.js, coada /api/invitatii/de-trimis), după reamintirea de feedback.
 // Setarea D1 `banca_inv_mod`: lipsă = oprit; `test` = doar adresele din `invit_test`; `live` = înscrișii confirmați la
-// Beyond the Initiative, cu adresă reală, nedezabonați. Coloana `inscrieri.banca_inv` ține data trimiterii.
+// Beyond the Initiative cu acord de marketing, adresă reală, nedezabonați, neînscriși deja la Banca Dorințelor; `live-toti` = și cei fără acord.
+// Textul: cel trimis de Iustin pe 11 dec 2026, ora 15:52 (locația rămâne „sucursala BCR”, decizia lui din 8 dec). Coloana `inscrieri.banca_inv` ține data trimiterii.
 const SITE = "https://jci-brasov.com";
 export const BINV_BASE = 300000000; // id în coadă: -(BINV_BASE + id); sub mulțumiri (-5e8)
 
 export function buildBancaInvitatie(row, cid = false) {
-  const subject = "Câte Crăciunuri mai crede în Moș Crăciun?";
+  const subject = "Moș Crăciun și-a deschis sucursală la Zărnești \u{1F385}";
+  const titlu = "Moș Crăciun și-a deschis sucursală la Zărnești";
+  const pre = "Sâmbătă, 19 decembrie. Scrisori către Moș Crăciun, globulețe pictate, vin fiert și cozonac.";
   const img = (k, f) => (cid ? "cid:" + k : SITE + "/assets/img/" + f);
   const dez = row && row.token ? SITE + "/dezabonare/" + row.token : "mailto:contact@jci-brasov.com?subject=Dezabonare";
   const page = SITE + "/banca-dorintelor?utm_source=newsletter&utm_medium=email&utm_campaign=banca-dorintelor";
@@ -17,7 +20,7 @@ export function buildBancaInvitatie(row, cid = false) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<title>Câte Crăciunuri mai crede în Moș Crăciun?</title>
+<title>${titlu}</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Arvo:ital@0;1&display=swap" rel="stylesheet">
 <style>
   body{margin:0;padding:0;background:#EEF1F5;}
@@ -34,7 +37,7 @@ export function buildBancaInvitatie(row, cid = false) {
 
 <!-- Preheader (ascuns) -->
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#EEF1F5;">
-Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi și copiii voștri.&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+${pre}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
 </div>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EEF1F5" style="background:#EEF1F5;">
@@ -63,7 +66,7 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
   <tr>
     <td class="px" style="padding:44px 56px 8px 56px;">
       <p style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#0097D7;">Banca Dorințelor, sâmbătă, 19 decembrie</p>
-      <h1 class="h1" style="margin:0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:34px;line-height:42px;font-weight:800;color:#130F2D;">Câte Crăciunuri mai crede în Moș Crăciun?</h1>
+      <h1 class="h1" style="margin:0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:34px;line-height:42px;font-weight:800;color:#130F2D;">${titlu}</h1>
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;"><tr><td width="56" height="3" bgcolor="#EFC40F" style="background:#EFC40F;font-size:0;line-height:0;">&nbsp;</td></tr></table>
     </td>
   </tr>
@@ -71,9 +74,11 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
   <!-- TEXT EMOȚIONAL -->
   <tr>
     <td class="px" style="padding:24px 56px 0 56px;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:17px;line-height:28px;color:#2B2840;">
-      <p style="margin:0 0 18px 0;">Anul acesta ați construit, ați negociat, ați ținut lucrurile în mișcare. Iar acasă, cineva v-a așteptat de multe ori să terminați „încă un mail”.</p>
-      <p style="margin:0 0 18px 0;">Copiii noștri trăiesc acum Crăciunurile pe care le vor povesti peste 30 de ani. Și sunt doar câțiva ani în care încă mai cred în Moș Crăciun, cu toată inima.</p>
-      <p style="margin:0 0 18px 0;">Pe <strong style="color:#130F2D;">19 decembrie</strong>, sucursala BCR din Zărnești devine <strong style="color:#130F2D;">Banca Dorințelor</strong>. Vă invităm să vă luați o după-amiază liberă de la tot și s-o petreceți cu ei: ei cu pensula în mână, voi chiar alături.</p>
+      <p style="margin:0 0 18px 0;">Decembrie e luna în care toată lumea vrea ceva de la voi: închideri de an, termene, cadouri, liste. Și printre toate, copiii întreabă de trei ori pe zi când vine Moș Crăciun.</p>
+      <p style="margin:0 0 18px 0;">Sunt doar câțiva ani în care mai cred în el cu toată inima. Iar anii ăștia trec mai repede decât orice termen din calendar.</p>
+      <p style="margin:0 0 18px 0;">Așa că am deschis o bancă doar pentru ei. Pe <strong style="color:#130F2D;">19 decembrie</strong>, sucursala BCR din Zărnești devine <strong style="color:#130F2D;">Banca Dorințelor</strong>, iar ghișeele se deschid doar pentru cei mici.</p>
+      <p style="margin:0 0 18px 0;">Copiii își depun scrisoarea către Moș Crăciun și primesc chitanță cu ștampilă, apoi își pictează propriul globuleț. Voi vă ridicați cozonacul, luați un vin fiert și stați de vorbă cu alți părinți din comunitate.</p>
+      <p style="margin:0 0 18px 0;">O după-amiază fără mailuri și fără ședințe. Doar voi, copiii și cel mai neobișnuit ghișeu din Brașov.</p>
     </td>
   </tr>
 
@@ -84,7 +89,7 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
         <tr>
           <td width="3" bgcolor="#57BCBC" style="background:#57BCBC;font-size:0;line-height:0;">&nbsp;</td>
           <td style="padding:6px 0 6px 22px;font-family:Arvo,Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:30px;color:#130F2D;">
-            Peste ani, globulețul pictat de mâna lor va atârna tot în bradul vostru. Și o să vă amintiți exact ziua în care l-au făcut.
+            Peste ani, globulețul pictat de ei va atârna tot în bradul vostru. Și o să vă amintiți exact ziua în care l-au făcut.
           </td>
         </tr>
       </table>
@@ -139,9 +144,8 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F9FC" style="background:#F3F9FC;">
         <tr>
           <td style="padding:28px 30px;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;">
-            <h2 style="margin:0 0 10px 0;font-size:20px;line-height:28px;font-weight:800;color:#130F2D;">De ce vă rugăm să vă înscrieți din timp</h2>
-            <p style="margin:0 0 12px 0;font-size:16px;line-height:26px;color:#2B2840;">Pregătim atelierul cu grijă: câte un globuleț, o pensulă și un loc la masă pentru fiecare copil. Ne-am dori ca niciunul să nu aștepte deoparte în timp ce ceilalți pictează.</p>
-            <p style="margin:0;font-size:16px;line-height:26px;color:#2B2840;">Locurile sunt limitate, așa că v-am ruga să ne spuneți <strong style="color:#130F2D;">până miercuri, 16 decembrie</strong>, câți veniți și ce vârstă au copiii. Formularul durează un minut.</p>
+            <h2 style="margin:0 0 10px 0;font-size:20px;line-height:28px;font-weight:800;color:#130F2D;">Rezervați-vă locul la ghișeu</h2>
+            <p style="margin:0;font-size:16px;line-height:26px;color:#2B2840;">Pregătim atelierul pentru fiecare copil în parte: globuleț, pensulă și loc la masă. Înscrieți familia <strong style="color:#130F2D;">până miercuri, 16 decembrie</strong>, și ne ocupăm noi de restul.</p>
           </td>
         </tr>
       </table>
@@ -190,11 +194,11 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
   <!-- SEMNĂTURĂ + PS -->
   <tr>
     <td class="px" style="padding:34px 56px 44px 56px;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#2B2840;">
-      <p style="margin:0 0 4px 0;">Vă așteptăm cu drag, alături de toată familia,</p>
+      <p style="margin:0 0 4px 0;">Ne vedem la bancă,</p>
       <p style="margin:0;font-weight:800;color:#130F2D;">Alexandra Văcărețiu</p>
       <p style="margin:0;font-size:14px;color:#5A5770;">Vicepreședinte Marketing, JCI Brașov</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;"><tr><td height="1" bgcolor="#E3E6EE" style="background:#E3E6EE;font-size:0;line-height:0;">&nbsp;</td></tr></table>
-      <p style="margin:20px 0 0 0;font-size:15px;line-height:24px;"><strong style="color:#130F2D;">P.S.</strong> Ați comandat cozonac prin Dar din Dar? Îl ridicați tot acolo, de la Ghișeul de Retrageri. Un singur drum, două bucurii. Bifați asta în formular și vi-l pregătim.</p>
+      <p style="margin:20px 0 0 0;font-size:15px;line-height:24px;"><strong style="color:#130F2D;">P.S.</strong> Ați comandat cozonac prin Dar din Dar? Îl ridicați tot de acolo, de la Ghișeul de Retrageri. Bifați asta în formular și vi-l pregătim cu drag.</p>
     </td>
   </tr>
 
@@ -225,20 +229,29 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
 </table>
 </body>
 </html>`;
-  const text = ["Câte Crăciunuri mai crede în Moș Crăciun?", "",
-    "Anul acesta ați construit, ați negociat, ați ținut lucrurile în mișcare. Iar acasă, cineva v-a așteptat de multe ori să terminați „încă un mail”.", "",
-    "Copiii noștri trăiesc acum Crăciunurile pe care le vor povesti peste 30 de ani. Și sunt doar câțiva ani în care încă mai cred în Moș Crăciun, cu toată inima.", "",
-    "Pe 19 decembrie, sucursala BCR din Zărnești devine Banca Dorințelor. Vă invităm să vă luați o după-amiază liberă de la tot și s-o petreceți cu ei: ei cu pensula în mână, voi chiar alături.", "",
+  const text = [titlu, "",
+    "Decembrie e luna în care toată lumea vrea ceva de la voi: închideri de an, termene, cadouri, liste. Și printre toate, copiii întreabă de trei ori pe zi când vine Moș Crăciun.", "",
+    "Sunt doar câțiva ani în care mai cred în el cu toată inima. Iar anii ăștia trec mai repede decât orice termen din calendar.", "",
+    "Așa că am deschis o bancă doar pentru ei. Pe 19 decembrie, sucursala BCR din Zărnești devine Banca Dorințelor, iar ghișeele se deschid doar pentru cei mici.", "",
+    "Copiii își depun scrisoarea către Moș Crăciun și primesc chitanță cu ștampilă, apoi își pictează propriul globuleț. Voi vă ridicați cozonacul, luați un vin fiert și stați de vorbă cu alți părinți din comunitate.", "",
+    "O după-amiază fără mailuri și fără ședințe. Doar voi, copiii și cel mai neobișnuit ghișeu din Brașov.", "",
+    "Peste ani, globulețul pictat de ei va atârna tot în bradul vostru. Și o să vă amintiți exact ziua în care l-au făcut.", "",
     "Ce găsiți la bancă",
-    "01 Ghișeul de Depuneri: copiii își scriu scrisoarea către Moș Crăciun și primesc chitanță cu ștampilă.",
-    "02 Monetăria de globulețe: fiecare copil își pictează propriul globuleț și îl ia acasă.",
-    "03 Ghișeul de Retrageri: părinții ridică cozonacul comandat prin campania Dar din Dar.",
-    "04 Salonul Consiliului: un colț pentru adulți, cu vin fiert și discuții relaxate.", "",
+    "La intrare, fiecare copil își deschide propriul cont. Strânge câte o ștampilă la fiecare ghișeu, iar la ieșire îl așteaptă o surpriză.",
+    "01 Ghișeul de Depuneri: copiii își scriu scrisoarea către Moș Crăciun și o depun la ghișeu. Primesc chitanță cu ștampilă, ca la bancă.",
+    "02 Monetăria de globulețe: fiecare copil își pictează propriul globuleț și îl ia acasă, pentru bradul vostru. Materialele le pregătim noi.",
+    "03 Ghișeul de Retrageri: pentru părinți, ridicați cozonacul comandat prin campania Dar din Dar.",
+    "04 Salonul Consiliului: un colț pentru adulți, cu vin fiert și discuții relaxate cu alți antreprenori și părinți din comunitate.", "",
+    "Rezervați-vă locul la ghișeu",
+    "Pregătim atelierul pentru fiecare copil în parte: globuleț, pensulă și loc la masă. Înscrieți familia până miercuri, 16 decembrie, și ne ocupăm noi de restul.",
+    "Înscrieți familia: " + page + "&utm_content=text#inscriere",
+    "Biletul cu cod QR vă vine pe email imediat după înscriere.", "",
     "Când: sâmbătă, 19 decembrie, de la ora 14:00",
-    "Unde: Sucursala BCR, Zărnești, https://share.google/p5r0pgFc3Oh4AcxTB",
+    "Unde: Sucursala BCR, Zărnești",
+    "Cum ajungeți la locație: https://share.google/p5r0pgFc3Oh4AcxTB",
     "Contribuție: copiii intră gratuit. Pentru adulți, o donație de 50 de lei.", "",
-    "Locurile sunt limitate. Vă rugăm să vă înscrieți până miercuri, 16 decembrie:", page + "&utm_content=text#inscriere", "",
-    "Vă așteptăm cu drag, alături de toată familia,", "Alexandra Văcărețiu", "Vicepreședinte Marketing, JCI Brașov", "",
+    "Ne vedem la bancă,", "Alexandra Văcărețiu", "Vicepreședinte Marketing, JCI Brașov", "",
+    "P.S. Ați comandat cozonac prin Dar din Dar? Îl ridicați tot de acolo, de la Ghișeul de Retrageri. Bifați asta în formular și vi-l pregătim cu drag.", "",
     "contact@jci-brasov.com | +40 790 827 426 | jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
   const out = { subject, html, text };
   if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/banca/email-banca-dorintelor-cec.jpg" };
