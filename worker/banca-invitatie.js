@@ -1,4 +1,5 @@
 // Invitația la Banca Dorințelor (19 decembrie 2026, Zărnești), după codul HTML trimis de Iustin pe 11 dec 2026.
+// Imaginea de sus (cecul cu „Depune o dorință. Retrage o amintire.”, 1200 x 800): public/assets/img/banca/email-banca-dorintelor-cec.jpg.
 // Pleacă prin scriptul din Gmail al contului JCI (worker/invitatii.js, coada /api/invitatii/de-trimis), după reamintirea de feedback.
 // Setarea D1 `banca_inv_mod`: lipsă = oprit; `test` = doar adresele din `invit_test`; `live` = înscrișii confirmați la
 // Beyond the Initiative, cu adresă reală, nedezabonați. Coloana `inscrieri.banca_inv` ține data trimiterii.
@@ -53,7 +54,7 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
   <tr>
     <td style="padding:0;">
       <a href="https://jci-brasov.com/banca-dorintelor?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=banca-dorintelor&amp;utm_content=hero">
-        <img src="${img("hero", "banca/og-banca.jpg")}" width="600" alt="Banca Dorințelor – Crăciun în familie la Zărnești, 19 decembrie" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+        <img src="${img("hero", "banca/email-banca-dorintelor-cec.jpg")}" width="600" height="400" alt="Depune o dorință. Retrage o amintire. Cecul Băncii Dorințelor, aprobat de Moș Crăciun" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
       </a>
     </td>
   </tr>
@@ -240,6 +241,6 @@ Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi 
     "Vă așteptăm cu drag, alături de toată familia,", "Alexandra Văcărețiu", "Vicepreședinte Marketing, JCI Brașov", "",
     "contact@jci-brasov.com | +40 790 827 426 | jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
   const out = { subject, html, text };
-  if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/banca/og-banca.jpg" };
+  if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/banca/email-banca-dorintelor-cec.jpg" };
   return out;
 }
