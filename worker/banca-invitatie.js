@@ -7,7 +7,8 @@
 const SITE = "https://jci-brasov.com";
 export const BINV_BASE = 300000000; // id în coadă: -(BINV_BASE + id); sub mulțumiri (-5e8)
 
-export function buildBancaInvitatie(row, cid = false) {
+// web = true: aceeași invitație ca pagină (/banca-invitatie), pentru linkul din comunitatea de WhatsApp: fără dezabonare, cu previzualizare la distribuire.
+export function buildBancaInvitatie(row, cid = false, web = false) {
   const subject = "Moș Crăciun și-a deschis sucursală la Zărnești \u{1F385}";
   const titlu = "Moș Crăciun și-a deschis sucursală la Zărnești";
   const pre = "Sâmbătă, 19 decembrie. Scrisori către Moș Crăciun, globulețe pictate, vin fiert și cozonac.";
@@ -20,7 +21,7 @@ export function buildBancaInvitatie(row, cid = false) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<title>${titlu}</title>
+<title>${titlu}</title>${web ? `<meta name="robots" content="noindex"><meta name="description" content="${pre}"><meta property="og:type" content="website"><meta property="og:title" content="${titlu}"><meta property="og:description" content="${pre}"><meta property="og:url" content="${SITE}/banca-invitatie"><meta property="og:image" content="${SITE}/assets/img/banca/email-banca-dorintelor-cec.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="800"><link rel="icon" href="/favicon.ico">` : ""}
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Arvo:ital@0;1&display=swap" rel="stylesheet">
 <style>
   body{margin:0;padding:0;background:#EEF1F5;}
@@ -217,8 +218,8 @@ ${pre}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
         +40 790 827 426<br><a href="mailto:contact@jci-brasov.com" style="color:#C9CCE0;">contact@jci-brasov.com</a>
       </p>
       <p style="margin:0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#E6F4FB;">
-        Primiți acest email pentru că faceți parte din comunitatea JCI Brașov.<br>
-        <a href="${dez}" style="color:#E6F4FB;">Dezabonare</a>
+        ${web ? "Junior Chamber International Brașov" : `Primiți acest email pentru că faceți parte din comunitatea JCI Brașov.<br>
+        <a href="${dez}" style="color:#E6F4FB;">Dezabonare</a>`}
       </p>
     </td>
   </tr>
@@ -253,7 +254,7 @@ ${pre}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
     "Ne vedem la bancă,", "Alexandra Văcărețiu", "Vicepreședinte Marketing, JCI Brașov", "",
     "P.S. Ați comandat cozonac prin Dar din Dar? Îl ridicați tot de acolo, de la Ghișeul de Retrageri. Bifați asta în formular și vi-l pregătim cu drag.", "",
     "contact@jci-brasov.com | +40 790 827 426 | jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
-  const out = { subject, html, text };
+  const out = { subject, html: web ? html.replaceAll("utm_source=newsletter&amp;utm_medium=email", "utm_source=whatsapp&amp;utm_medium=comunitate") : html, text };
   if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/banca/email-banca-dorintelor-cec.jpg" };
   return out;
 }

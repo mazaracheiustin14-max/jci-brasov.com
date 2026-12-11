@@ -11,6 +11,7 @@ import { handleFeedback } from "./feedback.js";
 import { handleBanca } from "./banca.js";
 import { handleCozonaci } from "./cozonaci.js";
 import { buildMultumire } from "./multumire.js";
+import { buildBancaInvitatie } from "./banca-invitatie.js";
 import { EVENT, CAPACITY, DEADLINE, EMAIL_RE, countRegistrations, registerPerson } from "./inscriere-core.js";
 import { sendRegistration } from "./meta-capi.js";
 import { domClean, domLabel, parseTinte, ensureDomCols, syncVipDomenii, paidVipCond } from "./domenii.js";
@@ -127,6 +128,10 @@ async function route(request, env, ctx) {
     // E-mailul de mulțumire ca pagină, pentru distribuire pe WhatsApp (fără nume și fără dezabonare)
     if (url.pathname === "/beyond-multumim") {
       return new Response(buildMultumire({}, false, true).html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" } });
+    }
+    // Invitația la Banca Dorințelor ca pagină, pentru comunitatea de WhatsApp (11 dec 2026)
+    if (url.pathname === "/banca-invitatie") {
+      return new Response(buildBancaInvitatie({}, false, true).html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" } });
     }
     // Chestionarul de feedback de după eveniment (worker/feedback.js); paginile /feedback nu se indexează
     if (url.pathname === "/api/feedback" || url.pathname === "/api/feedback/nota") {

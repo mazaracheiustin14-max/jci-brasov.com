@@ -16,4 +16,7 @@ const c = buildBancaInvitatie({}, true);
 assert.ok(c.html.includes('src="cid:logo"') && c.html.includes('src="cid:hero"') && c.inline.hero.endsWith("email-banca-dorintelor-cec.jpg"));
 assert.ok(c.html.includes("mailto:contact@jci-brasov.com?subject=Dezabonare"));
 assert.ok(BINV_BASE < 500000000 && BINV_BASE > 100000000);
+const w = buildBancaInvitatie({}, false, true);
+assert.ok(!/ezabonare|Primiți acest email|undefined/.test(w.html) && w.html.includes("og:image") && w.html.includes("utm_source=whatsapp&amp;utm_medium=comunitate") && !w.html.includes("utm_source=newsletter"));
+assert.ok(e.html.includes("utm_source=newsletter") && !e.html.includes("og:image"));
 console.log("banca-invitatie: ok");

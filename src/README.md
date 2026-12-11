@@ -301,6 +301,7 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Invitația la Banca Dorințelor (11 dec 2026): `worker/banca-invitatie.js` (`buildBancaInvitatie`, după codul HTML trimis de Iustin), în coada
   `/api/invitatii/de-trimis` după reamintirea de feedback. Setarea `banca_inv_mod`: `test` (adresele din `invit_test`) `live-acord` (înscrișii confirmați
   la Beyond the Initiative cu acord de marketing, adresă reală, nedezabonați, neînscriși deja la Banca Dorințelor) sau `live-toti` (și cei fără acord). Coloana `inscrieri.banca_inv`: data trimiterii. Id în coadă: `-(300000000 + id)`.
+  Pagina `/banca-invitatie` (worker): aceeași invitație ca pagină web, fără dezabonare, pentru linkul din comunitatea de WhatsApp.
   Pentru a retrimite testul: `UPDATE inscrieri SET banca_inv=NULL WHERE email='...'`. Test: `src/tests/banca-invitatie.test.mjs`.
 - Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.
 
