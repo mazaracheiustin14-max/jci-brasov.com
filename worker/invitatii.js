@@ -9,6 +9,7 @@ import { paidVipCond } from "./domenii.js";
 import { buildMultumire, MULT_BASE } from "./multumire.js";
 import { buildFbReminder, FBR_BASE } from "./reamintire-feedback.js";
 import { pendingBanca, markBanca, BANCA_BASE } from "./banca.js";
+import { buildBancaInvitatie, BINV_BASE } from "./banca-invitatie.js";
 
 const EVENT = "beyond-2026";
 const SITE = "https://jci-brasov.com";
@@ -324,6 +325,19 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
       fr = fr.slice(0, BATCH);
       if (fr.length) return json({ mod: "fb-reamintire-" + fm, items: fr.map((x) => ({ id: -(FBR_BASE + x.id), email: x.email, nume: x.nume, ...buildFbReminder(x) })) });
     }
+    // Invitația la Banca Dorințelor (worker/banca-invitatie.js), după reamintirea de feedback.
+    // banca_inv_mod = test: doar adresele din invit_test; live: înscrișii confirmați, cu adresă reală, nedezabonați.
+    const bm = rows.length ? null : await setting(env, "banca_inv_mod");
+    if (bm === "test" || bm === "live") {
+      for (const c of ["banca_inv", "dezabonat"]) { try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN " + c + " TEXT").run(); } catch (e) { /* există */ } }
+      let br = (await env.DB.prepare(
+        "SELECT id, nume, email, token, status FROM inscrieri WHERE eveniment=? AND status IN ('confirmat','test') AND banca_inv IS NULL AND dezabonat IS NULL AND email LIKE '%_@_%._%' AND email NOT LIKE '%@invitatie.jci-brasov.com' ORDER BY id LIMIT 400"
+      ).bind(EVENT).all()).results || [];
+      if (bm === "test") br = br.filter((x) => allowed.includes(String(x.email).toLowerCase()));
+      else br = br.filter((x) => x.status === "confirmat");
+      br = br.slice(0, BATCH);
+      if (br.length) return json({ mod: "banca-invitatie-" + bm, items: br.map((x) => ({ id: -(BINV_BASE + x.id), email: x.email, nume: x.nume, ...buildBancaInvitatie(x, url.searchParams.get("v") === "2") })) });
+    }
     if (!rows.length && mod === "live" && (await setting(env, "invit_reamintire")) === "1") {
       try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN reamintire_trimisa TEXT").run(); } catch (e) { /* există */ }
       const rr = (await env.DB.prepare(
@@ -355,6 +369,10 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
   }
   if (id <= -MULT_BASE) {
     await env.DB.prepare("UPDATE inscrieri SET multumire_trimisa=? WHERE id=? AND multumire_trimisa IS NULL").bind(val, -id - MULT_BASE).run();
+    return json({ ok: true });
+  }
+  if (id <= -BINV_BASE) {
+    await env.DB.prepare("UPDATE inscrieri SET banca_inv=? WHERE id=? AND banca_inv IS NULL").bind(val, -id - BINV_BASE).run();
     return json({ ok: true });
   }
   if (id < 0) {

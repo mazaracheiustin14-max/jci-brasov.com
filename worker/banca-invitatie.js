@@ -1,0 +1,245 @@
+// Invitația la Banca Dorințelor (19 decembrie 2026, Zărnești), după codul HTML trimis de Iustin pe 11 dec 2026.
+// Pleacă prin scriptul din Gmail al contului JCI (worker/invitatii.js, coada /api/invitatii/de-trimis), după reamintirea de feedback.
+// Setarea D1 `banca_inv_mod`: lipsă = oprit; `test` = doar adresele din `invit_test`; `live` = înscrișii confirmați la
+// Beyond the Initiative, cu adresă reală, nedezabonați. Coloana `inscrieri.banca_inv` ține data trimiterii.
+const SITE = "https://jci-brasov.com";
+export const BINV_BASE = 300000000; // id în coadă: -(BINV_BASE + id); sub mulțumiri (-5e8)
+
+export function buildBancaInvitatie(row, cid = false) {
+  const subject = "Câte Crăciunuri mai crede în Moș Crăciun?";
+  const img = (k, f) => (cid ? "cid:" + k : SITE + "/assets/img/" + f);
+  const dez = row && row.token ? SITE + "/dezabonare/" + row.token : "mailto:contact@jci-brasov.com?subject=Dezabonare";
+  const page = SITE + "/banca-dorintelor?utm_source=newsletter&utm_medium=email&utm_campaign=banca-dorintelor";
+  const html = `<!DOCTYPE html>
+<html lang="ro" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Câte Crăciunuri mai crede în Moș Crăciun?</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Arvo:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:0;background:#EEF1F5;}
+  a{color:#0097D7;}
+  @media only screen and (max-width:620px){
+    .wrap{width:100% !important;}
+    .px{padding-left:24px !important;padding-right:24px !important;}
+    .h1{font-size:30px !important;line-height:36px !important;}
+    .stack{display:block !important;width:100% !important;}
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#EEF1F5;">
+
+<!-- Preheader (ascuns) -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#EEF1F5;">
+Sâmbătă, 19 decembrie, la Zărnești. O după-amiază de Crăciun pentru voi și copiii voștri.&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EEF1F5" style="background:#EEF1F5;">
+<tr><td align="center" style="padding:24px 12px;">
+
+<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" class="wrap" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;">
+
+  <!-- HEADER -->
+  <tr>
+    <td bgcolor="#130F2D" align="center" style="background:#130F2D;padding:22px 40px;">
+      <img src="${img("logo", "logo-jci-brasov-invers.png")}" alt="JCI Brașov" height="40" style="display:block;height:40px;width:auto;border:0;">
+    </td>
+  </tr>
+
+  <!-- HERO -->
+  <tr>
+    <td style="padding:0;">
+      <a href="https://jci-brasov.com/banca-dorintelor?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=banca-dorintelor&amp;utm_content=hero">
+        <img src="${img("hero", "banca/og-banca.jpg")}" width="600" alt="Banca Dorințelor – Crăciun în familie la Zărnești, 19 decembrie" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
+      </a>
+    </td>
+  </tr>
+
+  <!-- TITLU -->
+  <tr>
+    <td class="px" style="padding:44px 56px 8px 56px;">
+      <p style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#0097D7;">Banca Dorințelor, sâmbătă, 19 decembrie</p>
+      <h1 class="h1" style="margin:0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:34px;line-height:42px;font-weight:800;color:#130F2D;">Câte Crăciunuri mai crede în Moș Crăciun?</h1>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;"><tr><td width="56" height="3" bgcolor="#EFC40F" style="background:#EFC40F;font-size:0;line-height:0;">&nbsp;</td></tr></table>
+    </td>
+  </tr>
+
+  <!-- TEXT EMOȚIONAL -->
+  <tr>
+    <td class="px" style="padding:24px 56px 0 56px;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:17px;line-height:28px;color:#2B2840;">
+      <p style="margin:0 0 18px 0;">Anul acesta ați construit, ați negociat, ați ținut lucrurile în mișcare. Iar acasă, cineva v-a așteptat de multe ori să terminați „încă un mail”.</p>
+      <p style="margin:0 0 18px 0;">Copiii noștri trăiesc acum Crăciunurile pe care le vor povesti peste 30 de ani. Și sunt doar câțiva ani în care încă mai cred în Moș Crăciun, cu toată inima.</p>
+      <p style="margin:0 0 18px 0;">Pe <strong style="color:#130F2D;">19 decembrie</strong>, sucursala BCR din Zărnești devine <strong style="color:#130F2D;">Banca Dorințelor</strong>. Vă invităm să vă luați o după-amiază liberă de la tot și s-o petreceți cu ei: ei cu pensula în mână, voi chiar alături.</p>
+    </td>
+  </tr>
+
+  <!-- CITAT -->
+  <tr>
+    <td class="px" style="padding:14px 56px 8px 56px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="3" bgcolor="#57BCBC" style="background:#57BCBC;font-size:0;line-height:0;">&nbsp;</td>
+          <td style="padding:6px 0 6px 22px;font-family:Arvo,Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:30px;color:#130F2D;">
+            Peste ani, globulețul pictat de mâna lor va atârna tot în bradul vostru. Și o să vă amintiți exact ziua în care l-au făcut.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- CE FACE COPILUL -->
+  <tr>
+    <td class="px" style="padding:36px 56px 6px 56px;">
+      <h2 style="margin:0 0 6px 0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:22px;line-height:30px;font-weight:800;color:#130F2D;">Ce găsiți la bancă</h2>
+      <p style="margin:0 0 18px 0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;color:#5A5770;">La intrare, fiecare copil își deschide propriul cont. Strânge câte o ștampilă la fiecare ghișeu, iar la ieșire îl așteaptă o surpriză.</p>
+    </td>
+  </tr>
+  <tr>
+    <td class="px" style="padding:0 56px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;">
+        <tr>
+          <td valign="top" width="44" style="padding:16px 0;border-top:1px solid #E3E6EE;font-size:20px;font-weight:800;color:#0097D7;">01</td>
+          <td valign="top" style="padding:16px 0;border-top:1px solid #E3E6EE;">
+            <p style="margin:0;font-size:16px;font-weight:800;color:#130F2D;">Ghișeul de Depuneri</p>
+            <p style="margin:4px 0 0 0;font-size:15px;line-height:23px;color:#2B2840;">Copiii își scriu scrisoarea către Moș Crăciun și o depun la ghișeu. Primesc chitanță cu ștampilă, ca la bancă.</p>
+          </td>
+        </tr>
+        <tr>
+          <td valign="top" width="44" style="padding:16px 0;border-top:1px solid #E3E6EE;font-size:20px;font-weight:800;color:#0097D7;">02</td>
+          <td valign="top" style="padding:16px 0;border-top:1px solid #E3E6EE;">
+            <p style="margin:0;font-size:16px;font-weight:800;color:#130F2D;">Monetăria de globulețe</p>
+            <p style="margin:4px 0 0 0;font-size:15px;line-height:23px;color:#2B2840;">Atelier creativ în care fiecare copil își pictează propriul globuleț și îl ia acasă, pentru bradul vostru. Materialele le pregătim noi.</p>
+          </td>
+        </tr>
+        <tr>
+          <td valign="top" width="44" style="padding:16px 0;border-top:1px solid #E3E6EE;font-size:20px;font-weight:800;color:#0097D7;">03</td>
+          <td valign="top" style="padding:16px 0;border-top:1px solid #E3E6EE;">
+            <p style="margin:0;font-size:16px;font-weight:800;color:#130F2D;">Ghișeul de Retrageri</p>
+            <p style="margin:4px 0 0 0;font-size:15px;line-height:23px;color:#2B2840;">Pentru părinți: ridicați cozonacul comandat prin campania Dar din Dar.</p>
+          </td>
+        </tr>
+        <tr>
+          <td valign="top" width="44" style="padding:16px 0;border-top:1px solid #E3E6EE;border-bottom:1px solid #E3E6EE;font-size:20px;font-weight:800;color:#0097D7;">04</td>
+          <td valign="top" style="padding:16px 0;border-top:1px solid #E3E6EE;border-bottom:1px solid #E3E6EE;">
+            <p style="margin:0;font-size:16px;font-weight:800;color:#130F2D;">Salonul Consiliului</p>
+            <p style="margin:4px 0 0 0;font-size:15px;line-height:23px;color:#2B2840;">Un colț pentru adulți, cu vin fiert și discuții relaxate cu alți antreprenori și părinți din comunitate.</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- DE CE ACUM -->
+  <tr>
+    <td class="px" style="padding:40px 56px 0 56px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F9FC" style="background:#F3F9FC;">
+        <tr>
+          <td style="padding:28px 30px;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;">
+            <h2 style="margin:0 0 10px 0;font-size:20px;line-height:28px;font-weight:800;color:#130F2D;">De ce vă rugăm să vă înscrieți din timp</h2>
+            <p style="margin:0 0 12px 0;font-size:16px;line-height:26px;color:#2B2840;">Pregătim atelierul cu grijă: câte un globuleț, o pensulă și un loc la masă pentru fiecare copil. Ne-am dori ca niciunul să nu aștepte deoparte în timp ce ceilalți pictează.</p>
+            <p style="margin:0;font-size:16px;line-height:26px;color:#2B2840;">Locurile sunt limitate, așa că v-am ruga să ne spuneți <strong style="color:#130F2D;">până miercuri, 16 decembrie</strong>, câți veniți și ce vârstă au copiii. Formularul durează un minut.</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- CTA -->
+  <tr>
+    <td align="center" class="px" style="padding:34px 56px 10px 56px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td align="center" bgcolor="#0097D7" style="background:#0097D7;">
+            <a href="https://jci-brasov.com/banca-dorintelor?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=banca-dorintelor&amp;utm_content=cta#inscriere" style="display:inline-block;padding:18px 44px;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:17px;font-weight:800;color:#FFFFFF;text-decoration:none;letter-spacing:0.3px;mso-padding-alt:0;"><!--[if mso]><i style="letter-spacing:44px;mso-font-width:-100%;mso-text-raise:30pt;">&nbsp;</i><![endif]--><span style="mso-text-raise:15pt;">Înscrieți familia&nbsp;&rarr;</span><!--[if mso]><i style="letter-spacing:44px;mso-font-width:-100%;">&nbsp;</i><![endif]--></a>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:14px 0 0 0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#5A5770;">Biletul cu cod QR vă vine pe email imediat după înscriere.</p>
+    </td>
+  </tr>
+
+  <!-- DETALII -->
+  <tr>
+    <td class="px" style="padding:34px 56px 0 56px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:15px;line-height:23px;color:#2B2840;">
+        <tr>
+          <td class="stack" width="50%" valign="top" style="padding:0 12px 18px 0;">
+            <p style="margin:0;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#57BCBC;">Când</p>
+            <p style="margin:4px 0 0 0;font-weight:600;color:#130F2D;">Sâmbătă, 19 decembrie<br>de la ora 14:00</p>
+          </td>
+          <td class="stack" width="50%" valign="top" style="padding:0 0 18px 0;">
+            <p style="margin:0;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#57BCBC;">Unde</p>
+            <p style="margin:4px 0 0 0;font-weight:600;color:#130F2D;">Sucursala BCR, Zărnești</p>
+            <p style="margin:2px 0 0 0;"><a href="https://share.google/p5r0pgFc3Oh4AcxTB" style="color:#0097D7;font-size:14px;">Cum ajungeți la locație</a></p>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" valign="top" style="padding:0 0 4px 0;">
+            <p style="margin:0;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#57BCBC;">Contribuție</p>
+            <p style="margin:4px 0 0 0;"><strong style="color:#130F2D;">Copiii intră gratuit.</strong> Pentru adulți, o donație de 50 de lei.</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- SEMNĂTURĂ + PS -->
+  <tr>
+    <td class="px" style="padding:34px 56px 44px 56px;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:26px;color:#2B2840;">
+      <p style="margin:0 0 4px 0;">Vă așteptăm cu drag, alături de toată familia,</p>
+      <p style="margin:0;font-weight:800;color:#130F2D;">Alexandra Văcărețiu</p>
+      <p style="margin:0;font-size:14px;color:#5A5770;">Vicepreședinte Marketing, JCI Brașov</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;"><tr><td height="1" bgcolor="#E3E6EE" style="background:#E3E6EE;font-size:0;line-height:0;">&nbsp;</td></tr></table>
+      <p style="margin:20px 0 0 0;font-size:15px;line-height:24px;"><strong style="color:#130F2D;">P.S.</strong> Ați comandat cozonac prin Dar din Dar? Îl ridicați tot acolo, de la Ghișeul de Retrageri. Un singur drum, două bucurii. Bifați asta în formular și vi-l pregătim.</p>
+    </td>
+  </tr>
+
+  <!-- FOOTER -->
+  <tr>
+    <td bgcolor="#130F2D" style="background:#130F2D;background-image:linear-gradient(180deg,#130F2D 0%,#130F2D 55%,#0097D7 100%);padding:34px 40px 40px 40px;" align="center">
+      <img src="${img("logo", "logo-jci-brasov-invers.png")}" alt="JCI Brașov" height="32" style="display:block;height:32px;width:auto;border:0;margin:0 auto 18px auto;">
+      <p style="margin:0 0 10px 0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:14px;line-height:22px;color:#FFFFFF;">
+        <a href="https://chat.whatsapp.com/KAzFP6u8oMZDeslr1SfsNs" style="color:#FFFFFF;text-decoration:underline;">Comunitatea WhatsApp</a>
+        &nbsp;&nbsp;&nbsp;&nbsp;
+        <a href="https://www.instagram.com/jcibrasov" style="color:#FFFFFF;text-decoration:underline;">Instagram</a>
+        &nbsp;&nbsp;&nbsp;&nbsp;
+        <a href="https://www.facebook.com/share/1G4xX5D4Mi/" style="color:#FFFFFF;text-decoration:underline;">Facebook</a>
+      </p>
+      <p style="margin:0 0 14px 0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#C9CCE0;">
+        +40 790 827 426<br><a href="mailto:contact@jci-brasov.com" style="color:#C9CCE0;">contact@jci-brasov.com</a>
+      </p>
+      <p style="margin:0;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#E6F4FB;">
+        Primiți acest email pentru că faceți parte din comunitatea JCI Brașov.<br>
+        <a href="${dez}" style="color:#E6F4FB;">Dezabonare</a>
+      </p>
+    </td>
+  </tr>
+
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>`;
+  const text = ["Câte Crăciunuri mai crede în Moș Crăciun?", "",
+    "Anul acesta ați construit, ați negociat, ați ținut lucrurile în mișcare. Iar acasă, cineva v-a așteptat de multe ori să terminați „încă un mail”.", "",
+    "Copiii noștri trăiesc acum Crăciunurile pe care le vor povesti peste 30 de ani. Și sunt doar câțiva ani în care încă mai cred în Moș Crăciun, cu toată inima.", "",
+    "Pe 19 decembrie, sucursala BCR din Zărnești devine Banca Dorințelor. Vă invităm să vă luați o după-amiază liberă de la tot și s-o petreceți cu ei: ei cu pensula în mână, voi chiar alături.", "",
+    "Ce găsiți la bancă",
+    "01 Ghișeul de Depuneri: copiii își scriu scrisoarea către Moș Crăciun și primesc chitanță cu ștampilă.",
+    "02 Monetăria de globulețe: fiecare copil își pictează propriul globuleț și îl ia acasă.",
+    "03 Ghișeul de Retrageri: părinții ridică cozonacul comandat prin campania Dar din Dar.",
+    "04 Salonul Consiliului: un colț pentru adulți, cu vin fiert și discuții relaxate.", "",
+    "Când: sâmbătă, 19 decembrie, de la ora 14:00",
+    "Unde: Sucursala BCR, Zărnești, https://share.google/p5r0pgFc3Oh4AcxTB",
+    "Contribuție: copiii intră gratuit. Pentru adulți, o donație de 50 de lei.", "",
+    "Locurile sunt limitate. Vă rugăm să vă înscrieți până miercuri, 16 decembrie:", page + "&utm_content=text#inscriere", "",
+    "Vă așteptăm cu drag, alături de toată familia,", "Alexandra Văcărețiu", "Vicepreședinte Marketing, JCI Brașov", "",
+    "contact@jci-brasov.com | +40 790 827 426 | jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
+  const out = { subject, html, text };
+  if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/banca/og-banca.jpg" };
+  return out;
+}

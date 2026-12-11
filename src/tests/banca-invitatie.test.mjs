@@ -1,0 +1,18 @@
+// Invitația la Banca Dorințelor: conținut, dezabonare, imagini, fără puncte de mijloc.
+import assert from "node:assert/strict";
+import { buildBancaInvitatie, BINV_BASE } from "../../worker/banca-invitatie.js";
+
+const tok = "a".repeat(32);
+const e = buildBancaInvitatie({ nume: "Ana", token: tok });
+assert.equal(e.subject, "Câte Crăciunuri mai crede în Moș Crăciun?");
+assert.ok(e.html.includes(`https://jci-brasov.com/dezabonare/${tok}`) && e.text.includes(`/dezabonare/${tok}`));
+assert.ok(e.html.includes("Sucursala BCR, Zărnești") && !/fost(a|ei) b[aă]nc/i.test(e.html + e.text));
+assert.ok(e.html.includes("https://jci-brasov.com/assets/img/banca/og-banca.jpg"));
+assert.ok(e.html.includes("utm_content=cta#inscriere") && e.text.includes("#inscriere"));
+assert.ok(!/[·{}]|\$\{|undefined/.test(e.html.replace(/<style>[\s\S]*?<\/style>/, "")) && !/·|undefined/.test(e.text));
+assert.ok(e.html.includes("19 decembrie") && e.html.includes("16 decembrie") && e.html.includes("50 de lei"));
+const c = buildBancaInvitatie({}, true);
+assert.ok(c.html.includes('src="cid:logo"') && c.html.includes('src="cid:hero"') && c.inline.hero.endsWith("og-banca.jpg"));
+assert.ok(c.html.includes("mailto:contact@jci-brasov.com?subject=Dezabonare"));
+assert.ok(BINV_BASE < 500000000 && BINV_BASE > 100000000);
+console.log("banca-invitatie: ok");
