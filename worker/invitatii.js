@@ -326,9 +326,9 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
       if (fr.length) return json({ mod: "fb-reamintire-" + fm, items: fr.map((x) => ({ id: -(FBR_BASE + x.id), email: x.email, nume: x.nume, ...buildFbReminder(x) })) });
     }
     // Invitația la Banca Dorințelor (worker/banca-invitatie.js), după reamintirea de feedback.
-    // banca_inv_mod = test: doar adresele din invit_test; live: înscrișii confirmați cu acord de marketing; live-toti: și cei fără acord.
+    // banca_inv_mod = test: doar adresele din invit_test; live-acord: înscrișii confirmați cu acord de marketing; live-toti: și cei fără acord.
     const bm = rows.length ? null : await setting(env, "banca_inv_mod");
-    if (bm === "test" || bm === "live" || bm === "live-toti") {
+    if (bm === "test" || bm === "live-acord" || bm === "live-toti") {
       for (const c of ["banca_inv", "dezabonat"]) { try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN " + c + " TEXT").run(); } catch (e) { /* există */ } }
       let br = (await env.DB.prepare(
         "SELECT id, nume, email, token, status, acord_marketing FROM inscrieri WHERE eveniment=? AND status IN ('confirmat','test') AND banca_inv IS NULL AND dezabonat IS NULL AND email LIKE '%_@_%._%' AND email NOT LIKE '%@invitatie.jci-brasov.com' ORDER BY id LIMIT 400"

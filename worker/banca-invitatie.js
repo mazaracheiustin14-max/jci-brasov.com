@@ -1,7 +1,7 @@
 // Invitația la Banca Dorințelor (19 decembrie 2026, Zărnești), după codul HTML trimis de Iustin pe 11 dec 2026.
 // Imaginea de sus (decupată din afișul trimis de Iustin pe 11 dec 2026, 1200 x 800; ?v= se schimbă la fiecare înlocuire, Gmail ține imaginile în memorie): public/assets/img/banca/email-banca-dorintelor-cec.jpg.
 // Pleacă prin scriptul din Gmail al contului JCI (worker/invitatii.js, coada /api/invitatii/de-trimis), după reamintirea de feedback.
-// Setarea D1 `banca_inv_mod`: lipsă = oprit; `test` = doar adresele din `invit_test`; `live` = înscrișii confirmați la
+// Setarea D1 `banca_inv_mod`: lipsă = oprit; `test` = doar adresele din `invit_test`; `live-acord` = înscrișii confirmați la
 // Beyond the Initiative cu acord de marketing, adresă reală, nedezabonați, neînscriși deja la Banca Dorințelor; `live-toti` = și cei fără acord.
 // Textul: cel trimis de Iustin pe 11 dec 2026, ora 15:52 (locația rămâne „sucursala BCR”, decizia lui din 8 dec). Coloana `inscrieri.banca_inv` ține data trimiterii.
 const SITE = "https://jci-brasov.com";

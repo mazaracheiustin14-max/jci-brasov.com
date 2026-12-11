@@ -299,7 +299,7 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
   după mulțumiri. Setarea `fb_reamintire_mod`: `test` (adresele din `invit_test`) sau `live` (cei cu `multumire_trimisa`, nedezabonați).
   Coloana `inscrieri.fb_reamintire`: data trimiterii sau `exclus: ...` (cei care au completat și și-au lăsat numele, echipa). Id în coadă: `-(700000000 + id)`.
 - Invitația la Banca Dorințelor (11 dec 2026): `worker/banca-invitatie.js` (`buildBancaInvitatie`, după codul HTML trimis de Iustin), în coada
-  `/api/invitatii/de-trimis` după reamintirea de feedback. Setarea `banca_inv_mod`: `test` (adresele din `invit_test`) `live` (înscrișii confirmați
+  `/api/invitatii/de-trimis` după reamintirea de feedback. Setarea `banca_inv_mod`: `test` (adresele din `invit_test`) `live-acord` (înscrișii confirmați
   la Beyond the Initiative cu acord de marketing, adresă reală, nedezabonați, neînscriși deja la Banca Dorințelor) sau `live-toti` (și cei fără acord). Coloana `inscrieri.banca_inv`: data trimiterii. Id în coadă: `-(300000000 + id)`.
   Pentru a retrimite testul: `UPDATE inscrieri SET banca_inv=NULL WHERE email='...'`. Test: `src/tests/banca-invitatie.test.mjs`.
 - Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.
