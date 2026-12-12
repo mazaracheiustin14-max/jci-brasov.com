@@ -9,6 +9,7 @@ const SITE = "https://jci-brasov.com";
 const JS_VERSION = "3";
 const LINK_EVENIMENT = `${SITE}/beyond-multumim`;
 const LINK_BANCA = `${SITE}/banca-dorintelor`;
+const LINK_COZONACI = `${SITE}/cozonaci`;
 const CUI = ["Iustin", "Alexandra", "Daria"];
 const NUME_COMPLET = { Iustin: "Iustin Mazarache", Alexandra: "Alexandra Văcărețiu", Daria: "Daria Bica" };
 const TIPURI = { general: "Mesaj de mulțumire", personal: "Mesaj de mulțumire", invitat: "Invitat sau partener" };
@@ -21,21 +22,24 @@ async function ensureCols(env) {
 
 export function waMultMessage(row) {
   const pr = String(row.wa_mult_prenume || "").trim();
-  const salut = pr ? `Bună, ${pr}!` : "Bună ziua!";
   const semn = `Cu drag,\n${NUME_COMPLET[row.wa_mult_cui] || row.wa_mult_cui}, Echipa JCI Brașov`;
-  const urmator = `Ce urmează?\n\nTe așteptăm la următorul nostru eveniment: Banca Dorințelor, sâmbătă, 19 decembrie, ora 14:00, la Zărnești, un eveniment caritabil pentru părinți și copii. Detalii și înscriere: ${LINK_BANCA}\n\nEști pregătit să intrăm împreună în spiritul Crăciunului? Dacă da, confirmă participarea.`;
+  // Textul de mai jos, cu tot cu emoticoane, este al lui Iustin (trimis pe 12 dec 2026); nu se rescrie.
+  const urmator = [
+    "Ce urmează?",
+    `🎄 Te așteptăm la următorul nostru eveniment: Banca Dorințelor, sâmbătă, 19 decembrie, ora 14:00, la Zărnești. Este un eveniment caritabil pentru părinți și copii. Detalii și înscriere:\n${LINK_BANCA}`,
+    `🎁 Anul acesta, cozonacul de pe mesele voastre vine cu o etichetă specială. Prin campania Dar din Dar, cozonacul pe care îl comandați face un copil fericit. Mai multe detalii aici:\n${LINK_COZONACI}`,
+    "Ești pregătit/a să intrăm împreună în spiritul Crăciunului? Dacă da, confirmă participarea! ✨",
+  ].join("\n\n");
   if (row.wa_mult_tip === "invitat") {
     return [
-      `${salut} Îți mulțumim pentru timpul și implicarea ta la JCI Brașov Beyond the Initiative. Contribuția ta a dat greutate evenimentului, iar participanții ne-au transmis aprecierea lor.`,
+      `${pr ? `Bună, ${pr}!` : "Bună ziua!"} 👋 Îți mulțumim pentru timpul și implicarea ta la JCI Brașov Beyond the Initiative. Contribuția ta a dat greutate evenimentului, iar participanții ne-au transmis aprecierea lor.`,
       `Înregistrările panelurilor sunt aici: ${LINK_EVENIMENT}`,
       urmator,
       semn,
     ].join("\n\n");
   }
-  // Text unic pentru toți participanții (cerut de Iustin pe 11 dec 2026): doar mulțumire, fără cerere de feedback;
-  // asumă ce a mers și ce nu, pe baza chestionarelor primite, și invită la următorul eveniment.
   return [
-    `${salut} Îți mulțumim că ai fost alături de noi pe 26 noiembrie, la JCI Brașov Beyond the Initiative.`,
+    `${pr ? `Bună, ${pr}!` : "Bună ziua!"} 👋 Îți mulțumim că ai fost alături de noi pe 26 noiembrie, la JCI Brașov Beyond the Initiative.`,
     "Am citit cu atenție toate părerile primite după eveniment. Ne bucură că panelurile, invitații și sesiunile de Blitz Networking au fost apreciate și că mulți dintre voi ați plecat cu contacte noi.",
     "Ne asumăm și ce nu a mers: programul a depășit orele anunțate, ritmul a fost pe alocuri lent, iar partea tehnică și așezarea meselor au avut sincope. Le corectăm la evenimentele următoare.",
     urmator,
