@@ -32,10 +32,15 @@ export function waMultMessage(row) {
   ].join("\n\n");
   // Înscriși care nu au ajuns la eveniment (12 dec 2026): fără paragrafele despre păreri, cu aceleași două linkuri.
   if (row.wa_mult_tip === "absent") {
+    // Textul, cu tot cu emoticoane, este al lui Iustin (12 dec 2026, a doua variantă); nu se rescrie.
     return [
-      `${pr ? `Bună, ${pr}!` : "Bună ziua!"} 👋 Ne-a părut rău că nu ai putut fi alături de noi pe 26 noiembrie, la JCI Brașov Beyond the Initiative. Sperăm să ne vedem la evenimentele următoare.`,
-      urmator,
-      semn,
+      `${pr ? `Bună, ${pr}!` : "Bună ziua!"} 👋`,
+      "Ne-a părut rău că nu ai putut fi alături de noi pe 26 noiembrie, la JCI Brașov Beyond the Initiative. Sperăm să ne vedem la evenimentele următoare.",
+      "Ce urmează?",
+      `🎄 Banca Dorințelor, sâmbătă, 19 decembrie, ora 14:00, la Zărnești\nEști părinte? Vino cu cel mic la un atelier de creație de Crăciun și petreceți o după-amiază împreună, creând globuri de Crăciun și amintiri. Este un eveniment caritabil, deci bucuria se dă mai departe. Detalii și înscriere:\n${LINK_BANCA}`,
+      `🎁 Dar din Dar\nAnul acesta, cozonacul de pe masa ta de sărbători poate avea o etichetă specială. Fiecare cozonac comandat prin campania Dar din Dar face un copil fericit. Mai multe detalii aici:\n${LINK_COZONACI}`,
+      "Ești pregătit/ă să intrăm împreună în spiritul Crăciunului? Dacă da, confirmă participarea! ✨",
+      `Cu drag,\n${NUME_COMPLET[row.wa_mult_cui] || row.wa_mult_cui}\nEchipa JCI Brașov`,
     ].join("\n\n");
   }
   if (row.wa_mult_tip === "invitat") {
