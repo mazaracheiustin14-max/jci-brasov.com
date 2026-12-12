@@ -228,6 +228,7 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Pagina `/checkin/multumiri` (PIN-ul echipei, buton verde în panoul /checkin, `?cine=Iustin|Alexandra|Daria`): trei liste de câte 33 de contacte, fiecare cu mesajul complet afișat și buton wa.me.
   Date în `inscrieri` (`wa_mult_cui`, `wa_mult_prenume`, `wa_mult_tip` general/personal/invitat, `wa_mult_text`); apăsarea se marchează în `wa_mult_trimis` / `wa_mult_de` prin `/api/echipa/wa-mult-trimis`.
   Cod: `worker/wa-mult.js` (textele sunt în `waMultMessage`); interfața e `public/assets/js/wa-invit.js` (nemodificat, ia ruta din `data-api`). Linkuri în mesaje: `/feedback` și `/beyond-multumim`.
+  Din 12 dec 2026 există și tipul `absent` (înscriși care nu au fost scanați la intrare, 58 de contacte împărțite la cei trei): mesaj fără paragrafele despre păreri, cu linkurile `/banca-dorintelor` și `/cozonaci`.
 
 ## Stația de printare a ecusoanelor (25 nov 2026)
 - Pagina `/checkin/print` (PIN-ul echipei, buton în panoul /checkin), deschisă pe laptopul de la intrare, legat prin USB la imprimanta termică de etichete Printex X500 (100 x 70 mm).

@@ -12,7 +12,7 @@ const LINK_BANCA = `${SITE}/banca-dorintelor`;
 const LINK_COZONACI = `${SITE}/cozonaci`;
 const CUI = ["Iustin", "Alexandra", "Daria"];
 const NUME_COMPLET = { Iustin: "Iustin Mazarache", Alexandra: "Alexandra Văcărețiu", Daria: "Daria Bica" };
-const TIPURI = { general: "Mesaj de mulțumire", personal: "Mesaj de mulțumire", invitat: "Invitat sau partener" };
+const TIPURI = { general: "Mesaj de mulțumire", personal: "Mesaj de mulțumire", invitat: "Invitat sau partener", absent: "Înscris, nu a participat" };
 
 async function ensureCols(env) {
   for (const col of ["wa_mult_cui TEXT", "wa_mult_prenume TEXT", "wa_mult_tip TEXT", "wa_mult_text TEXT", "wa_mult_trimis TEXT", "wa_mult_de TEXT"]) {
@@ -30,6 +30,14 @@ export function waMultMessage(row) {
     `🎁 Anul acesta, cozonacul de pe mesele voastre vine cu o etichetă specială. Prin campania Dar din Dar, cozonacul pe care îl comandați face un copil fericit. Mai multe detalii aici:\n${LINK_COZONACI}`,
     "Ești pregătit/a să intrăm împreună în spiritul Crăciunului? Dacă da, confirmă participarea! ✨",
   ].join("\n\n");
+  // Înscriși care nu au ajuns la eveniment (12 dec 2026): fără paragrafele despre păreri, cu aceleași două linkuri.
+  if (row.wa_mult_tip === "absent") {
+    return [
+      `${pr ? `Bună, ${pr}!` : "Bună ziua!"} 👋 Ne-a părut rău că nu ai putut fi alături de noi pe 26 noiembrie, la JCI Brașov Beyond the Initiative. Sperăm să ne vedem la evenimentele următoare.`,
+      urmator,
+      semn,
+    ].join("\n\n");
+  }
   if (row.wa_mult_tip === "invitat") {
     return [
       `${pr ? `Bună, ${pr}!` : "Bună ziua!"} 👋 Îți mulțumim pentru timpul și implicarea ta la JCI Brașov Beyond the Initiative. Contribuția ta a dat greutate evenimentului, iar participanții ne-au transmis aprecierea lor.`,
