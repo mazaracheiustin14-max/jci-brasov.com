@@ -334,6 +334,7 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - Test: `node --no-warnings src/tests/banca.test.mjs`. De actualizat manual: `worker/kb.js` și `llms.txt`.
 
 ## Dar din Dar, comenzile de cozonaci (8 dec 2026)
+- 13 dec 2026: punctele de preluare din Brașov sunt publicate (Strada N.D. Cocea nr. 5, 7:00 - 16:00; Strada Graurului nr. 11, 18:00 - 21:00, cu linkuri Google Maps) în `T`, `worker/cozonaci.js`, `worker/kb.js` și `llms.txt`.
 - Pagina `/cozonaci` (RO/EN) are formular de comandă (`#comanda`): nume, telefon, e-mail opțional, bucăți din fiecare sortiment, punct de preluare, plată, acord.
   Butoanele „Comandă” de la sortimente pun o bucată în formular. Textele sunt în `T`, formularul în `main_html`, logica în `assets/js/cozonaci.js` (fără script inline).
 - Date stabilite de Iustin: comenzi până pe 16 decembrie 2026 inclusiv; distribuire din 16 decembrie; 19 decembrie, punct de preluare la Zărnești; punctul din Brașov urmează

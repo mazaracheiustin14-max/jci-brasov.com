@@ -53,7 +53,7 @@ assert.equal((await go("/cozonaci/comanda/" + "0".repeat(32))).status, 404);
 r = await post("/api/cozonaci", { ...ok, lang: "en", nume: "John Smith", email: "John@Example.com", simplu: "0", babka: "3", preluare: "brasov", plata: "numerar" });
 const tok2 = r.headers.get("Location").match(/[a-f0-9]{32}/)[0];
 t = await (await go("/cozonaci/comanda/" + tok2)).text();
-assert.ok(t.includes("270 RON") && t.includes("Brașov, pick-up point to be announced") && t.includes("cash on collection"));
+assert.ok(t.includes("270 RON") && t.includes("Strada Graurului nr. 11") && t.includes("maps.app.goo.gl") && t.includes("cash on collection"));
 // panoul: doar pentru echipă
 r = await go("/checkin/cozonaci"); assert.equal(r.status, 302);
 r = await go("/checkin/cozonaci", { headers: { Cookie: cookie } }); t = await r.text();

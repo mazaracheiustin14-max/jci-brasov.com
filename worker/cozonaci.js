@@ -18,7 +18,7 @@ const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za
 const L = {
   ro: {
     page: "/cozonaci", simplu: "Cozonac simplu", babka: "Babka", cur: "lei",
-    loc: { zarnesti: "Zărnești, sâmbătă, 19 decembrie", brasov: "Brașov, punct de preluare care va fi comunicat" },
+    loc: { zarnesti: "Zărnești, sâmbătă, 19 decembrie", brasov: "Brașov: 7:00 - 16:00 pe Strada N.D. Cocea nr. 5, 18:00 - 21:00 pe Strada Graurului nr. 11" },
     e_nume: "Numele lipsește.", e_tel: "Numărul de telefon nu este complet.", e_email: "Adresa de e-mail nu este validă.",
     e_cant: "Alege cel puțin un cozonac.", e_max: `Se pot comanda cel mult ${MAX} bucăți dintr-un sortiment. Pentru comenzi mai mari, sună-ne la +40 790 827 426.`,
     e_acord: "Este nevoie de acordul pentru prelucrarea datelor.", e_save: "Comanda nu a putut fi salvată. Încearcă din nou peste câteva minute sau scrie-ne la contact@jci-brasov.com.",
@@ -27,12 +27,12 @@ const L = {
     pay_btn: "Plătește pe Revolut", pay_rev: "La detaliile plății scrie „Dar din Dar” și numele de pe comandă, ca să o putem confirma.",
     pay_cash: "Ai ales plata în numerar, la preluare. Dacă preferi, poți plăti și pe Revolut, cu mențiunea „Dar din Dar” și numele de pe comandă.",
     pick: "PRELUARE", pick_z: "Sâmbătă, 19 decembrie, cozonacii se ridică de la punctul de preluare din Zărnești. Detaliile îți sunt comunicate la numărul de telefon din comandă.",
-    pick_b: "Punctul de preluare din Brașov îți va fi comunicat la numărul de telefon din comandă. Distribuirea începe din 16 decembrie.",
+    pick_b: "Distribuirea începe din 16 decembrie. Strada N.D. Cocea nr. 5, 7:00 - 16:00: <a href=\"https://maps.app.goo.gl/scCSPpeNXfTH3U3q8?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">vezi pe hartă</a>. Strada Graurului nr. 11, 18:00 - 21:00: <a href=\"https://maps.app.goo.gl/KhMfmg4RZEjTsfvC7?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">vezi pe hartă</a>.",
     done: "Cozonacii au fost predați. Mulțumim.", keep: "Păstrează această pagină: aici vezi oricând starea comenzii.", back: "Înapoi la campanie", q: "Întrebări: +40 790 827 426",
   },
   en: {
     page: "/en/cozonaci", simplu: "Classic cozonac", babka: "Babka", cur: "RON",
-    loc: { zarnesti: "Zărnești, Saturday, 19 December", brasov: "Brașov, pick-up point to be announced" },
+    loc: { zarnesti: "Zărnești, Saturday, 19 December", brasov: "Brașov: 7:00 - 16:00 at Strada N.D. Cocea nr. 5, 18:00 - 21:00 at Strada Graurului nr. 11" },
     e_nume: "Your name is missing.", e_tel: "The phone number is incomplete.", e_email: "The email address is not valid.",
     e_cant: "Please choose at least one loaf.", e_max: `You can order up to ${MAX} of each. For larger orders, call us on +40 790 827 426.`,
     e_acord: "We need your consent to process your data.", e_save: "The order could not be saved. Please try again in a few minutes or write to contact@jci-brasov.com.",
@@ -41,7 +41,7 @@ const L = {
     pay_btn: "Pay with Revolut", pay_rev: "In the payment note, write “Dar din Dar” and the name on the order, so that we can confirm it.",
     pay_cash: "You chose to pay in cash on collection. If you prefer, you can also pay with Revolut, with the note “Dar din Dar” and the name on the order.",
     pick: "COLLECTION", pick_z: "On Saturday, 19 December, orders are collected from the pick-up point in Zărnești. We will send the details to the phone number on the order.",
-    pick_b: "We will send the Brașov pick-up point to the phone number on the order. Distribution starts on 16 December.",
+    pick_b: "Distribution starts on 16 December. Strada N.D. Cocea nr. 5, 7:00 - 16:00: <a href=\"https://maps.app.goo.gl/scCSPpeNXfTH3U3q8?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">view on map</a>. Strada Graurului nr. 11, 18:00 - 21:00: <a href=\"https://maps.app.goo.gl/KhMfmg4RZEjTsfvC7?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">view on map</a>.",
     done: "The order has been handed over. Thank you.", keep: "Keep this page: you can check the status of your order here at any time.", back: "Back to the campaign", q: "Questions: +40 790 827 426",
   },
 };
