@@ -5971,13 +5971,15 @@ function vCampEdit() {
   h += inp("ce_sub", "Subiect", e.subiect, "text", "ce_sub", 'maxlength="150" ' + ro);
   if (e.html) {
     h +=
-      '<div class="notice info">E-mailul este scris complet, cu titlu, imagini și butoane, și pleacă exact așa. Cum arată se vede în e-mailul de test. Linkul de dezabonare îl adaugă sistemul.</div>';
+      '<div class="notice info">E-mailul este scris complet, cu titlu, imagini și butoane, și pleacă exact așa. Linkul de dezabonare îl adaugă sistemul.</div>';
+    if (w) h += '<div class="acts" style="margin-top:0"><button class="btn" data-act="ctprev"' + dis + ">Vezi cum arată</button></div>";
     h += ctArea("ce_html", "Codul e-mailului (se poate corecta direct aici)", e.html, 30000, !w);
     if (w) h += '<div class="acts"><button class="btn sm sec" data-act="ctnohtml"' + dis + ">Renunț la acest cod și scriu text simplu</button></div>";
   } else {
     h += ctArea("ce_corp", "Text (fără salut și fără semnătură, le adaugă șablonul)", e.corp, 6000, !w);
     h += inp("ce_bt", "Textul butonului (opțional)", e.butonText, "text", "ce_bt", 'maxlength="40" ' + ro);
     h += inp("ce_bu", "Linkul butonului (opțional, începe cu https://)", e.butonUrl, "url", "ce_bu", 'maxlength="300" ' + ro);
+    if (w) h += '<div class="acts"><button class="btn" data-act="ctprev"' + dis + ">Vezi cum arată</button></div>";
   }
   if (!w) return h;
   if (ai) {
@@ -5989,9 +5991,7 @@ function vCampEdit() {
   h +=
     '<div class="acts" style="margin-top:0"><button class="btn" data-act="ctsave"' +
     dis +
-    '>Salvează</button><button class="btn" data-act="ctprev"' +
-    dis +
-    '>Vezi cum arată</button><button class="btn sec" data-act="cttest"' +
+    '>Salvează</button><button class="btn sec" data-act="cttest"' +
     dis +
     ">Trimite test pe adresa mea</button></div>";
   h +=
