@@ -566,6 +566,18 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
   }
 
 
+  /* ===== CONTACTE (situatia pe trepte) ===== */
+  {
+    const tabs=x=>[...x.window.document.querySelectorAll('nav.tabs button')].map(b=>b.getAttribute('data-id')).join();
+    const r=await mk();
+    for(const [u,ex] of [['u-nat',false],['u-trez-bv',false],['u-m1',false],['u-board-bv',false],['u-pres-cj',true],['u-pres-bv',true]]){setRole(r,u);await sleep(120);ok(/contacte/.test(tabs(r))===ex,'contacte: fila '+(ex?'apare':'nu apare')+' pentru '+u);}
+    setRole(r,'u-pres-bv');await sleep(120);
+    click(r,'nav.tabs [data-id="contacte"]');await sleep(100);
+    const t=r.window.document.getElementById('main').textContent;
+    ok(/Fierbinte/.test(t)&&/Cald/.test(t)&&/Călduț/.test(t)&&/Rece/.test(t)&&/60 persoane/.test(t),'contacte: cele patru trepte si totalul');
+    ok(/Cifre fictive/.test(t)&&/fără nume/.test(t),'contacte: nota despre cifre fictive si totaluri');
+    ok(!r.window.document.querySelector('#main a[href]'),'contacte: niciun link in ecran');
+  }
   /* ===== RECRUTARE (chestionare de apel) ===== */
   {
     const tabs=x=>[...x.window.document.querySelectorAll('nav.tabs button')].map(b=>b.getAttribute('data-id')).join();

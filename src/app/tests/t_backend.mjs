@@ -910,6 +910,42 @@ rows=await PULL(MIA,[RP]);ok(Array.isArray(rows.data[RP]),"R10 noul titular cite
 rows=await PULL(VPP,[RP]);ok(rows.errors[RP]===403,"R10 fostul titular nu mai citeste fisele");
 r=await W(VPP,RP,"r1",fisa({}));ok(r.status===403,"R10 fostul titular nu mai scrie");
 }
+// ---------- situatia contactelor pe trepte (doar totaluri), presedinte si Vicepresedinte Marketing, strict pentru Brasov ----------
+{
+const C=(ck)=>api("/api/app/contacts",{cookie:ck,body:{}});
+r=await C(null);ok(r.status===401,"C1 fara sesiune: 401");
+r=await C(OLI);ok(r.status===403,"C1 membrul nu vede situatia contactelor");
+r=await C(MIA);ok(r.status===403,"C1 Vicepresedintele Proiecte nu vede situatia contactelor");
+const X=(q)=>env.DB._db.exec(q);
+for(const tb of ["inscrieri","vip","cozonaci_comenzi","contacte","banca_inscrieri"])X("DROP TABLE IF EXISTS "+tb);
+r=await C(ANA2);ok(r.status===200&&r.j.empty===true,"C2 tabelele site-ului lipsesc: raspuns gol, nu eroare");
+X("CREATE TABLE inscrieri (id INTEGER PRIMARY KEY AUTOINCREMENT, nume TEXT, email TEXT, status TEXT DEFAULT 'confirmat', acord_marketing INTEGER DEFAULT 0, prezent_la TEXT, primire_confirmata TEXT, dezabonat TEXT, invitatie_trimisa TEXT, reamintire_trimisa TEXT, multumire_trimisa TEXT, banca_inv TEXT)");
+X("CREATE TABLE vip (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT)");
+X("CREATE TABLE cozonaci_comenzi (id INTEGER PRIMARY KEY AUTOINCREMENT, nume TEXT, telefon TEXT, email TEXT, platit_la TEXT, anulat_la TEXT)");
+X("CREATE TABLE contacte (id INTEGER PRIMARY KEY AUTOINCREMENT, nume TEXT, email TEXT, inscriere_id INTEGER)");
+X("CREATE TABLE banca_inscrieri (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, platit_la TEXT)");
+const I=env.DB._db.prepare("INSERT INTO inscrieri (nume,email,status,acord_marketing,prezent_la,primire_confirmata,dezabonat,invitatie_trimisa) VALUES (?,?,?,?,?,?,?,?)");
+I.run("Persoana Unu","p1@exemplu.ro","confirmat",1,"2026-11-26",null,null,"da");      // prezent: caldut
+I.run("Persoana Doi","P2@exemplu.ro ","confirmat",1,"2026-11-26","da",null,"da");     // prezent si VIP: fierbinte
+I.run("Persoana Trei","p3@exemplu.ro","confirmat",0,null,"da",null,"da");            // absent cu confirmare: caldut
+I.run("Persoana Patru","p4@exemplu.ro","confirmat",0,null,null,"2026-12-01","da");   // absent fara reactie: rece
+I.run("Persoana Cinci","p5@exemplu.ro","confirmat",1,null,null,null,"da");           // absent, comanda neplatita: cald
+I.run("Test Intern","test@exemplu.ro","test",1,"2026-11-26","da",null,"da");         // test: nu se numara
+env.DB._db.prepare("INSERT INTO vip (email) VALUES (?)").run("p2@exemplu.ro");
+const Z=env.DB._db.prepare("INSERT INTO cozonaci_comenzi (nume,telefon,email,platit_la,anulat_la) VALUES (?,?,?,?,?)");
+Z.run("Persoana Cinci","0700000205","p5@exemplu.ro",null,null);
+Z.run("Persoana Sase","0700000206","","2026-12-10",null);                            // doar telefon, platit: fierbinte
+Z.run("Persoana Sapte","0700000207","p7@exemplu.ro","2026-12-10","2026-12-11");      // anulata: nu se numara
+env.DB._db.prepare("INSERT INTO contacte (nume,email,inscriere_id) VALUES (?,?,?)").run("Contact Sunat",null,null);
+r=await C(ANA2);
+ok(r.status===200&&!r.j.empty&&r.j.tiers.hot===2&&r.j.tiers.warm===1&&r.j.tiers.att===1&&r.j.tiers.clk===1&&r.j.tiers.cold===1,"C3 treptele: fiecare persoana o singura data, pe treapta cea mai inalta");
+ok(r.j.base.consent===3&&r.j.base.unsub===1&&r.j.base.noreg===1&&r.j.base.noemail===1,"C3 baza: acord, dezabonati, neinscrisi, fara e-mail");
+ok(r.j.events.reg===5&&r.j.events.pres===2&&r.j.events.vip===1&&r.j.events.coz===2&&r.j.events.cozPaid===1&&r.j.mails.invit===5&&r.j.mails.conf===2,"C3 evenimente si e-mailuri, fara inregistrarile de test si fara comenzile anulate");
+ok(!/exemplu\.ro|Persoana|0700000/.test(JSON.stringify(r.j)),"C4 raspunsul nu contine nume, e-mailuri sau telefoane");
+r=await A(ANA2,{op:"setRole",memberId:"nic",role:"board",title:" vicepreședinte  MARKETING "});ok(r.status===200,"C5 presedintele numeste Vicepresedinte Marketing");
+r=await C(NIC);ok(r.status===200&&r.j.tiers.hot===2,"C5 Vicepresedintele Marketing vede situatia");
+r=await C(PCLUJ);ok(r.status===200&&r.j.empty===true&&!r.j.tiers,"C6 presedintele din Cluj primeste raspuns gol");
+}
 // limitarea incercarilor gresite: doar esecurile se numara
 env.DB._db.exec("DELETE FROM rate_log");
 const cg=(await api("/api/app/code",{cookie:ANA2,body:{branch:"Brașov",memberId:"dan"}})).j.code;

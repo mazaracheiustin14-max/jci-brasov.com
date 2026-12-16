@@ -88,6 +88,17 @@ sau alte subiecte. Aceeași persoană (telefon sau e-mail normalizat) apare o da
 sau referința `leadKey` din fișă) dispare din lista aceea. Ecranul cere lista la intrarea în fila (cel mult o dată pe minut) și după fiecare salvare;
 în modul demo lista vine din `branches/Brașov/leadsdemo`.
 
+## Contacte (situația pe trepte)
+
+Ecranul `vContacts()` din `js/67-contacte.js`, fila „Contacte”, vizibil doar pentru președintele filialei și pentru titularul funcției
+„Vicepreședinte Marketing” (rolul `board` cu acest titlu, fără majuscule sau diacritice: `canContacts()` în client, `contactsOf` în `worker/app.js`).
+`POST /api/app/contacts` (`contacts()`) citește tabelele site-ului (`inscrieri`, `vip`, `cozonaci_comenzi`, `contacte`, `feedback`, `banca_inscrieri`) și
+întoarce DOAR totaluri: niciun nume, telefon sau e-mail. Doar filiala Brașov are date; celelalte primesc `empty`. Tabel lipsă: răspuns gol, nu eroare.
+Treptele (stabilite de președinte, 16 dec 2026), fiecare persoană o singură dată, pe cea mai înaltă: Fierbinte = a plătit (bilet VIP, comandă de cozonac achitată);
+Cald = a comandat, fără plată; Călduț = a participat la eveniment sau a confirmat primirea invitației; Rece = înscris, absent, fără reacție.
+Ecranul cere cifrele la intrarea în filă, cel mult o dată pe minut; în modul demo arată `CT_DEMO` (cifre fictive). Se compune din `row`, `uiBar`, `uiSection`,
+`uiTag`, `uiStats`, `.notice`, fără stil nou și fără niciun link. Teste: blocul „C” din `t_backend.mjs` și blocul „CONTACTE” din `t_demo.js`.
+
 ## Instalare pe telefon
 
 `manifest.webmanifest` (name „JCI Business”, short_name „JIB”, start_url și scope `/app`, standalone, culorile JCI) și pictogramele `icon-192.png`,

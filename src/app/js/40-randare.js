@@ -6,7 +6,8 @@ function tabsFor() {
   if (rl === "mod") return [["structura", "Structură", "build"]];
   if (rl === "national") return [["director", "Director", "dir"], ev, vo, ["structura", "Structură", "build"]];
   var rc = canRecruit() ? [["recrutare", "Recrutare", "net"]] : [];
-  if (rl === "board" || isLead()) return [["director", "Director", "dir"], ev, vo, ["filiala", "Filială", "build"]].concat(rc);
+  var ct = canContacts() ? [["contacte", "Contacte", "dash"]] : [];
+  if (rl === "board" || isLead()) return [["director", "Director", "dir"], ev, vo, ["filiala", "Filială", "build"]].concat(rc, ct);
   return [["director", "Director", "dir"], ev, vo, ["profil", "Profilul meu", "me"]];
 }
 function render() {
@@ -132,6 +133,7 @@ function render() {
   else if (S.tab === "voturi") body = vVotes();
   else if (S.tab === "filiala") body = vBranch();
   else if (S.tab === "recrutare") body = vRecruit();
+  else if (S.tab === "contacte") body = vContacts();
   else body = vDirector();
   var note =
     (S.note ? '<div class="notice">' + esc(S.note) + "</div>" : "") +

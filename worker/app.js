@@ -187,6 +187,10 @@ const PROJECTS_VP = "vicepresedinte-proiecte";
 const projectsVpOf = (u, b) => u.role === "board" && !!u.branch && u.branch === b && slugOf(u.title || "") === PROJECTS_VP;
 // fișele de recrutare: președintele filialei și Vicepreședintele Proiecte al aceleiași filiale
 const recruitOf = (u, b) => !u.mod && (presOf(u, b) || projectsVpOf(u, b));
+// situația contactelor (doar totaluri): președintele filialei și funcția board cu titlul „Vicepreședinte Marketing”, aceeași regulă de titlu ca la Proiecte
+const MARKETING_VP = "vicepresedinte-marketing";
+const marketingVpOf = (u, b) => u.role === "board" && !!u.branch && u.branch === b && slugOf(u.title || "") === MARKETING_VP;
+const contactsOf = (u, b) => !u.mod && (presOf(u, b) || marketingVpOf(u, b));
 const boardOf = (u, b) => (u.role === "president" || u.role === "treasurer" || u.role === "board") && !!u.branch && u.branch === b;
 
 function canRead(u, pp) {
@@ -376,6 +380,7 @@ export async function handleApp(request, env, url, ctx) {
   if (p === "/api/app/code" && request.method === "POST") return makeCode(env, u, body);
   if (p === "/api/app/vote" && request.method === "POST") return vote(env, u, body);
   if (p === "/api/app/leads" && request.method === "POST") return leads(env, u);
+  if (p === "/api/app/contacts" && request.method === "POST") return contacts(env, u);
   if (p === "/api/app/admin" && request.method === "POST") return admin(env, u, body);
   return fail(404, "Negăsit.");
 }
@@ -856,6 +861,43 @@ function mergeLeads(cands) {
     for (const k of leadKeys(it)) idx.set(k, it);
   }
   return items;
+}
+// Situația contactelor pe trepte (POST /api/app/contacts): doar citire din tabelele site-ului și doar totaluri, niciun nume, telefon sau e-mail.
+// Trepte (stabilite de președinte, 16 dec 2026): Fierbinte = a plătit (bilet VIP, comandă de cozonac achitată); Cald = a comandat, fără plată;
+// Călduț = a participat la eveniment sau a confirmat primirea invitației; Rece = înscris, absent, fără reacție. Fiecare persoană o singură dată,
+// pe treapta cea mai înaltă. Doar filiala Brașov are date; celelalte primesc empty.
+const CT_ONE = async (env, sql) => { try { return (await env.DB.prepare(sql).first()) || null; } catch (e) { return null; } };
+const CT_SET = (c) => "(" + c + " IS NOT NULL AND " + c + " <> '')";
+async function contacts(env, u) {
+  if (!contactsOf(u, u.branch)) return fail(403, "Nu ai dreptul să vezi aceste date.");
+  if (u.branch !== LEAD_BRANCH) return json({ ok: true, empty: true });
+  const t = await CT_ONE(env,
+    "WITH b AS (SELECT lower(trim(email)) e, 1 p FROM vip WHERE email IS NOT NULL AND trim(email) <> '' " +
+    "UNION ALL SELECT COALESCE(NULLIF(lower(trim(email)), ''), 'tel:' || telefon), CASE WHEN " + CT_SET("platit_la") + " THEN 1 ELSE 0 END FROM cozonaci_comenzi WHERE anulat_la IS NULL OR anulat_la = ''), " +
+    "h AS (SELECT e, MAX(p) p FROM b GROUP BY e), " +
+    "i AS (SELECT lower(trim(email)) e, " + CT_SET("prezent_la") + " prez, " + CT_SET("primire_confirmata") + " conf, acord_marketing a, " + CT_SET("dezabonat") + " dez, " +
+    CT_SET("invitatie_trimisa") + " m1, " + CT_SET("reamintire_trimisa") + " m2, " + CT_SET("multumire_trimisa") + " m3, " + CT_SET("banca_inv") + " m4 FROM inscrieri WHERE status <> 'test') " +
+    "SELECT (SELECT COUNT(*) FROM h WHERE p = 1) hot, (SELECT COUNT(*) FROM h WHERE p = 0) warm, " +
+    "(SELECT COUNT(*) FROM i WHERE prez = 1 AND e NOT IN (SELECT e FROM h)) att, " +
+    "(SELECT COUNT(*) FROM i WHERE prez = 0 AND conf = 1 AND e NOT IN (SELECT e FROM h)) clk, " +
+    "(SELECT COUNT(*) FROM i WHERE prez = 0 AND conf = 0 AND e NOT IN (SELECT e FROM h)) cold, " +
+    "(SELECT COUNT(*) FROM i) reg, (SELECT COUNT(*) FROM i WHERE prez = 1) pres, (SELECT COUNT(*) FROM i WHERE a = 1) consent, (SELECT COUNT(*) FROM i WHERE dez = 1) unsub, " +
+    "(SELECT COUNT(*) FROM i WHERE conf = 1) conf, (SELECT COUNT(*) FROM i WHERE m1 = 1) m1, (SELECT COUNT(*) FROM i WHERE m2 = 1) m2, (SELECT COUNT(*) FROM i WHERE m3 = 1) m3, (SELECT COUNT(*) FROM i WHERE m4 = 1) m4, " +
+    "(SELECT COUNT(*) FROM vip) vip, (SELECT COUNT(*) FROM cozonaci_comenzi WHERE anulat_la IS NULL OR anulat_la = '') coz, " +
+    "(SELECT COUNT(*) FROM cozonaci_comenzi WHERE (anulat_la IS NULL OR anulat_la = '') AND " + CT_SET("platit_la") + ") cozp");
+  if (!t) return json({ ok: true, empty: true });
+  const c = (await CT_ONE(env, "SELECT (SELECT COUNT(*) FROM contacte WHERE inscriere_id IS NULL) noreg, (SELECT COUNT(*) FROM contacte WHERE email IS NULL OR trim(email) = '') noemail")) || {};
+  const f = (await CT_ONE(env, "SELECT COUNT(*) n, COALESCE(SUM(complet = 1), 0) d FROM feedback")) || {};
+  const k = (await CT_ONE(env, "SELECT COUNT(*) n, COALESCE(SUM(" + CT_SET("platit_la") + "), 0) p FROM banca_inscrieri")) || {};
+  const N = (v) => Number(v) || 0;
+  return json({
+    ok: true,
+    at: new Date().toISOString(),
+    tiers: { hot: N(t.hot), warm: N(t.warm), att: N(t.att), clk: N(t.clk), cold: N(t.cold) },
+    base: { consent: N(t.consent), unsub: N(t.unsub), noreg: N(c.noreg), noemail: N(c.noemail) },
+    mails: { invit: N(t.m1), conf: N(t.conf), remind: N(t.m2), thanks: N(t.m3), fbStart: N(f.n), fbDone: N(f.d), banca: N(t.m4), bancaReg: N(k.n) },
+    events: { reg: N(t.reg), pres: N(t.pres), vip: N(t.vip), coz: N(t.coz), cozPaid: N(t.cozp), banca: N(k.n), bancaPaid: N(k.p) },
+  });
 }
 async function leads(env, u) {
   if (!recruitOf(u, u.branch)) return fail(403, "Nu ai dreptul să vezi aceste date.");

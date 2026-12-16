@@ -127,6 +127,9 @@ async function onAct(act, id) {
       render();
       window.scrollTo(0, 0);
       break;
+    case "ctreload":
+      ctLoad(true);
+      break;
     case "goprofil":
       S.tab = "profil";
       render();
