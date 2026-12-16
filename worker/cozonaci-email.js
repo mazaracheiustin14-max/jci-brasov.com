@@ -1,5 +1,6 @@
 // E-mailul „Ultima zi de precomenzi la cozonaci” (Dar din Dar), după codul HTML trimis de Iustin pe 16 dec 2026.
-// Singura adăugire față de codul lui: rândul de dezabonare din subsol.
+// Singura adăugire față de codul lui: rândul de dezabonare din subsol. Tot pe 16 dec a cerut două schimbări de text și poza din clip
+// (public/assets/img/cozonaci/email-clip-banca.jpg, din captura trimisă de el, fără pictograma de redare și contorul de vizualizări).
 // Pleacă prin scriptul din Gmail al contului JCI (worker/invitatii.js, coada /api/invitatii/de-trimis), după invitația la Banca Dorințelor.
 // Setarea D1 `coz_mail_mod`: lipsă = oprit; `test` = doar adresele din `coz_mail_test` (dacă lipsește, cele din `invit_test`);
 // `live-acord` = înscrișii confirmați la Beyond the Initiative cu acord de marketing, adresă reală, nedezabonați; `live-toti` = și cei fără acord.
@@ -28,7 +29,7 @@ export function buildCozonaciEmail(row, cid = false) {
 <tr><td style="padding:16px 32px 0;font-family:Arial,sans-serif;">
 <p style="margin:0;font-size:17px;line-height:1.55;color:#ffffff;">Tu te bucuri de un cozonac de casă. Din profit, noi cumpărăm cadouri de sărbători pentru copii din familii defavorizate.</p>
 <p style="margin:14px 0 0;font-size:17px;line-height:1.55;color:#ffffff;">Documentăm tot, ca să vezi bucuria din ochii copiilor.</p>
-<p style="margin:14px 0 0;font-size:17px;line-height:1.55;font-weight:700;color:#ffffff;">Ia unul pentru acasă și unul pentru colegii din echipă. Azi e ultima zi la preț special.</p>
+<p style="margin:14px 0 0;font-size:17px;line-height:1.55;font-weight:700;color:#ffffff;">Ia unul pentru acasă și unul pentru colegii din echipă. Azi e ultima zi pentru precomenzi.</p>
 </td></tr>
 
 <!-- BUTON COZONACI -->
@@ -36,12 +37,12 @@ export function buildCozonaciEmail(row, cid = false) {
 <tr><td style="padding:12px 32px 0;font-family:Arial,sans-serif;"><p style="margin:0;font-size:15px;line-height:1.5;color:#C9D3E0;text-align:center;">Preț de precomandă: cozonac simplu 75 lei, babka cu nucă și cacao 90 lei.</p></td></tr>
 
 <!-- CLIP -->
-<tr><td style="padding:28px 32px 0;font-family:Arial,sans-serif;"><a href="https://www.facebook.com/reel/2218045505771438"><img src="${img("hero", "cozonaci/og-cozonaci.jpg")}" width="496" alt="Vezi clipul Dar din Dar pe Facebook" style="display:block;width:100%;height:auto;border:0;"></a><p style="margin:12px 0 0;text-align:center;"><a href="https://www.facebook.com/reel/2218045505771438" style="font-size:16px;font-weight:700;color:#ffffff;">&#9654; Vezi clipul pe Facebook</a></p></td></tr>
+<tr><td style="padding:28px 32px 0;font-family:Arial,sans-serif;"><a href="https://www.facebook.com/reel/2218045505771438"><img src="${img("hero", "cozonaci/email-clip-banca.jpg")}" width="496" alt="Vezi clipul Dar din Dar pe Facebook" style="display:block;width:100%;height:auto;border:0;"></a><p style="margin:12px 0 0;text-align:center;"><a href="https://www.facebook.com/reel/2218045505771438" style="font-size:16px;font-weight:700;color:#ffffff;">&#9654; Vezi clipul pe Facebook</a></p></td></tr>
 
 <!-- BANCA DORINTELOR -->
 <tr><td style="padding:32px 32px 0;font-family:Arial,sans-serif;"><div style="border-top:2px solid #EFC40F;font-size:1px;line-height:1px;">&nbsp;</div>
 <h2 style="margin:24px 0 8px;font-size:23px;line-height:1.25;color:#ffffff;">Există o bancă unde nu se depun bani</h2>
-<p style="margin:0;font-size:16px;line-height:1.55;color:#ffffff;">Aici se depun dorințe. Copiii vin cu scrisoarea către Moș Crăciun, pictează un globuleț și pleacă cu o amintire. Tu îți ridici cozonacul și bei un vin fiert.</p>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#ffffff;">Aici se depun dorințe. Copiii vin cu scrisoarea către Moș Crăciun, pictează un globuleț și pleacă cu o amintire. Tu îți ridici cozonacul și te invităm și la un vin fiert. Un alt punct de preluare este în Brașov.</p>
 <p style="margin:12px 0 0;font-size:16px;line-height:1.55;color:#ffffff;"><b>Banca Dorințelor, sâmbătă, 19 decembrie</b>, în clădirea istorică BCR din Zărnești. Copiii intră gratuit. Locurile la ateliere sunt limitate.</p></td></tr>
 
 <!-- BUTON INSCRIERE -->
@@ -55,16 +56,16 @@ export function buildCozonaciEmail(row, cid = false) {
     "Există un cozonac care nu ajunge doar pe masa ta. Diseară, la 23:59, se închid precomenzile.", "",
     "Tu te bucuri de un cozonac de casă. Din profit, noi cumpărăm cadouri de sărbători pentru copii din familii defavorizate.", "",
     "Documentăm tot, ca să vezi bucuria din ochii copiilor.", "",
-    "Ia unul pentru acasă și unul pentru colegii din echipă. Azi e ultima zi la preț special.", "",
+    "Ia unul pentru acasă și unul pentru colegii din echipă. Azi e ultima zi pentru precomenzi.", "",
     "Precomandă acum: " + SITE + "/cozonaci",
     "Preț de precomandă: cozonac simplu 75 lei, babka cu nucă și cacao 90 lei.", "",
     "Vezi clipul pe Facebook: https://www.facebook.com/reel/2218045505771438", "",
     "Există o bancă unde nu se depun bani",
-    "Aici se depun dorințe. Copiii vin cu scrisoarea către Moș Crăciun, pictează un globuleț și pleacă cu o amintire. Tu îți ridici cozonacul și bei un vin fiert.", "",
+    "Aici se depun dorințe. Copiii vin cu scrisoarea către Moș Crăciun, pictează un globuleț și pleacă cu o amintire. Tu îți ridici cozonacul și te invităm și la un vin fiert. Un alt punct de preluare este în Brașov.", "",
     "Banca Dorințelor, sâmbătă, 19 decembrie, în clădirea istorică BCR din Zărnești. Copiii intră gratuit. Locurile la ateliere sunt limitate.",
     "Înscrie familia: " + SITE + "/banca-dorintelor", "",
     "JCI Brașov, +40 790 827 426, contact@jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
   const out = { subject, html, text };
-  if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/cozonaci/og-cozonaci.jpg" };
+  if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/cozonaci/email-clip-banca.jpg" };
   return out;
 }
