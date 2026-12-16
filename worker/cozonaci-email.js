@@ -1,6 +1,7 @@
 // E-mailul „Ultima zi de precomenzi la cozonaci” (Dar din Dar), după codul HTML trimis de Iustin pe 16 dec 2026.
 // Singura adăugire față de codul lui: rândul de dezabonare din subsol. Tot pe 16 dec a cerut două schimbări de text și poza din clip
-// (public/assets/img/cozonaci/email-clip-banca.jpg, din captura trimisă de el, fără pictograma de redare și contorul de vizualizări).
+// (public/assets/img/cozonaci/email-clip.gif: imagine animată din 9 cadre ale clipului de pe Facebook, primul fiind copilul la ghișeu cu cecul;
+// Gmail nu redă video în e-mail, deci animația ține loc de redare, iar atingerea ei deschide clipul).
 // Pleacă prin scriptul din Gmail al contului JCI (worker/invitatii.js, coada /api/invitatii/de-trimis), după invitația la Banca Dorințelor.
 // Setarea D1 `coz_mail_mod`: lipsă = oprit; `test` = doar adresele din `coz_mail_test` (dacă lipsește, cele din `invit_test`);
 // `live-acord` = înscrișii confirmați la Beyond the Initiative cu acord de marketing, adresă reală, nedezabonați; `live-toti` = și cei fără acord.
@@ -38,7 +39,7 @@ export function buildCozonaciEmail(row) {
 <tr><td style="padding:12px 32px 0;font-family:Arial,sans-serif;"><p style="margin:0;font-size:15px;line-height:1.5;color:#C9D3E0;text-align:center;">Preț de precomandă: cozonac simplu 75 lei, babka cu nucă și cacao 90 lei.</p></td></tr>
 
 <!-- CLIP -->
-<tr><td style="padding:28px 32px 0;font-family:Arial,sans-serif;"><a href="https://www.facebook.com/reel/2218045505771438"><img src="${img("hero", "cozonaci/email-clip-banca.jpg")}" width="496" alt="Vezi clipul Dar din Dar pe Facebook" style="display:block;width:100%;height:auto;border:0;"></a><p style="margin:12px 0 0;text-align:center;"><a href="https://www.facebook.com/reel/2218045505771438" style="font-size:16px;font-weight:700;color:#ffffff;">&#9654; Vezi clipul pe Facebook</a></p></td></tr>
+<tr><td style="padding:28px 32px 0;font-family:Arial,sans-serif;"><a href="https://www.facebook.com/reel/2218045505771438"><img src="${img("hero", "cozonaci/email-clip.gif")}" width="496" alt="Vezi clipul Dar din Dar pe Facebook" style="display:block;width:100%;height:auto;border:0;"></a><p style="margin:12px 0 0;text-align:center;"><a href="https://www.facebook.com/reel/2218045505771438" style="font-size:16px;font-weight:700;color:#ffffff;">&#9654; Vezi clipul pe Facebook</a></p></td></tr>
 
 <!-- BANCA DORINTELOR -->
 <tr><td style="padding:32px 32px 0;font-family:Arial,sans-serif;"><div style="border-top:2px solid #EFC40F;font-size:1px;line-height:1px;">&nbsp;</div>
