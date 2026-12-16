@@ -357,7 +357,7 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
       if (cm === "test") cr = cr.filter((x) => okTest.includes(String(x.email).toLowerCase()));
       else cr = cr.filter((x) => okTest.includes(String(x.email).toLowerCase()) || (x.status === "confirmat" && (cm === "live-toti" || x.acord_marketing === 1)));
       cr = cr.slice(0, BATCH);
-      if (cr.length) return json({ mod: "cozonaci-email-" + cm, items: cr.map((x) => ({ id: -(CMAIL_BASE + x.id), email: x.email, nume: x.nume, ...buildCozonaciEmail(x, url.searchParams.get("v") === "2") })) });
+      if (cr.length) return json({ mod: "cozonaci-email-" + cm, items: cr.map((x) => ({ id: -(CMAIL_BASE + x.id), email: x.email, nume: x.nume, ...buildCozonaciEmail(x) })) });
     }
     if (!rows.length && mod === "live" && (await setting(env, "invit_reamintire")) === "1") {
       try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN reamintire_trimisa TEXT").run(); } catch (e) { /* există */ }

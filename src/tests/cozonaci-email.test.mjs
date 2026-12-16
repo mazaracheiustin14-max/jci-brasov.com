@@ -11,7 +11,7 @@ assert.ok(e.html.includes("https://jci-brasov.com/assets/img/cozonaci/email-clip
 assert.ok(e.html.includes('href="https://jci-brasov.com/cozonaci"') && e.html.includes('href="https://jci-brasov.com/banca-dorintelor"'));
 assert.ok(!(e.html + e.text).includes("\u00b7") && !e.html.includes("${"));
 const c = buildCozonaciEmail({}, true);
-assert.ok(c.html.includes("cid:logo") && c.html.includes("cid:hero") && c.inline.hero.endsWith("email-clip-banca.jpg") && c.html.includes("mailto:contact@jci-brasov.com?subject=Dezabonare"));
+assert.ok(!c.html.includes("cid:") && !c.inline && c.html.includes("mailto:contact@jci-brasov.com?subject=Dezabonare"));
 assert.ok(e.html.includes("te invităm și la un vin fiert. Un alt punct de preluare este în Brașov.") && e.html.includes("Azi e ultima zi pentru precomenzi.") && !e.html.includes("bei un vin fiert"));
 assert.equal(CMAIL_BASE, 100000000);
 console.log("cozonaci-email ok");

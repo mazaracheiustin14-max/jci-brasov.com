@@ -8,9 +8,10 @@
 const SITE = "https://jci-brasov.com";
 export const CMAIL_BASE = 100000000; // id în coadă: -(CMAIL_BASE + id); sub invitația la Banca Dorințelor (-3e8)
 
-export function buildCozonaciEmail(row, cid = false) {
+// Imaginile se încarcă de pe site, ca în codul lui Iustin, nu atașate în e-mail: atașat, logoul apărea în Mail pe iPhone ca fișier „logo.png”, nu ca imagine.
+export function buildCozonaciEmail(row) {
   const subject = "Ultima zi de precomenzi la cozonaci";
-  const img = (k, f) => (cid ? "cid:" + k : SITE + "/assets/img/" + f);
+  const img = (k, f) => SITE + "/assets/img/" + f;
   const dez = row && row.token ? SITE + "/dezabonare/" + row.token : "mailto:contact@jci-brasov.com?subject=Dezabonare";
   const html = `<!DOCTYPE html>
 <html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ultima zi de precomenzi la cozonaci</title></head>
@@ -66,6 +67,5 @@ export function buildCozonaciEmail(row, cid = false) {
     "Înscrie familia: " + SITE + "/banca-dorintelor", "",
     "JCI Brașov, +40 790 827 426, contact@jci-brasov.com", "", "Dezabonare: " + dez].join("\n");
   const out = { subject, html, text };
-  if (cid) out.inline = { logo: SITE + "/assets/img/logo-jci-brasov-invers.png", hero: SITE + "/assets/img/cozonaci/email-clip-banca.jpg" };
   return out;
 }
