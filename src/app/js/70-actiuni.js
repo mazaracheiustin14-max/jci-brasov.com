@@ -135,6 +135,9 @@ async function onAct(act, id) {
     case "ctsave":
     case "cttest":
     case "ctnohtml":
+    case "ctprev":
+    case "ctedit":
+    case "ctbig":
       await ctAct(act, id);
       break;
     case "ctreload":

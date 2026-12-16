@@ -149,6 +149,11 @@ function renderCatalog() {
   );
 
   h += sec(
+    "Previzualizare de e-mail",
+    "Cadru alb, cu derulare proprie, pentru e-mailul unei campanii. Varianta mare ocupă aproape tot ecranul.",
+    uiMailPrev("about:blank", false)
+  );
+  h += sec(
     "Mulțumiri de networking",
     "Suma generată printr-o colaborare cu un alt membru și un mesaj scurt. Fără documente.",
     uiHero("Am generat prin JCI", 1250000, "3 colaborări în 2026") +

@@ -171,19 +171,47 @@ document.addEventListener("input", function (ev) {
   var t = ev.target;
   if (S.ctEdit && t && CT_FIELDS[t.id]) S.ctEdit[CT_FIELDS[t.id]] = t.value;
 });
+/* Previzualizarea: e-mailul salvat, într-un cadru cu derulare, cu indicațiile pentru asistent chiar dedesubt. */
+function vCampPrev() {
+  var e = S.ctEdit,
+    w = !!(S.camp && S.camp.write),
+    ai = !!(S.camp && S.camp.ai),
+    dis = e.busy ? " disabled" : "";
+  var h = '<div class="page-head"><h1>Cum arată e-mailul</h1></div>';
+  h +=
+    '<div class="acts" style="margin-top:0"><button class="btn sm sec" data-act="ctedit">Înapoi la editare</button><button class="btn sm sec" data-act="ctbig">' +
+    (e.big ? "Micșorează" : "Mărește") +
+    "</button></div>";
+  if (e.busy) h += '<div class="notice info">' + esc(e.busy) + "</div>";
+  if (e.msg) h += '<div class="notice">' + esc(e.msg) + "</div>";
+  h += uiKV([["Subiect", e.subiect || "Fără subiect"]]);
+  h += uiMailPrev("/api/app/campaigns/preview?id=" + encodeURIComponent(e.id) + "&v=" + e.pv, e.big);
+  if (!w) return h;
+  if (ai) {
+    h += uiSection("Ce nu îți place");
+    h += ctArea("ce_cer", "Spune-i asistentului ce să schimbe", e.cerere, 1000);
+    h += '<div class="acts"><button class="btn" data-act="ctfix"' + dis + ">Rescrie cu modificările</button></div>";
+  }
+  h += '<div class="acts"><button class="btn sec" data-act="cttest"' + dis + ">Trimite test pe adresa mea</button></div>";
+  return h;
+}
 function vCampEdit() {
+  if (S.ctEdit.view === "prev" && S.ctEdit.id) return vCampPrev();
   var e = S.ctEdit,
     w = !!(S.camp && S.camp.write),
     ai = !!(S.camp && S.camp.ai),
     ro = w ? "" : "readonly",
     dis = e.busy ? " disabled" : "";
   var h = '<div class="page-head"><h1>' + (e.id ? "Campanie" : "Campanie nouă") + "</h1></div>";
-  h += '<div class="acts" style="margin-top:0"><button class="btn sm sec" data-act="ctback">Înapoi la contacte</button></div>';
+  h +=
+    '<div class="acts" style="margin-top:0"><button class="btn sm sec" data-act="ctback">Înapoi la contacte</button>' +
+    (e.id && !w ? '<button class="btn sm" data-act="ctprev">Vezi cum arată</button>' : "") +
+    "</div>";
   if (e.busy) h += '<div class="notice info">' + esc(e.busy) + "</div>";
   if (e.msg) h += '<div class="notice">' + esc(e.msg) + "</div>";
   if (w) {
     h += uiSection("1. Indicații pentru asistent");
-    h += ctArea("ce_brief", "Ce anunți, pentru cine și ce vrei să facă cititorul, cu linkurile pentru butoane. Poți lipi aici și un e-mail gata făcut, în cod HTML.", e.brief, 60000);
+    h += ctArea("ce_brief", "Ce anunți, pentru cine și ce vrei să facă cititorul, cu linkurile pentru butoane. Poți lipi aici și un e-mail gata făcut, în cod HTML.", e.brief, 30000);
     h += '<div class="acts"><button class="btn" data-act="ctgen"' + dis + ">" + (ai ? "Scrie ciorna" : "Folosește codul lipit") + "</button></div>";
     if (!ai) h += '<div class="notice">Asistentul nu este configurat încă. Până atunci, lipește un cod HTML gata făcut sau scrie textul de mână mai jos.</div>';
   }
@@ -192,7 +220,7 @@ function vCampEdit() {
   if (e.html) {
     h +=
       '<div class="notice info">E-mailul este scris complet, cu titlu, imagini și butoane, și pleacă exact așa. Cum arată se vede în e-mailul de test. Linkul de dezabonare îl adaugă sistemul.</div>';
-    h += ctArea("ce_html", "Codul e-mailului (se poate corecta direct aici)", e.html, 60000, !w);
+    h += ctArea("ce_html", "Codul e-mailului (se poate corecta direct aici)", e.html, 30000, !w);
     if (w) h += '<div class="acts"><button class="btn sm sec" data-act="ctnohtml"' + dis + ">Renunț la acest cod și scriu text simplu</button></div>";
   } else {
     h += ctArea("ce_corp", "Text (fără salut și fără semnătură, le adaugă șablonul)", e.corp, 6000, !w);
@@ -209,7 +237,9 @@ function vCampEdit() {
   h +=
     '<div class="acts" style="margin-top:0"><button class="btn" data-act="ctsave"' +
     dis +
-    '>Salvează</button><button class="btn sec" data-act="cttest"' +
+    '>Salvează</button><button class="btn" data-act="ctprev"' +
+    dis +
+    '>Vezi cum arată</button><button class="btn sec" data-act="cttest"' +
     dis +
     ">Trimite test pe adresa mea</button></div>";
   h +=
@@ -285,6 +315,27 @@ async function ctAct(act, id) {
   }
   if (e.busy) return;
   ctSync();
+  if (act === "ctedit") {
+    e.view = "";
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act === "ctbig") {
+    e.big = !e.big;
+    render();
+    return;
+  }
+  if (act === "ctprev") {
+    if (S.camp && S.camp.write && !(await ctSave())) return;
+    if (!e.id) return;
+    e.view = "prev";
+    e.pv = Date.now();
+    e.msg = "";
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
   if (act === "ctnohtml") {
     e.html = "";
     render();
@@ -306,6 +357,10 @@ async function ctAct(act, id) {
       if (r.lipit) e.brief = "";
     } else e.corp = r.corp;
     if (fix) e.cerere = "";
+    if (e.view === "prev") {
+      if (!(await ctSave())) return;
+      e.pv = Date.now();
+    }
     render();
     toast(r.lipit ? "Cod preluat" : fix ? "E-mail rescris" : "Ciornă scrisă");
     return;

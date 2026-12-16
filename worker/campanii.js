@@ -9,7 +9,7 @@ export const CAMP_BASE = 50000000; // id în coadă: -(CAMP_BASE + id); sub e-ma
 const MODEL = "claude-sonnet-5-5";
 const AI_PER_HOUR = 30;
 const TEST_PER_HOUR = 10;
-const MAX = { brief: 2000, subiect: 150, corp: 6000, butonText: 40, butonUrl: 300, cerere: 1000, html: 60000 };
+const MAX = { brief: 2000, subiect: 150, corp: 6000, butonText: 40, butonUrl: 300, cerere: 1000, html: 30000 }; // o cerere către aplicație are cel mult 40.000 de octeți
 // E-mail complet în HTML (lipit de autor sau scris de asistent): pleacă așa cum e, cu banda de test, prenumele și dezabonarea puse de server.
 const isHtml = (s) => /<!doctype html|<html[\s>]|<table[\s>]/i.test(String(s || ""));
 // Ce nu are voie să conțină un e-mail: cod executabil, formulare, cadre și linkuri care nu sunt https, mailto sau tel.
@@ -175,6 +175,29 @@ async function askClaude(env, user) {
   try { o = JSON.parse(txt.slice(a, b + 1)); } catch (e) { o = null; }
   if (!o || typeof o.subiect !== "string" || typeof o.corp !== "string") return { err: "format" };
   return { subiect: clean(o.subiect, MAX.subiect).replace(/\n/g, " "), corp: clean(o.corp, MAX.corp) };
+}
+
+// ---- previzualizare: GET /api/app/campaigns/preview?id= ----
+// E-mailul salvat, exact cum pleacă (fără banda de test), afișat într-un cadru din aplicație. Răspunsul are propria politică: fără scripturi,
+// fără formulare, fără navigare; doar stiluri inline și imagini https. Poate fi încadrat numai de aplicație (același site).
+export async function campPreview(env, url, can, fail) {
+  if (!can.read) return fail(403, "Nu ai dreptul să vezi aceste date.");
+  await ensure(env);
+  const c = await env.DB.prepare("SELECT * FROM app_campaigns WHERE id=?").bind(Number(url.searchParams.get("id")) || 0).first();
+  if (!c) return fail(404, "Campania nu există.");
+  let html = buildCampEmail({ ...c, subiect: c.subiect || "Fără subiect" }, { prenume: "" }).html;
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + '<base target="_blank">') : '<base target="_blank">' + html;
+  return new Response(html, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "X-Frame-Options": "SAMEORIGIN",
+      "Content-Security-Policy": "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'; sandbox",
+    },
+  });
 }
 
 // ---- API: POST /api/app/campaigns { op } ----

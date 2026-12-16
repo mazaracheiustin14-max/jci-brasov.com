@@ -274,3 +274,7 @@ function uiWatermark(text) {
     "</text></svg>";
   return '<div class="wm" aria-hidden="true" style="background-image:url(\'data:image/svg+xml,' + encodeURIComponent(s) + "')\"></div>";
 }
+/* Previzualizarea unui e-mail într-un cadru cu derulare proprie. src: adresă din aplicație (același site); big: aproape tot ecranul. */
+function uiMailPrev(src, big) {
+  return '<iframe class="mail-prev' + (big ? " big" : "") + '" title="Previzualizarea e-mailului" sandbox="" referrerpolicy="no-referrer" src="' + esc(src) + '"></iframe>';
+}

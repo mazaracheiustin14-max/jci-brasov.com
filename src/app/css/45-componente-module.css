@@ -290,3 +290,15 @@
 .wm-box .wm {
   position: absolute;
 }
+/* previzualizarea unui e-mail: cadru alb, cu derulare proprie; .big îl întinde pe aproape tot ecranul */
+.mail-prev {
+  display: block;
+  width: 100%;
+  height: 460px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-s);
+  background: #ffffff;
+}
+.mail-prev.big {
+  height: calc(100vh - 150px);
+}

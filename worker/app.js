@@ -16,7 +16,7 @@
 // Aplicația nu face legătura înapoi spre site; singura legătură este butonul de pe pagina Echipa.
 
 import { getVapid, sendPush, endpointOk, keysOk } from "./push.js";
-import { campaigns } from "./campanii.js";
+import { campaigns, campPreview } from "./campanii.js";
 
 const COOKIE = "jci_app";
 const SESSION_DAYS = 60;
@@ -383,6 +383,8 @@ export async function handleApp(request, env, url, ctx) {
   if (p === "/api/app/leads" && request.method === "POST") return leads(env, u);
   if (p === "/api/app/contacts" && request.method === "POST") return contacts(env, u);
   // campanii de e-mail (worker/campanii.js): citesc președintele și Vicepreședintele Marketing din Brașov, scrie doar Vicepreședintele Marketing
+  if (p === "/api/app/campaigns/preview" && request.method === "GET")
+    return campPreview(env, url, { read: u.branch === LEAD_BRANCH && contactsOf(u, u.branch) }, fail);
   if (p === "/api/app/campaigns" && request.method === "POST")
     return campaigns(env, u, body, { read: u.branch === LEAD_BRANCH && contactsOf(u, u.branch), write: u.branch === LEAD_BRANCH && !u.mod && marketingVpOf(u, u.branch), pres: u.branch === LEAD_BRANCH && !u.mod && presOf(u, u.branch) }, json, fail);
   if (p === "/api/app/admin" && request.method === "POST") return admin(env, u, body);

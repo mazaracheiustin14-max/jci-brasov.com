@@ -110,6 +110,9 @@ E-mailul poate fi text simplu (șablonul adaugă antet, salut, buton și semnăt
 asistentul scrie implicit HTML complet, în designul JCI, cu titlu, secțiuni, imagini și butoane; un cod HTML lipit la indicații devine e-mailul fără niciun apel
 la asistent. Codul trece prin `htmlBad()` (fără script, formulare, cadre, atribute `on...`; linkuri și imagini doar https, mailto, tel). Serverul adaugă banda de
 test, înlocuiește `{{prenume}}` și `{{dezabonare}}` și pune un rând de dezabonare la final dacă lipsește din cod.
+Previzualizarea: „Vezi cum arată” salvează ciorna și deschide `vCampPrev()`, cu e-mailul într-un cadru (`uiMailPrev`, `.mail-prev`, buton Mărește) și
+indicațiile pentru asistent dedesubt. Cadrul încarcă `GET /api/app/campaigns/preview?id=` (`campPreview()`), care întoarce e-mailul exact cum pleacă, cu politică
+proprie: `sandbox`, `default-src 'none'`, doar stiluri inline și imagini https, încadrabil numai de aplicație. HTML-ul are cel mult 30.000 de caractere (limita cererii).
 Testul pleacă doar către adresa celui care îl cere, prin coada existentă din `worker/invitatii.js` (id `-(CAMP_BASE + id)`, subiect cu „[TEST]”).
 În etapa 1 coada servește exclusiv rândurile de tip `test`. Editorul e un ecran (`S.ctEdit`), nu o foaie; ce se scrie se ține în stare la fiecare tastă,
 deci `render()` nu pierde textul. Teste: blocul „K” din `t_backend.mjs` și „campanii” din `t_demo.js`.

@@ -990,6 +990,14 @@ r=await K(ANA2,{op:"list"});ok(r.j.items.length===1&&r.j.items[0].subiect==="Int
  r=await K(NIC,{op:"draft",brief:'<html><body><a href="http://exemplu.ro">x</a></body></html>'});ok(r.status===400&&/https/.test(r.j.error),"K5 cod lipit cu link care nu e https: refuzat");
  r=await K(NIC,{op:"save",subiect:"S",html:'<html><body onload="x()">a</body></html>'});ok(r.status===400,"K5 cod cu atribute executabile: nu se salveaza");
  r=await K(NIC,{op:"save",subiect:"E-mail HTML",html:HT});ok(r.status===200,"K5 e-mailul HTML se salveaza");
+ {const hid=r.j.id;const P=async(ck,id)=>{const req=new Request(ORI+"/api/app/campaigns/preview?id="+id,{method:"GET",headers:ck?{Cookie:ck}:{}});const rr=await handleApp(req,env,new URL(req.url),overLimit);return{status:rr.status,headers:rr.headers,text:await rr.text()}};
+  let pr=await P(null,hid);ok(pr.status===401,"K7 previzualizare fara sesiune: 401");
+  pr=await P(OLI,hid);ok(pr.status===403,"K7 membrul nu vede previzualizarea");
+  pr=await P(NIC,999999);ok(pr.status===404,"K7 campanie inexistenta: 404");
+  pr=await P(ANA2,hid);const ph=pr.headers,pt=pr.text;
+  ok(pr.status===200&&/<h1>Titlu<\/h1>/.test(pt)&&!/E-mail de test/.test(pt)&&/Dezabonare/.test(pt)&&/<base target="_blank">/.test(pt),"K7 presedintele vede e-mailul exact cum pleaca, fara banda de test");
+  ok(/sandbox/.test(ph.get("Content-Security-Policy"))&&/default-src 'none'/.test(ph.get("Content-Security-Policy"))&&/frame-ancestors 'self'/.test(ph.get("Content-Security-Policy"))&&ph.get("X-Frame-Options")==="SAMEORIGIN"&&/text\/html/.test(ph.get("Content-Type")),"K7 previzualizarea nu poate rula scripturi si poate fi incadrata doar de aplicatie");
+  pr=await P(NIC,cid);const pt2=pr.text;ok(pr.status===200&&/Al doilea &lt;b&gt;paragraf/.test(pt2)&&/Cu drag/.test(pt2),"K7 un e-mail cu text simplu se vede in sablonul JCI");}
  {const {buildCampEmail}=await import("../../../worker/campanii.js");const em=buildCampEmail({subiect:"E-mail HTML",html:HT},{test:true,prenume:"Ana"});
   ok(em.subject==="[TEST] E-mail HTML"&&/Buna, Ana/.test(em.html)&&/E-mail de test/.test(em.html)&&/Dezabonare<\/a>/.test(em.html)&&em.html.indexOf("E-mail de test")<em.html.indexOf("<h1>")&&/href="https:\/\/jci-brasov\.com\/eveniment"/.test(em.html),"K5 e-mailul HTML pleaca neschimbat, cu banda de test, prenume si dezabonare adaugate");
   ok(/Vezi detalii \(https:\/\/jci-brasov\.com\/eveniment\)/.test(em.text)&&/Dezabonare: /.test(em.text),"K5 varianta text pastreaza linkurile si dezabonarea");

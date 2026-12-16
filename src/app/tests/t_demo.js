@@ -592,6 +592,12 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
       const su=D.getElementById('ce_sub');su.value='Subiect nou';su.dispatchEvent(new W.Event('input',{bubbles:true}));
       ok(W.S.ctEdit.subiect==='Subiect nou','campanii: ce se scrie ramane in stare');
       W.render();await sleep(30);ok(D.getElementById('ce_sub').value==='Subiect nou','campanii: o reimprospatare a ecranului nu pierde textul');
+      ok(D.querySelector('#main [data-act="ctprev"]'),'campanii: butonul Vezi cum arata');
+      W.S.ctEdit.view='prev';W.S.ctEdit.pv=1;W.render();await sleep(30);
+      {const f=D.querySelector('#main iframe.mail-prev');ok(f&&f.getAttribute('src')==='/api/app/campaigns/preview?id=7&v=1'&&f.getAttribute('sandbox')===''&&!f.classList.contains('big'),'campanii: previzualizarea e un cadru izolat, cu adresa campaniei');}
+      ok(D.getElementById('ce_cer')&&D.querySelector('#main [data-act="ctfix"]')&&D.querySelector('#main [data-act="cttest"]'),'campanii: sub previzualizare sunt indicatiile pentru asistent si testul');
+      click(r,'#main [data-act="ctbig"]');await sleep(30);ok(D.querySelector('#main iframe.mail-prev.big')&&/Micșorează/.test(D.getElementById('main').textContent),'campanii: Mareste intinde previzualizarea');
+      click(r,'#main [data-act="ctedit"]');await sleep(30);ok(D.getElementById('ce_sub')&&!D.querySelector('#main iframe'),'campanii: Inapoi la editare');
       W.S.camp.write=false;W.render();await sleep(30);
       ok(D.getElementById('ce_corp').readOnly&&!D.querySelector('#main [data-act="cttest"]')&&!D.getElementById('ce_brief'),'campanii: fara drept de scriere, textul e doar de citit si fara butoane de trimitere');
       click(r,'#main [data-act="ctback"]');await sleep(50);
