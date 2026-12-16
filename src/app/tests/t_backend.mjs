@@ -970,16 +970,30 @@ r=await K(NIC,{op:"save",id:cid,subiect:"Intalnirea din ianuarie, actualizat",co
 r=await K(ANA2,{op:"list"});ok(r.j.items.length===1&&r.j.items[0].subiect==="Intalnirea din ianuarie, actualizat","K4 presedintele vede campania salvata");
 {
  const rf=globalThis.fetch;let seen=null,mode="ok";
+ const HT='<!DOCTYPE html><html lang="ro"><head><meta charset="utf-8"><title>Ne vedem in ianuarie</title></head><body><table role="presentation"><tr><td><h1>Titlu</h1><p>Buna, {{prenume}}</p><a href="https://jci-brasov.com/eveniment">Vezi detalii</a></td></tr></table></body></html>';
  globalThis.fetch=async(u,init)=>{if(String(u)==="https://api.anthropic.com/v1/messages"){seen={h:init.headers,b:JSON.parse(init.body)};
   if(mode==="401")return new Response("{}",{status:401});
-  return new Response(JSON.stringify({content:[{type:"text",text:'Iata:\n{"subiect":"Ne vedem in ianuarie","corp":"Paragraf unu.\\n\\nParagraf doi."}'}]}),{status:200,headers:{"content-type":"application/json"}});}
+  if(mode==="rau")return new Response(JSON.stringify({content:[{type:"text",text:"SUBIECT: X\n<!DOCTYPE html><html><body><script>alert(1)</script></body></html>"}]}),{status:200});
+  if(/JSON valid/.test(seen.b.system))return new Response(JSON.stringify({content:[{type:"text",text:'Iata:\n{"subiect":"Ne vedem in ianuarie","corp":"Paragraf unu.\\n\\nParagraf doi."}'}]}),{status:200,headers:{"content-type":"application/json"}});
+  return new Response(JSON.stringify({content:[{type:"text",text:"SUBIECT: Ne vedem in ianuarie\n"+HT}]}),{status:200,headers:{"content-type":"application/json"}});}
   return rf(u,init);};
  env.ANTHROPIC_API_KEY="cheie-de-test";
  r=await K(NIC,{op:"draft",brief:"Anunta intalnirea din ianuarie"});
- ok(r.status===200&&r.j.subiect==="Ne vedem in ianuarie"&&r.j.corp==="Paragraf unu.\n\nParagraf doi.","K5 asistentul intoarce subiect si text");
+ ok(r.status===200&&r.j.subiect==="Ne vedem in ianuarie"&&r.j.html===HT&&/buton pe toată lățimea/.test(seen.b.system),"K5 asistentul intoarce subiect si e-mail complet in HTML");
  ok(seen&&seen.h["x-api-key"]==="cheie-de-test"&&seen.h["anthropic-version"]==="2023-06-01"&&/JCI Brașov/.test(seen.b.system)&&/ianuarie/.test(seen.b.messages[0].content),"K5 cererea catre asistent are cheia, versiunea, regulile si indicatiile");
  ok(!/cheie-de-test/.test(JSON.stringify(r.j)),"K5 cheia nu ajunge in raspuns");
  r=await K(NIC,{op:"draft",brief:"x",corp:"Text vechi",subiect:"S",cerere:"Mai scurt"});ok(r.status===200&&/Modificările cerute:\nMai scurt/.test(seen.b.messages[0].content)&&/Text vechi/.test(seen.b.messages[0].content),"K5 rescrierea trimite textul actual si modificarile");
+ ok(r.j.corp==="Paragraf unu.\n\nParagraf doi."&&!r.j.html,"K5 un text simplu ramane text simplu la rescriere");
+ r=await K(NIC,{op:"draft",brief:"x",html:HT,subiect:"S",cerere:"Schimba titlul"});ok(r.status===200&&r.j.html===HT&&/Codul HTML actual/.test(seen.b.messages[0].content)&&/Schimba titlul/.test(seen.b.messages[0].content),"K5 rescrierea unui e-mail HTML trimite codul actual si modificarile");
+ mode="rau";r=await K(NIC,{op:"draft",brief:"x"});ok(r.status===502,"K5 un raspuns cu script de la asistent este respins");mode="ok";
+ {const n0=seen;seen=null;r=await K(NIC,{op:"draft",brief:HT});ok(r.status===200&&r.j.lipit===true&&r.j.html===HT&&r.j.subiect==="Ne vedem in ianuarie"&&seen===null,"K5 un cod HTML lipit la indicatii devine e-mailul, fara apel la asistent");seen=n0;}
+ r=await K(NIC,{op:"draft",brief:'<html><body><a href="http://exemplu.ro">x</a></body></html>'});ok(r.status===400&&/https/.test(r.j.error),"K5 cod lipit cu link care nu e https: refuzat");
+ r=await K(NIC,{op:"save",subiect:"S",html:'<html><body onload="x()">a</body></html>'});ok(r.status===400,"K5 cod cu atribute executabile: nu se salveaza");
+ r=await K(NIC,{op:"save",subiect:"E-mail HTML",html:HT});ok(r.status===200,"K5 e-mailul HTML se salveaza");
+ {const {buildCampEmail}=await import("../../../worker/campanii.js");const em=buildCampEmail({subiect:"E-mail HTML",html:HT},{test:true,prenume:"Ana"});
+  ok(em.subject==="[TEST] E-mail HTML"&&/Buna, Ana/.test(em.html)&&/E-mail de test/.test(em.html)&&/Dezabonare<\/a>/.test(em.html)&&em.html.indexOf("E-mail de test")<em.html.indexOf("<h1>")&&/href="https:\/\/jci-brasov\.com\/eveniment"/.test(em.html),"K5 e-mailul HTML pleaca neschimbat, cu banda de test, prenume si dezabonare adaugate");
+  ok(/Vezi detalii \(https:\/\/jci-brasov\.com\/eveniment\)/.test(em.text)&&/Dezabonare: /.test(em.text),"K5 varianta text pastreaza linkurile si dezabonarea");
+  const e3=buildCampEmail({subiect:"S",html:'<html><body><a href="{{dezabonare}}">Ies</a></body></html>'},{dez:"https://jci-brasov.com/dezabonare/abc"});ok(/href="https:\/\/jci-brasov\.com\/dezabonare\/abc"/.test(e3.html)&&!/Primești acest e-mail/.test(e3.html),"K5 daca exista {{dezabonare}} in cod, nu se mai adauga un al doilea rand");}
  r=await K(NIC,{op:"draft",cerere:"Mai scurt"});ok(r.status===400,"K5 rescriere fara text: refuzata");
  r=await K(ANA2,{op:"draft",brief:"x"});ok(r.status===403,"K5 presedintele nu poate cere ciorna");
  mode="401";r=await K(NIC,{op:"draft",brief:"x"});ok(r.status===502&&/Cheia asistentului/.test(r.j.error),"K5 cheie respinsa: mesaj clar");

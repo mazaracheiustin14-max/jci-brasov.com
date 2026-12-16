@@ -106,6 +106,10 @@ Scrie doar titularul funcției „Vicepreședinte Marketing” din Brașov (`can
 `POST /api/app/campaigns` (`worker/campanii.js`) cu `op`: `list`, `save`, `draft` (asistentul), `test`. Tabele create automat: `app_campaigns`, `app_camp_sends`.
 Asistentul este Claude, apelat de pe server cu secretul Cloudflare `ANTHROPIC_API_KEY` (niciodată în depozit, în D1 sau în răspunsuri); modelul se poate schimba
 din rândul `camp_model` al tabelului `setari`. Rândul `camp_pres` = 1 din același tabel îi dă temporar președintelui din Brașov drept de scriere (pentru teste); fără rând, doar citește. Fără cheie, editorul rămâne folosibil cu text scris de mână. Limite: 30 de cereri către asistent și 10 teste pe oră, pe cont.
+E-mailul poate fi text simplu (șablonul adaugă antet, salut, buton și semnătură) sau un document HTML complet (coloana `html`), care pleacă așa cum e:
+asistentul scrie implicit HTML complet, în designul JCI, cu titlu, secțiuni, imagini și butoane; un cod HTML lipit la indicații devine e-mailul fără niciun apel
+la asistent. Codul trece prin `htmlBad()` (fără script, formulare, cadre, atribute `on...`; linkuri și imagini doar https, mailto, tel). Serverul adaugă banda de
+test, înlocuiește `{{prenume}}` și `{{dezabonare}}` și pune un rând de dezabonare la final dacă lipsește din cod.
 Testul pleacă doar către adresa celui care îl cere, prin coada existentă din `worker/invitatii.js` (id `-(CAMP_BASE + id)`, subiect cu „[TEST]”).
 În etapa 1 coada servește exclusiv rândurile de tip `test`. Editorul e un ecran (`S.ctEdit`), nu o foaie; ce se scrie se ține în stare la fiecare tastă,
 deci `render()` nu pierde textul. Teste: blocul „K” din `t_backend.mjs` și „campanii” din `t_demo.js`.

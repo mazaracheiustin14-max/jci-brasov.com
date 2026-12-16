@@ -98,7 +98,7 @@ function vContacts() {
 /* ---- Campanii de e-mail (server: POST /api/app/campaigns, worker/campanii.js) ----
    Etapa 1: ciornă scrisă de asistent, corectare, salvare, e-mail de test pe adresa celui care scrie.
    Scrie doar Vicepreședintele Marketing; președintele filialei doar citește. Dreptul e verificat pe server. */
-var CT_FIELDS = { ce_brief: "brief", ce_sub: "subiect", ce_corp: "corp", ce_bt: "butonText", ce_bu: "butonUrl", ce_cer: "cerere" };
+var CT_FIELDS = { ce_brief: "brief", ce_sub: "subiect", ce_corp: "corp", ce_bt: "butonText", ce_bu: "butonUrl", ce_cer: "cerere", ce_html: "html" };
 function canCamp() {
   return isMarketingVp();
 }
@@ -183,16 +183,22 @@ function vCampEdit() {
   if (e.msg) h += '<div class="notice">' + esc(e.msg) + "</div>";
   if (w) {
     h += uiSection("1. Indicații pentru asistent");
-    h += ctArea("ce_brief", "Ce anunți, pentru cine și ce vrei să facă cititorul", e.brief, 2000);
-    h += ai
-      ? '<div class="acts"><button class="btn" data-act="ctgen"' + dis + ">Scrie ciorna</button></div>"
-      : '<div class="notice">Asistentul nu este configurat încă. Până atunci, scrie textul de mână mai jos.</div>';
+    h += ctArea("ce_brief", "Ce anunți, pentru cine și ce vrei să facă cititorul, cu linkurile pentru butoane. Poți lipi aici și un e-mail gata făcut, în cod HTML.", e.brief, 60000);
+    h += '<div class="acts"><button class="btn" data-act="ctgen"' + dis + ">" + (ai ? "Scrie ciorna" : "Folosește codul lipit") + "</button></div>";
+    if (!ai) h += '<div class="notice">Asistentul nu este configurat încă. Până atunci, lipește un cod HTML gata făcut sau scrie textul de mână mai jos.</div>';
   }
   h += uiSection(w ? "2. Textul e-mailului" : "Textul e-mailului");
   h += inp("ce_sub", "Subiect", e.subiect, "text", "ce_sub", 'maxlength="150" ' + ro);
-  h += ctArea("ce_corp", "Text (fără salut și fără semnătură, le adaugă șablonul)", e.corp, 6000, !w);
-  h += inp("ce_bt", "Textul butonului (opțional)", e.butonText, "text", "ce_bt", 'maxlength="40" ' + ro);
-  h += inp("ce_bu", "Linkul butonului (opțional, începe cu https://)", e.butonUrl, "url", "ce_bu", 'maxlength="300" ' + ro);
+  if (e.html) {
+    h +=
+      '<div class="notice info">E-mailul este scris complet, cu titlu, imagini și butoane, și pleacă exact așa. Cum arată se vede în e-mailul de test. Linkul de dezabonare îl adaugă sistemul.</div>';
+    h += ctArea("ce_html", "Codul e-mailului (se poate corecta direct aici)", e.html, 60000, !w);
+    if (w) h += '<div class="acts"><button class="btn sm sec" data-act="ctnohtml"' + dis + ">Renunț la acest cod și scriu text simplu</button></div>";
+  } else {
+    h += ctArea("ce_corp", "Text (fără salut și fără semnătură, le adaugă șablonul)", e.corp, 6000, !w);
+    h += inp("ce_bt", "Textul butonului (opțional)", e.butonText, "text", "ce_bt", 'maxlength="40" ' + ro);
+    h += inp("ce_bu", "Linkul butonului (opțional, începe cu https://)", e.butonUrl, "url", "ce_bu", 'maxlength="300" ' + ro);
+  }
   if (!w) return h;
   if (ai) {
     h += uiSection("3. Ce nu îți place");
@@ -236,7 +242,10 @@ async function ctPost(body, busy) {
 }
 async function ctSave() {
   var e = S.ctEdit;
-  var r = await ctPost({ op: "save", id: e.id || 0, brief: e.brief, subiect: e.subiect, corp: e.corp, butonText: e.butonText, butonUrl: e.butonUrl }, "Se salvează");
+  var r = await ctPost(
+    { op: "save", id: e.id || 0, brief: e.brief, subiect: e.subiect, corp: e.html ? "" : e.corp, butonText: e.html ? "" : e.butonText, butonUrl: e.html ? "" : e.butonUrl, html: e.html || "" },
+    "Se salvează"
+  );
   if (!r) return false;
   e.id = r.id;
   ctCampLoad(true);
@@ -257,6 +266,7 @@ async function ctAct(act, id) {
       corp: src ? src.corp : "",
       butonText: src ? src.butonText : "",
       butonUrl: src ? src.butonUrl : "",
+      html: src ? src.html || "" : "",
       cerere: "",
       busy: "",
       msg: "",
@@ -275,18 +285,29 @@ async function ctAct(act, id) {
   }
   if (e.busy) return;
   ctSync();
+  if (act === "ctnohtml") {
+    e.html = "";
+    render();
+    return;
+  }
   if (act === "ctgen" || act === "ctfix") {
     var fix = act === "ctfix";
     var r = await ctPost(
-      { op: "draft", brief: e.brief, subiect: fix ? e.subiect : "", corp: fix ? e.corp : "", cerere: fix ? e.cerere : "" },
-      "Asistentul scrie textul. Durează câteva secunde."
+      { op: "draft", brief: e.brief, subiect: fix ? e.subiect : "", corp: fix ? e.corp : "", html: fix ? e.html : "", cerere: fix ? e.cerere : "" },
+      "Asistentul construiește e-mailul. Poate dura până la un minut."
     );
     if (!r) return;
-    e.subiect = r.subiect;
-    e.corp = r.corp;
+    if (r.subiect) e.subiect = r.subiect;
+    if (r.html) {
+      e.html = r.html;
+      e.corp = "";
+      e.butonText = "";
+      e.butonUrl = "";
+      if (r.lipit) e.brief = "";
+    } else e.corp = r.corp;
     if (fix) e.cerere = "";
     render();
-    toast(fix ? "Text rescris" : "Ciornă scrisă");
+    toast(r.lipit ? "Cod preluat" : fix ? "E-mail rescris" : "Ciornă scrisă");
     return;
   }
   if (act === "ctsave") {
