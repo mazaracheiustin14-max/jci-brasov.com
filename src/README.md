@@ -309,6 +309,10 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
   la Beyond the Initiative cu acord de marketing, adresă reală, nedezabonați, neînscriși deja la Banca Dorințelor) sau `live-toti` (și cei fără acord). Coloana `inscrieri.banca_inv`: data trimiterii. Id în coadă: `-(300000000 + id)`.
   Pagina `/banca-invitatie` (worker): aceeași invitație ca pagină web, fără dezabonare, pentru linkul din comunitatea de WhatsApp.
   Pentru a retrimite testul: `UPDATE inscrieri SET banca_inv=NULL WHERE email='...'`. Test: `src/tests/banca-invitatie.test.mjs`.
+- E-mailul „Ultima zi de precomenzi la cozonaci” (16 dec 2026): `worker/cozonaci-email.js` (`buildCozonaciEmail`, după codul HTML trimis de Iustin, plus rândul de dezabonare),
+  în coada `/api/invitatii/de-trimis` după invitația la Banca Dorințelor. Setarea `coz_mail_mod`: `test` (adresele din `coz_mail_test`; dacă lipsește, cele din `invit_test`),
+  `live-acord` sau `live-toti` (ca la invitația la Banca Dorințelor, fără excluderea celor înscriși acolo). Coloana `inscrieri.coz_mail`: data trimiterii. Id în coadă: `-(100000000 + id)`.
+  Pentru a retrimite testul: `UPDATE inscrieri SET coz_mail=NULL WHERE email='...'`. Test: `src/tests/cozonaci-email.test.mjs`.
 - Teste: `node --no-warnings src/tests/feedback.test.mjs` și `src/tests/multumire.test.mjs`.
 
 ## Banca Dorințelor, 19 decembrie 2026, ora 14:00 (8 dec 2026; anunțată inițial pentru 20 decembrie, ora 16:00)

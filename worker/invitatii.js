@@ -10,6 +10,7 @@ import { buildMultumire, MULT_BASE } from "./multumire.js";
 import { buildFbReminder, FBR_BASE } from "./reamintire-feedback.js";
 import { pendingBanca, markBanca, BANCA_BASE } from "./banca.js";
 import { buildBancaInvitatie, BINV_BASE } from "./banca-invitatie.js";
+import { buildCozonaciEmail, CMAIL_BASE } from "./cozonaci-email.js";
 
 const EVENT = "beyond-2026";
 const SITE = "https://jci-brasov.com";
@@ -343,6 +344,21 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
       br = br.slice(0, BATCH);
       if (br.length) return json({ mod: "banca-invitatie-" + bm, items: br.map((x) => ({ id: -(BINV_BASE + x.id), email: x.email, nume: x.nume, ...buildBancaInvitatie(x, url.searchParams.get("v") === "2") })) });
     }
+    // E-mailul „Ultima zi de precomenzi la cozonaci” (worker/cozonaci-email.js), după invitația la Banca Dorințelor.
+    // coz_mail_mod = test: doar adresele din coz_mail_test (sau invit_test); live-acord: înscrișii confirmați cu acord de marketing; live-toti: și cei fără acord.
+    const cm = rows.length ? null : await setting(env, "coz_mail_mod");
+    if (cm === "test" || cm === "live-acord" || cm === "live-toti") {
+      for (const c of ["coz_mail", "dezabonat"]) { try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN " + c + " TEXT").run(); } catch (e) { /* există */ } }
+      const ct = ((await setting(env, "coz_mail_test")) || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
+      const okTest = ct.length ? ct : allowed;
+      let cr = (await env.DB.prepare(
+        "SELECT id, nume, email, token, status, acord_marketing FROM inscrieri WHERE eveniment=? AND status IN ('confirmat','test') AND coz_mail IS NULL AND dezabonat IS NULL AND email LIKE '%_@_%._%' AND email NOT LIKE '%@invitatie.jci-brasov.com' ORDER BY id LIMIT 400"
+      ).bind(EVENT).all()).results || [];
+      if (cm === "test") cr = cr.filter((x) => okTest.includes(String(x.email).toLowerCase()));
+      else cr = cr.filter((x) => okTest.includes(String(x.email).toLowerCase()) || (x.status === "confirmat" && (cm === "live-toti" || x.acord_marketing === 1)));
+      cr = cr.slice(0, BATCH);
+      if (cr.length) return json({ mod: "cozonaci-email-" + cm, items: cr.map((x) => ({ id: -(CMAIL_BASE + x.id), email: x.email, nume: x.nume, ...buildCozonaciEmail(x, url.searchParams.get("v") === "2") })) });
+    }
     if (!rows.length && mod === "live" && (await setting(env, "invit_reamintire")) === "1") {
       try { await env.DB.prepare("ALTER TABLE inscrieri ADD COLUMN reamintire_trimisa TEXT").run(); } catch (e) { /* există */ }
       const rr = (await env.DB.prepare(
@@ -378,6 +394,10 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
   }
   if (id <= -BINV_BASE) {
     await env.DB.prepare("UPDATE inscrieri SET banca_inv=? WHERE id=? AND banca_inv IS NULL").bind(val, -id - BINV_BASE).run();
+    return json({ ok: true });
+  }
+  if (id <= -CMAIL_BASE) {
+    await env.DB.prepare("UPDATE inscrieri SET coz_mail=? WHERE id=? AND coz_mail IS NULL").bind(val, -id - CMAIL_BASE).run();
     return json({ ok: true });
   }
   if (id < 0) {
