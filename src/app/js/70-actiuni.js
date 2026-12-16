@@ -127,6 +127,15 @@ async function onAct(act, id) {
       render();
       window.scrollTo(0, 0);
       break;
+    case "ctnew":
+    case "ctopen":
+    case "ctback":
+    case "ctgen":
+    case "ctfix":
+    case "ctsave":
+    case "cttest":
+      await ctAct(act, id);
+      break;
     case "ctreload":
       ctLoad(true);
       break;

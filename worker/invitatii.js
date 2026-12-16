@@ -11,6 +11,7 @@ import { buildFbReminder, FBR_BASE } from "./reamintire-feedback.js";
 import { pendingBanca, markBanca, BANCA_BASE } from "./banca.js";
 import { buildBancaInvitatie, BINV_BASE } from "./banca-invitatie.js";
 import { buildCozonaciEmail, CMAIL_BASE } from "./cozonaci-email.js";
+import { pendingCamp, markCamp, CAMP_BASE } from "./campanii.js";
 
 const EVENT = "beyond-2026";
 const SITE = "https://jci-brasov.com";
@@ -290,6 +291,9 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
     // Biletele Banca Dorințelor (worker/banca.js): pleacă imediat după formulare, indiferent de modul invitațiilor.
     const banca = await pendingBanca(env, url.searchParams.get("v") === "2");
     if (banca.length) return json({ mod: "banca", items: banca });
+    // E-mailurile de test ale campaniilor din JCI Business (worker/campanii.js): pleacă doar către adresa celui care a cerut testul.
+    const camp = await pendingCamp(env);
+    if (camp.length) return json({ mod: "campanie-test", items: camp });
     await env.DB.prepare("UPDATE inscrieri SET token = lower(hex(randomblob(16))) WHERE token IS NULL").run();
     const mod = (await setting(env, "invit_mod")) || "test";
     const allowed = ((await setting(env, "invit_test")) || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
@@ -398,6 +402,10 @@ button,a.b{display:inline-block;background:#0097D7;color:#fff;text-decoration:no
   }
   if (id <= -CMAIL_BASE) {
     await env.DB.prepare("UPDATE inscrieri SET coz_mail=? WHERE id=? AND coz_mail IS NULL").bind(val, -id - CMAIL_BASE).run();
+    return json({ ok: true });
+  }
+  if (id <= -CAMP_BASE) {
+    await markCamp(env, id, val);
     return json({ ok: true });
   }
   if (id < 0) {

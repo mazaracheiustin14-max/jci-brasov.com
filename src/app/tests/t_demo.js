@@ -577,6 +577,27 @@ function setRole(d,v){const s=d.window.document.getElementById('demorole');s.val
     ok(/Fierbinte/.test(t)&&/Cald/.test(t)&&/Călduț/.test(t)&&/Rece/.test(t)&&/60 persoane/.test(t),'contacte: cele patru trepte si totalul');
     ok(/Cifre fictive/.test(t)&&/fără nume/.test(t),'contacte: nota despre cifre fictive si totaluri');
     ok(!r.window.document.querySelector('#main a[href]'),'contacte: niciun link in ecran');
+    ok(/Campanii de e-mail/.test(t)&&/doar în aplicația reală/.test(t),'contacte: sectiunea Campanii, cu nota pentru modul demonstrativ');
+    /* editorul de campanii, cu serverul simulat doar ca stare (fara retea) */
+    {
+      const W=r.window,D=W.document,now=Date.now();
+      W.S.server=true;W.S.ctAt=now;W.S.cpAt=now;
+      W.S.contacts={tiers:{hot:1,warm:1,att:1,clk:1,cold:1},base:{consent:1,unsub:0,noreg:0,noemail:0},mails:{invit:1,conf:1,remind:1,thanks:1,fbStart:1,fbDone:1,banca:1,bancaReg:0},events:{reg:1,pres:1,vip:0,coz:0,cozPaid:0,banca:0,bancaPaid:0}};
+      W.S.camp={ok:true,write:true,ai:true,items:[{id:7,brief:'B',subiect:'Subiect salvat',corp:'Corp salvat',butonText:'',butonUrl:'',status:'ciorna',actualizat:'2026-12-16 20:00:00',testLa:''}]};
+      W.render();await sleep(50);
+      ok(/Subiect salvat/.test(D.getElementById('main').textContent)&&D.querySelector('#main [data-act="ctnew"]'),'campanii: lista si butonul Campanie noua');
+      click(r,'#main [data-act="ctopen"]');await sleep(50);
+      ok(D.getElementById('ce_sub').value==='Subiect salvat'&&D.getElementById('ce_corp').value==='Corp salvat'&&D.getElementById('ce_brief').value==='B','campanii: ciorna se deschide cu valorile salvate');
+      ok(['ctgen','ctfix','ctsave','cttest','ctback'].every(a=>D.querySelector('#main [data-act="'+a+'"]')),'campanii: butoanele de ciorna, rescriere, salvare, test si inapoi');
+      const su=D.getElementById('ce_sub');su.value='Subiect nou';su.dispatchEvent(new W.Event('input',{bubbles:true}));
+      ok(W.S.ctEdit.subiect==='Subiect nou','campanii: ce se scrie ramane in stare');
+      W.render();await sleep(30);ok(D.getElementById('ce_sub').value==='Subiect nou','campanii: o reimprospatare a ecranului nu pierde textul');
+      W.S.camp.write=false;W.render();await sleep(30);
+      ok(D.getElementById('ce_corp').readOnly&&!D.querySelector('#main [data-act="cttest"]')&&!D.getElementById('ce_brief'),'campanii: fara drept de scriere, textul e doar de citit si fara butoane de trimitere');
+      click(r,'#main [data-act="ctback"]');await sleep(50);
+      ok(!W.S.ctEdit&&/Trepte/.test(D.getElementById('main').textContent),'campanii: Inapoi duce la contacte');
+      W.S.server=false;W.S.camp=null;
+    }
   }
   /* ===== RECRUTARE (chestionare de apel) ===== */
   {

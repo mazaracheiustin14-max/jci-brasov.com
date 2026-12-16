@@ -945,6 +945,56 @@ ok(!/exemplu\.ro|Persoana|0700000/.test(JSON.stringify(r.j)),"C4 raspunsul nu co
 r=await A(ANA2,{op:"setRole",memberId:"nic",role:"board",title:" vicepreședinte  MARKETING "});ok(r.status===200,"C5 presedintele numeste Vicepresedinte Marketing");
 r=await C(NIC);ok(r.status===200&&r.j.tiers.hot===2,"C5 Vicepresedintele Marketing vede situatia");
 r=await C(PCLUJ);ok(r.status===200&&r.j.empty===true&&!r.j.tiers,"C6 presedintele din Cluj primeste raspuns gol");
+// ---------- campanii de e-mail, etapa 1: ciorna cu asistentul, salvare, test (scrie doar Vicepresedintele Marketing din Brasov) ----------
+const K=(ck,b)=>api("/api/app/campaigns",{cookie:ck,body:b});
+r=await K(null,{op:"list"});ok(r.status===401,"K1 fara sesiune: 401");
+r=await K(OLI,{op:"list"});ok(r.status===403,"K1 membrul nu vede campaniile");
+r=await K(MIA,{op:"list"});ok(r.status===403,"K1 Vicepresedintele Proiecte nu vede campaniile");
+r=await K(PCLUJ,{op:"list"});ok(r.status===403,"K1 presedintele din Cluj nu vede campaniile din Brasov");
+r=await K(ANA2,{op:"list"});ok(r.status===200&&r.j.write===false&&r.j.ai===false&&r.j.items.length===0,"K2 presedintele citeste lista, fara drept de scriere");
+r=await K(ANA2,{op:"save",subiect:"Subiect",corp:"Text"});ok(r.status===403,"K2 presedintele nu poate salva o campanie");
+r=await K(ANA2,{op:"test",id:1});ok(r.status===403,"K2 presedintele nu poate trimite test");
+r=await K(NIC,{op:"list"});ok(r.status===200&&r.j.write===true,"K3 Vicepresedintele Marketing are drept de scriere");
+r=await K(NIC,{op:"draft",brief:"Anunta intalnirea din ianuarie"});ok(r.status===503,"K3 fara cheie: asistentul raspunde ca nu este configurat");
+r=await K(NIC,{op:"save",subiect:"Subiect",corp:"Text",butonText:"Vezi",butonUrl:"http://exemplu.ro"});ok(r.status===400,"K4 linkul butonului trebuie sa fie https");
+r=await K(NIC,{op:"save",subiect:"Subiect",corp:"Text",butonText:"Vezi"});ok(r.status===400,"K4 buton fara link: refuzat");
+r=await K(NIC,{op:"save",brief:"Anunta intalnirea",subiect:"Intalnirea din ianuarie",corp:"Primul paragraf.\n\nAl doilea <b>paragraf</b>.",butonText:"Vezi detalii",butonUrl:"https://jci-brasov.com/eveniment"});
+ok(r.status===200&&r.j.id>0,"K4 campania se salveaza");const cid=r.j.id;
+r=await K(NIC,{op:"save",id:cid,subiect:"Intalnirea din ianuarie, actualizat",corp:"Primul paragraf.\n\nAl doilea <b>paragraf</b>.",butonText:"Vezi detalii",butonUrl:"https://jci-brasov.com/eveniment"});ok(r.status===200&&r.j.id===cid,"K4 campania se actualizeaza");
+r=await K(ANA2,{op:"list"});ok(r.j.items.length===1&&r.j.items[0].subiect==="Intalnirea din ianuarie, actualizat","K4 presedintele vede campania salvata");
+{
+ const rf=globalThis.fetch;let seen=null,mode="ok";
+ globalThis.fetch=async(u,init)=>{if(String(u)==="https://api.anthropic.com/v1/messages"){seen={h:init.headers,b:JSON.parse(init.body)};
+  if(mode==="401")return new Response("{}",{status:401});
+  return new Response(JSON.stringify({content:[{type:"text",text:'Iata:\n{"subiect":"Ne vedem in ianuarie","corp":"Paragraf unu.\\n\\nParagraf doi."}'}]}),{status:200,headers:{"content-type":"application/json"}});}
+  return rf(u,init);};
+ env.ANTHROPIC_API_KEY="cheie-de-test";
+ r=await K(NIC,{op:"draft",brief:"Anunta intalnirea din ianuarie"});
+ ok(r.status===200&&r.j.subiect==="Ne vedem in ianuarie"&&r.j.corp==="Paragraf unu.\n\nParagraf doi.","K5 asistentul intoarce subiect si text");
+ ok(seen&&seen.h["x-api-key"]==="cheie-de-test"&&seen.h["anthropic-version"]==="2023-06-01"&&/JCI Brașov/.test(seen.b.system)&&/ianuarie/.test(seen.b.messages[0].content),"K5 cererea catre asistent are cheia, versiunea, regulile si indicatiile");
+ ok(!/cheie-de-test/.test(JSON.stringify(r.j)),"K5 cheia nu ajunge in raspuns");
+ r=await K(NIC,{op:"draft",brief:"x",corp:"Text vechi",subiect:"S",cerere:"Mai scurt"});ok(r.status===200&&/Modificările cerute:\nMai scurt/.test(seen.b.messages[0].content)&&/Text vechi/.test(seen.b.messages[0].content),"K5 rescrierea trimite textul actual si modificarile");
+ r=await K(NIC,{op:"draft",cerere:"Mai scurt"});ok(r.status===400,"K5 rescriere fara text: refuzata");
+ r=await K(ANA2,{op:"draft",brief:"x"});ok(r.status===403,"K5 presedintele nu poate cere ciorna");
+ mode="401";r=await K(NIC,{op:"draft",brief:"x"});ok(r.status===502&&/Cheia asistentului/.test(r.j.error),"K5 cheie respinsa: mesaj clar");
+ delete env.ANTHROPIC_API_KEY;globalThis.fetch=rf;
+}
+{
+ const {pendingCamp,markCamp,CAMP_BASE,buildCampEmail}=await import("../../../worker/campanii.js");
+ ok((await pendingCamp(env)).length===0,"K6 coada e goala inainte de test");
+ r=await K(NIC,{op:"test",id:cid});ok(r.status===200&&/@/.test(r.j.to),"K6 testul se pune in coada pentru adresa celui care scrie");
+ const nicMail=env.DB._db.prepare("SELECT email FROM app_auth WHERE member_id='nic'").get().email;
+ let q=await pendingCamp(env);
+ ok(q.length===1&&q[0].email===nicMail&&q[0].id<=-CAMP_BASE&&q[0].id>-100000000&&q[0].subject==="[TEST] Intalnirea din ianuarie, actualizat","K6 coada da un singur e-mail, catre autor, marcat TEST, cu id in intervalul campaniilor");
+ ok(/Al doilea &lt;b&gt;paragraf&lt;\/b&gt;/.test(q[0].html)&&!/<b>paragraf/.test(q[0].html)&&/href="https:\/\/jci-brasov\.com\/eveniment"/.test(q[0].html)&&/Dezabonare/.test(q[0].html)&&/E-mail de test/.test(q[0].html),"K6 textul e scapat, butonul si dezabonarea sunt in e-mail");
+ ok(!/·/.test(q[0].html+q[0].text),"K6 fara puncte de mijloc in e-mail");
+ env.DB._db.prepare("INSERT INTO app_camp_sends (camp_id, tip, email) VALUES (?, 'real', 'cineva@exemplu.ro')").run(cid);
+ ok((await pendingCamp(env)).length===1,"K6 in etapa 1 coada nu trimite niciodata alt tip decat test");
+ await markCamp(env,q[0].id,"2026-12-16 22:00:00");
+ ok((await pendingCamp(env)).length===0&&env.DB._db.prepare("SELECT COUNT(*) c FROM app_camp_sends WHERE tip='real' AND trimis IS NULL").get().c===1,"K6 dupa confirmare coada e goala, iar randul de alt tip ramane neatins");
+ env.DB._db.exec("DELETE FROM app_camp_sends WHERE tip='real'");
+ const e2=buildCampEmail({subiect:"S",corp:"A",buton_text:"X",buton_url:"javascript:alert(1)"},{});ok(!/javascript:/.test(e2.html),"K6 un link care nu e https nu ajunge in e-mail");
+}
 }
 // limitarea incercarilor gresite: doar esecurile se numara
 env.DB._db.exec("DELETE FROM rate_log");

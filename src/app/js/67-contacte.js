@@ -46,6 +46,7 @@ function ctLine(title, text, right) {
   return row({ title: title, meta: esc(text), right: right ? "<b>" + esc(String(right)) + "</b>" : "" });
 }
 function vContacts() {
+  if (S.ctEdit) return vCampEdit();
   var h = '<div class="page-head"><h1>Contacte</h1></div>';
   if (!canContacts())
     return h + emptyBox("Acces restricționat", "Situația contactelor este pentru Vicepreședintele Marketing și pentru președinte.", "", "");
@@ -67,6 +68,7 @@ function vContacts() {
     '<div class="notice info">' +
     (S.server ? "" : "Cifre fictive, pentru modul demonstrativ. ") +
     "Ecranul arată doar totaluri, fără nume și fără date de contact. Îl văd Vicepreședintele Marketing și președintele filialei.</div>";
+  h += ctCampHtml();
   h += uiSection("Trepte", uiTag(total + " persoane", "brand"));
   h += ctTier("Fierbinte", t.hot, total, "Au plătit: bilet VIP sau comandă achitată", "good");
   h += ctTier("Cald", t.warm, total, "Au comandat, fără plată încă", "warn");
@@ -91,4 +93,215 @@ function vContacts() {
   h += ctLine("Dar din Dar, cozonaci", e.cozPaid + " comenzi plătite", e.coz);
   h += ctLine("Banca Dorințelor", e.bancaPaid + " plătite", e.banca);
   return h;
+}
+
+/* ---- Campanii de e-mail (server: POST /api/app/campaigns, worker/campanii.js) ----
+   Etapa 1: ciornă scrisă de asistent, corectare, salvare, e-mail de test pe adresa celui care scrie.
+   Scrie doar Vicepreședintele Marketing; președintele filialei doar citește. Dreptul e verificat pe server. */
+var CT_FIELDS = { ce_brief: "brief", ce_sub: "subiect", ce_corp: "corp", ce_bt: "butonText", ce_bu: "butonUrl", ce_cer: "cerere" };
+function canCamp() {
+  return isMarketingVp();
+}
+async function ctCampLoad(force) {
+  if (!S.server || S._cpBusy) return;
+  if (!force && S.cpAt && Date.now() - S.cpAt < 60000) return;
+  S._cpBusy = true;
+  S.cpAt = Date.now();
+  try {
+    var r = await svPost("/api/app/campaigns", { op: "list" });
+    if (r.status === 401) {
+      location.reload();
+      return;
+    }
+    S.camp = r.status === 200 && r.body && !r.body.error ? r.body : { err: true };
+  } catch (e) {
+    S.camp = { err: true };
+  }
+  S._cpBusy = false;
+  schedule();
+}
+function ctArea(id, label, val, max, ro) {
+  return (
+    '<div class="field"><label for="' +
+    id +
+    '">' +
+    esc(label) +
+    '</label><textarea id="' +
+    id +
+    '" name="' +
+    id +
+    '" maxlength="' +
+    max +
+    '"' +
+    (ro ? " readonly" : "") +
+    ">" +
+    esc(val || "") +
+    "</textarea></div>"
+  );
+}
+function ctCampHtml() {
+  var h = uiSection("Campanii de e-mail");
+  if (!S.server) return h + '<div class="notice">Campaniile funcționează doar în aplicația reală, nu în modul demonstrativ.</div>';
+  ctCampLoad(false);
+  var c = S.camp;
+  if (!c) return h + '<div class="skel"></div>';
+  if (c.err) return h + '<div class="notice">Nu am putut încărca campaniile. Verifică conexiunea la internet și redeschide fila.</div>';
+  if (c.write) h += '<div class="acts" style="margin-top:0"><button class="btn" data-act="ctnew">Campanie nouă</button></div>';
+  if (!c.items.length)
+    return h + '<div class="notice">' + (c.write ? "Nu există încă nicio campanie. Începe cu „Campanie nouă”." : "Nu există încă nicio campanie.") + "</div>";
+  c.items.forEach(function (x) {
+    h += row({
+      act: "ctopen",
+      id: String(x.id),
+      title: x.subiect || "Fără subiect",
+      meta: "Ciornă | " + esc(dro(String(x.actualizat).slice(0, 10))) + (x.testLa ? " | test trimis" : ""),
+    });
+  });
+  return h;
+}
+function ctSync() {
+  var e = S.ctEdit;
+  if (!e) return;
+  Object.keys(CT_FIELDS).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) e[CT_FIELDS[id]] = el.value;
+  });
+}
+document.addEventListener("input", function (ev) {
+  var t = ev.target;
+  if (S.ctEdit && t && CT_FIELDS[t.id]) S.ctEdit[CT_FIELDS[t.id]] = t.value;
+});
+function vCampEdit() {
+  var e = S.ctEdit,
+    w = !!(S.camp && S.camp.write),
+    ai = !!(S.camp && S.camp.ai),
+    ro = w ? "" : "readonly",
+    dis = e.busy ? " disabled" : "";
+  var h = '<div class="page-head"><h1>' + (e.id ? "Campanie" : "Campanie nouă") + "</h1></div>";
+  h += '<div class="acts" style="margin-top:0"><button class="btn sm sec" data-act="ctback">Înapoi la contacte</button></div>';
+  if (e.busy) h += '<div class="notice info">' + esc(e.busy) + "</div>";
+  if (e.msg) h += '<div class="notice">' + esc(e.msg) + "</div>";
+  if (w) {
+    h += uiSection("1. Indicații pentru asistent");
+    h += ctArea("ce_brief", "Ce anunți, pentru cine și ce vrei să facă cititorul", e.brief, 2000);
+    h += ai
+      ? '<div class="acts"><button class="btn" data-act="ctgen"' + dis + ">Scrie ciorna</button></div>"
+      : '<div class="notice">Asistentul nu este configurat încă. Până atunci, scrie textul de mână mai jos.</div>';
+  }
+  h += uiSection(w ? "2. Textul e-mailului" : "Textul e-mailului");
+  h += inp("ce_sub", "Subiect", e.subiect, "text", "ce_sub", 'maxlength="150" ' + ro);
+  h += ctArea("ce_corp", "Text (fără salut și fără semnătură, le adaugă șablonul)", e.corp, 6000, !w);
+  h += inp("ce_bt", "Textul butonului (opțional)", e.butonText, "text", "ce_bt", 'maxlength="40" ' + ro);
+  h += inp("ce_bu", "Linkul butonului (opțional, începe cu https://)", e.butonUrl, "url", "ce_bu", 'maxlength="300" ' + ro);
+  if (!w) return h;
+  if (ai) {
+    h += uiSection("3. Ce nu îți place");
+    h += ctArea("ce_cer", "Spune-i asistentului ce să schimbe", e.cerere, 1000);
+    h += '<div class="acts"><button class="btn sec" data-act="ctfix"' + dis + ">Rescrie cu modificările</button></div>";
+  }
+  h += uiSection((ai ? "4" : "3") + ". Salvare și test");
+  h +=
+    '<div class="acts" style="margin-top:0"><button class="btn" data-act="ctsave"' +
+    dis +
+    '>Salvează</button><button class="btn sec" data-act="cttest"' +
+    dis +
+    ">Trimite test pe adresa mea</button></div>";
+  h +=
+    '<div class="notice info">Testul ajunge doar la tine, în câteva minute, din contul de e-mail al JCI Brașov. Alegerea destinatarilor pe trepte și trimiterea către contacte se adaugă în etapa următoare.</div>';
+  return h;
+}
+async function ctPost(body, busy) {
+  var e = S.ctEdit;
+  e.busy = busy;
+  e.msg = "";
+  render();
+  var r;
+  try {
+    r = await svPost("/api/app/campaigns", body);
+  } catch (x) {
+    r = { status: 0, body: null };
+  }
+  if (S.ctEdit !== e) return null;
+  e.busy = "";
+  if (r.status === 401) {
+    location.reload();
+    return null;
+  }
+  if (r.status !== 200 || !r.body || r.body.error) {
+    e.msg = (r.body && r.body.error) || "Serverul nu a răspuns. Verifică conexiunea la internet și încearcă din nou.";
+    render();
+    return null;
+  }
+  return r.body;
+}
+async function ctSave() {
+  var e = S.ctEdit;
+  var r = await ctPost({ op: "save", id: e.id || 0, brief: e.brief, subiect: e.subiect, corp: e.corp, butonText: e.butonText, butonUrl: e.butonUrl }, "Se salvează");
+  if (!r) return false;
+  e.id = r.id;
+  ctCampLoad(true);
+  return true;
+}
+async function ctAct(act, id) {
+  if (act === "ctnew" || act === "ctopen") {
+    var src =
+      act === "ctopen" && S.camp && S.camp.items
+        ? S.camp.items.filter(function (x) {
+            return String(x.id) === String(id);
+          })[0]
+        : null;
+    S.ctEdit = {
+      id: src ? src.id : 0,
+      brief: src ? src.brief : "",
+      subiect: src ? src.subiect : "",
+      corp: src ? src.corp : "",
+      butonText: src ? src.butonText : "",
+      butonUrl: src ? src.butonUrl : "",
+      cerere: "",
+      busy: "",
+      msg: "",
+    };
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  var e = S.ctEdit;
+  if (!e) return;
+  if (act === "ctback") {
+    S.ctEdit = null;
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (e.busy) return;
+  ctSync();
+  if (act === "ctgen" || act === "ctfix") {
+    var fix = act === "ctfix";
+    var r = await ctPost(
+      { op: "draft", brief: e.brief, subiect: fix ? e.subiect : "", corp: fix ? e.corp : "", cerere: fix ? e.cerere : "" },
+      "Asistentul scrie textul. Durează câteva secunde."
+    );
+    if (!r) return;
+    e.subiect = r.subiect;
+    e.corp = r.corp;
+    if (fix) e.cerere = "";
+    render();
+    toast(fix ? "Text rescris" : "Ciornă scrisă");
+    return;
+  }
+  if (act === "ctsave") {
+    if (await ctSave()) {
+      render();
+      toast("Campanie salvată");
+    }
+    return;
+  }
+  if (act === "cttest") {
+    if (!(await ctSave())) return;
+    var t = await ctPost({ op: "test", id: e.id }, "Se pregătește testul");
+    if (!t) return;
+    e.msg = "Testul a fost pus în coadă pentru " + t.to + ". Ajunge în câteva minute.";
+    render();
+    toast("Test trimis");
+  }
 }

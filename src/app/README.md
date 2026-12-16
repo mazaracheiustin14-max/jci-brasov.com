@@ -99,6 +99,17 @@ Cald = a comandat, fără plată; Călduț = a participat la eveniment sau a con
 Ecranul cere cifrele la intrarea în filă, cel mult o dată pe minut; în modul demo arată `CT_DEMO` (cifre fictive). Se compune din `row`, `uiBar`, `uiSection`,
 `uiTag`, `uiStats`, `.notice`, fără stil nou și fără niciun link. Teste: blocul „C” din `t_backend.mjs` și blocul „CONTACTE” din `t_demo.js`.
 
+### Campanii de e-mail (în fila Contacte)
+
+Etapa 1 (16 dec 2026), proiect în `etape/E5-campanii.md`. Secțiunea „Campanii de e-mail” și editorul `vCampEdit()` sunt tot în `js/67-contacte.js`.
+Scrie doar titularul funcției „Vicepreședinte Marketing” din Brașov (`canCamp()` în client, `marketingVpOf` în `worker/app.js`); președintele doar citește.
+`POST /api/app/campaigns` (`worker/campanii.js`) cu `op`: `list`, `save`, `draft` (asistentul), `test`. Tabele create automat: `app_campaigns`, `app_camp_sends`.
+Asistentul este Claude, apelat de pe server cu secretul Cloudflare `ANTHROPIC_API_KEY` (niciodată în depozit, în D1 sau în răspunsuri); modelul se poate schimba
+din rândul `camp_model` al tabelului `setari`. Fără cheie, editorul rămâne folosibil cu text scris de mână. Limite: 30 de cereri către asistent și 10 teste pe oră, pe cont.
+Testul pleacă doar către adresa celui care îl cere, prin coada existentă din `worker/invitatii.js` (id `-(CAMP_BASE + id)`, subiect cu „[TEST]”).
+În etapa 1 coada servește exclusiv rândurile de tip `test`. Editorul e un ecran (`S.ctEdit`), nu o foaie; ce se scrie se ține în stare la fiecare tastă,
+deci `render()` nu pierde textul. Teste: blocul „K” din `t_backend.mjs` și „campanii” din `t_demo.js`.
+
 ## Instalare pe telefon
 
 `manifest.webmanifest` (name „JCI Business”, short_name „JIB”, start_url și scope `/app`, standalone, culorile JCI) și pictogramele `icon-192.png`,
