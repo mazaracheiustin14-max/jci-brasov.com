@@ -113,11 +113,15 @@ async function askClaude(env, user) {
 }
 
 // ---- API: POST /api/app/campaigns { op } ----
-// can.read: președintele și Vicepreședintele Marketing din Brașov; can.write: doar Vicepreședintele Marketing din Brașov.
+// can.read: președintele și Vicepreședintele Marketing din Brașov; can.write: doar Vicepreședintele Marketing din Brașov; can.pres: președintele din Brașov.
 export async function campaigns(env, u, body, can, json, fail) {
   if (!can.read) return fail(403, "Nu ai dreptul să vezi aceste date.");
   const op = String((body && body.op) || "");
   await ensure(env);
+  // Acces temporar de scriere pentru președinte (ca să poată testa): doar cât timp rândul `camp_pres` din tabelul D1 setari are valoarea 1.
+  if (!can.write && can.pres) {
+    try { const s = await env.DB.prepare("SELECT valoare FROM setari WHERE cheie='camp_pres'").first(); if (s && String(s.valoare).trim() === "1") can = { ...can, write: true }; } catch (e) {}
+  }
   if (op === "list") {
     const rows = (await env.DB.prepare("SELECT * FROM app_campaigns ORDER BY id DESC LIMIT 100").all()).results || [];
     return json({ ok: true, write: !!can.write, ai: !!env.ANTHROPIC_API_KEY, items: rows.map(pub) });

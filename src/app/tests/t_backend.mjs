@@ -955,6 +955,12 @@ r=await K(ANA2,{op:"list"});ok(r.status===200&&r.j.write===false&&r.j.ai===false
 r=await K(ANA2,{op:"save",subiect:"Subiect",corp:"Text"});ok(r.status===403,"K2 presedintele nu poate salva o campanie");
 r=await K(ANA2,{op:"test",id:1});ok(r.status===403,"K2 presedintele nu poate trimite test");
 r=await K(NIC,{op:"list"});ok(r.status===200&&r.j.write===true,"K3 Vicepresedintele Marketing are drept de scriere");
+env.DB._db.exec("INSERT OR REPLACE INTO setari (cheie, valoare) VALUES ('camp_pres','1')");
+r=await K(ANA2,{op:"list"});ok(r.status===200&&r.j.write===true,"K3 cu setarea camp_pres, presedintele din Brasov primeste temporar drept de scriere");
+r=await K(PCLUJ,{op:"list"});ok(r.status===403,"K3 setarea nu deschide nimic pentru alta filiala");
+r=await K(MIA,{op:"save",subiect:"S",corp:"T"});ok(r.status===403,"K3 setarea nu deschide nimic pentru alte functii");
+env.DB._db.exec("DELETE FROM setari WHERE cheie='camp_pres'");
+r=await K(ANA2,{op:"save",subiect:"S",corp:"T"});ok(r.status===403,"K3 fara setare, presedintele revine la citire");
 r=await K(NIC,{op:"draft",brief:"Anunta intalnirea din ianuarie"});ok(r.status===503,"K3 fara cheie: asistentul raspunde ca nu este configurat");
 r=await K(NIC,{op:"save",subiect:"Subiect",corp:"Text",butonText:"Vezi",butonUrl:"http://exemplu.ro"});ok(r.status===400,"K4 linkul butonului trebuie sa fie https");
 r=await K(NIC,{op:"save",subiect:"Subiect",corp:"Text",butonText:"Vezi"});ok(r.status===400,"K4 buton fara link: refuzat");
