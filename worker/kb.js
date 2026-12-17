@@ -15,7 +15,7 @@ ECHIPA
 CAMPANIA DAR DIN DAR (COZONACI DE CASĂ)
 - Campanie caritabilă JCI Brașov: cozonaci de casă, făcuți într-o bucătărie profesională, cu ingrediente de calitate. O parte din fiecare cozonac comandat devine cadou pentru copii din familii defavorizate.
 - Prețuri: cozonac simplu 75 lei; babka (împletită, cu umplutură de nucă și cacao) 90 lei. Prețul este per bucată.
-- Comenzi: prin formularul de pe https://jci-brasov.com/cozonaci#comanda, până miercuri, 16 decembrie 2026 inclusiv. În formular se aleg numărul de bucăți din fiecare sortiment, punctul de preluare și modul de plată.
+- Comenzi: prin formularul de pe https://jci-brasov.com/cozonaci#comanda, până luni, 21 decembrie 2026 inclusiv. În formular se aleg numărul de bucăți din fiecare sortiment, punctul de preluare și modul de plată.
 - Plata: pe Revolut (linkul apare pe pagină și în confirmarea comenzii; la detaliile plății se scriu „Dar din Dar” și numele de pe comandă) sau în numerar, la preluare.
 - Preluare: distribuirea începe din 16 decembrie 2026. Sâmbătă, 19 decembrie 2026, este punct de preluare la Zărnești. Puncte de preluare în Brașov: 7:00 - 16:00 pe Strada N.D. Cocea nr. 5 (https://maps.app.goo.gl/scCSPpeNXfTH3U3q8?g_st=ic) și 18:00 - 21:00 pe Strada Graurului nr. 11 (https://maps.app.goo.gl/KhMfmg4RZEjTsfvC7?g_st=ic).
 - Nu există alte detalii publicate (gramaj, adresa exactă a punctului de preluare din Zărnești, livrare la domiciliu): pentru acestea, îndrumă către +40 790 827 426 sau contact@jci-brasov.com.

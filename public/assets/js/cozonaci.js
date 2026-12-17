@@ -1,6 +1,6 @@
 // Campania Dar din Dar: cronometru până la închiderea comenzilor, controlul clipului și formularul de comandă (src/cozonaci.py)
 (function(){
-var end=Date.UTC(2026,11,16,21,59,59); // 16 decembrie 2026, 23:59:59, ora României (același termen în worker/cozonaci.js)
+var end=Date.UTC(2026,11,21,21,59,59); // 21 decembrie 2026, 23:59:59, ora României (același termen în worker/cozonaci.js)
 function pad(n){return(n<10?'0':'')+n}
 function tick(){var now=Date.now();
 document.querySelectorAll('.cd-box[data-coz]').forEach(function(b){
