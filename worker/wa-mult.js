@@ -129,13 +129,13 @@ function zilePanaLaCraciun(acum = new Date()) {
   return n === 1 ? "Mai este o zi" : `Mai sunt ${n} zile`;
 }
 
-// Textul, cu tot cu emoticon, este al lui Iustin (17 dec 2026); nu se rescrie. Se schimbă doar prenumele și semnătura.
+// Textul, cu tot cu emoticon, este al lui Iustin (17 dec 2026); nu se rescrie. Data închiderii: 19 decembrie, corectată de el în aceeași zi (în text scria luni, 21). Se schimbă doar prenumele și semnătura.
 export function waCozMessage(row) {
   const pr = String(row.wa_mult_prenume || "").trim();
   return [
     `${pr ? `${pr}, un cozonac` : "Un cozonac"}, două familii fericite. 🎄`,
     `Al nostru îi bucură pe cei dragi ție și duce un dar unui copil care așteaptă sărbătorile:\n${LINK_REEL}`,
-    `${zilePanaLaCraciun()} până la Crăciun! Luni, 21 decembrie, închidem comenzile, ca să avem timp să pregătim toți cozonacii. Îți opresc unul?`,
+    `${zilePanaLaCraciun()} până la Crăciun! Sâmbătă, 19 decembrie, închidem comenzile, ca să avem timp să pregătim toți cozonacii. Îți opresc unul?`,
     `${row.wa_mult_cui}, JCI Brașov`,
   ].join("\n\n");
 }

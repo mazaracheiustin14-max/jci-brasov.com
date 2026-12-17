@@ -772,7 +772,7 @@ function dashboardPage(s) {
 <a class="btn b-blue mt" href="/checkin/apeluri">Apeluri și contacte</a>
 <a class="btn b-green mt" href="/checkin/reamintire">Reamintire pe WhatsApp (azi)</a>
 <a class="btn b-ghost mt" href="/checkin/neconfirmate">Invitații pe WhatsApp</a>
-<a class="btn b-green mt" href="/checkin/cozonaci-wa">Cozonaci pe WhatsApp (până luni, 21 decembrie)</a>
+<a class="btn b-green mt" href="/checkin/cozonaci-wa">Cozonaci pe WhatsApp (până sâmbătă, 19 decembrie)</a>
 <a class="btn b-green mt" href="/checkin/multumiri">Mulțumiri pe WhatsApp</a>
 <a class="btn b-ghost mt" href="/checkin/blitz">Blitz Networking pe domenii</a>
 <a class="btn b-ghost mt" href="/api/echipa/export.csv">Descarcă lista de prezență (Excel)</a>

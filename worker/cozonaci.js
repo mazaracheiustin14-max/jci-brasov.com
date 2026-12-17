@@ -3,13 +3,13 @@
 //   GET  /cozonaci/comanda/<cod>        confirmarea: ce s-a comandat, totalul, butonul Revolut, preluarea
 //   GET  /checkin/cozonaci              panoul echipei: câți cozonaci, cine i-a comandat, plăți, predări, export CSV (?csv=1)
 //   POST /api/cozonaci/staff            acțiunile echipei: plată primită, cozonaci predați, anulări
-// Comenzile se primesc până pe 21 decembrie 2026 inclusiv; distribuirea începe din 16 decembrie; pe 19 decembrie, punct de preluare la Zărnești.
+// Comenzile se primesc până pe 19 decembrie 2026 inclusiv; distribuirea are loc între 16 și 21 decembrie; pe 19 decembrie, punct de preluare la Zărnești.
 import { staffSession, sameOrigin, esc, html, CHECKIN_CSS } from "./checkin.js";
 
 const SITE = "https://jci-brasov.com";
 export const PRET = { simplu: 75, babka: 90 }; // lei pe bucată
 export const REVOLUT = "https://revolut.me/iustinmazarache";
-export const TERMEN = Date.UTC(2026, 11, 21, 21, 59, 59); // 21 decembrie 2026, 23:59:59, ora României
+export const TERMEN = Date.UTC(2026, 11, 19, 21, 59, 59); // 19 decembrie 2026, 23:59:59, ora României
 const MAX = 20; // bucăți dintr-un sortiment pe o comandă
 export const TINTA = 200; // ținta campaniei, în bucăți (bara de pe pagina /cozonaci)
 const TOKEN_RE = /^[a-f0-9]{32}$/;
@@ -22,12 +22,12 @@ const L = {
     e_nume: "Numele lipsește.", e_tel: "Numărul de telefon nu este complet.", e_email: "Adresa de e-mail nu este validă.",
     e_cant: "Alege cel puțin un cozonac.", e_max: `Se pot comanda cel mult ${MAX} bucăți dintr-un sortiment. Pentru comenzi mai mari, sună-ne la +40 790 827 426.`,
     e_acord: "Este nevoie de acordul pentru prelucrarea datelor.", e_save: "Comanda nu a putut fi salvată. Încearcă din nou peste câteva minute sau scrie-ne la contact@jci-brasov.com.",
-    e_closed: "Comenzile pentru această ediție s-au încheiat pe 21 decembrie.",
+    e_closed: "Comenzile pentru această ediție s-au încheiat pe 19 decembrie.",
     k: "Dar din Dar", h_new: "Comanda a fost înregistrată", h: "Comanda ta", nr: "Comanda nr.", total: "TOTAL DE PLATĂ", paid: "PLATĂ PRIMITĂ", paid_p: "Mulțumim. Comanda este achitată.",
     pay_btn: "Plătește pe Revolut", pay_rev: "La detaliile plății scrie „Dar din Dar” și numele de pe comandă, ca să o putem confirma.",
     pay_cash: "Ai ales plata în numerar, la preluare. Dacă preferi, poți plăti și pe Revolut, cu mențiunea „Dar din Dar” și numele de pe comandă.",
     pick: "PRELUARE", pick_z: "Sâmbătă, 19 decembrie, cozonacii se ridică de la punctul de preluare din Zărnești. Detaliile îți sunt comunicate la numărul de telefon din comandă.",
-    pick_b: "Distribuirea începe din 16 decembrie. Strada N.D. Cocea nr. 5, 7:00 - 16:00: <a href=\"https://maps.app.goo.gl/scCSPpeNXfTH3U3q8?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">vezi pe hartă</a>. Strada Graurului nr. 11, 18:00 - 21:00: <a href=\"https://maps.app.goo.gl/KhMfmg4RZEjTsfvC7?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">vezi pe hartă</a>.",
+    pick_b: "Distribuirea are loc între 16 și 21 decembrie. Strada N.D. Cocea nr. 5, 7:00 - 16:00: <a href=\"https://maps.app.goo.gl/scCSPpeNXfTH3U3q8?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">vezi pe hartă</a>. Strada Graurului nr. 11, 18:00 - 21:00: <a href=\"https://maps.app.goo.gl/KhMfmg4RZEjTsfvC7?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">vezi pe hartă</a>.",
     done: "Cozonacii au fost predați. Mulțumim.", keep: "Păstrează această pagină: aici vezi oricând starea comenzii.", back: "Înapoi la campanie", q: "Întrebări: +40 790 827 426",
   },
   en: {
@@ -36,12 +36,12 @@ const L = {
     e_nume: "Your name is missing.", e_tel: "The phone number is incomplete.", e_email: "The email address is not valid.",
     e_cant: "Please choose at least one loaf.", e_max: `You can order up to ${MAX} of each. For larger orders, call us on +40 790 827 426.`,
     e_acord: "We need your consent to process your data.", e_save: "The order could not be saved. Please try again in a few minutes or write to contact@jci-brasov.com.",
-    e_closed: "Orders for this edition closed on 21 December.",
+    e_closed: "Orders for this edition closed on 19 December.",
     k: "Dar din Dar", h_new: "Your order has been received", h: "Your order", nr: "Order no.", total: "TOTAL TO PAY", paid: "PAYMENT RECEIVED", paid_p: "Thank you. Your order is paid.",
     pay_btn: "Pay with Revolut", pay_rev: "In the payment note, write “Dar din Dar” and the name on the order, so that we can confirm it.",
     pay_cash: "You chose to pay in cash on collection. If you prefer, you can also pay with Revolut, with the note “Dar din Dar” and the name on the order.",
     pick: "COLLECTION", pick_z: "On Saturday, 19 December, orders are collected from the pick-up point in Zărnești. We will send the details to the phone number on the order.",
-    pick_b: "Distribution starts on 16 December. Strada N.D. Cocea nr. 5, 7:00 - 16:00: <a href=\"https://maps.app.goo.gl/scCSPpeNXfTH3U3q8?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">view on map</a>. Strada Graurului nr. 11, 18:00 - 21:00: <a href=\"https://maps.app.goo.gl/KhMfmg4RZEjTsfvC7?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">view on map</a>.",
+    pick_b: "Distribution runs from 16 to 21 December. Strada N.D. Cocea nr. 5, 7:00 - 16:00: <a href=\"https://maps.app.goo.gl/scCSPpeNXfTH3U3q8?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">view on map</a>. Strada Graurului nr. 11, 18:00 - 21:00: <a href=\"https://maps.app.goo.gl/KhMfmg4RZEjTsfvC7?g_st=ic\" target=\"_blank\" rel=\"noopener\" style=\"color:#57BCBC;text-decoration:underline\">view on map</a>.",
     done: "The order has been handed over. Thank you.", keep: "Keep this page: you can check the status of your order here at any time.", back: "Back to the campaign", q: "Questions: +40 790 827 426",
   },
 };

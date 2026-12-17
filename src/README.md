@@ -341,8 +341,8 @@ security.py: calculează amprentele SHA-256 ale scripturilor inline și le pune 
 - 13 dec 2026: punctele de preluare din Brașov sunt publicate (Strada N.D. Cocea nr. 5, 7:00 - 16:00; Strada Graurului nr. 11, 18:00 - 21:00, cu linkuri Google Maps) în `T`, `worker/cozonaci.js`, `worker/kb.js` și `llms.txt`.
 - Pagina `/cozonaci` (RO/EN) are formular de comandă (`#comanda`): nume, telefon, e-mail opțional, bucăți din fiecare sortiment, punct de preluare, plată, acord.
   Butoanele „Comandă” de la sortimente pun o bucată în formular. Textele sunt în `T`, formularul în `main_html`, logica în `assets/js/cozonaci.js` (fără script inline).
-- 17 dec 2026: Iustin a prelungit termenul comenzilor până luni, 21 decembrie 2026 (înainte: 16 decembrie). Mesajul de WhatsApp aferent: `/checkin/cozonaci-wa` (`worker/wa-mult.js`).
-- Date stabilite de Iustin: comenzi până pe 21 decembrie 2026 inclusiv; distribuire din 16 decembrie; 19 decembrie, punct de preluare la Zărnești; punctul din Brașov urmează
+- 17 dec 2026: Iustin a prelungit termenul comenzilor până sâmbătă, 19 decembrie 2026 (înainte: 16 decembrie); livrări până luni, 21 decembrie. Mesajul de WhatsApp aferent: `/checkin/cozonaci-wa` (`worker/wa-mult.js`).
+- Date stabilite de Iustin: comenzi până pe 19 decembrie 2026 inclusiv; distribuire din 16 decembrie; 19 decembrie, punct de preluare la Zărnești; punctul din Brașov urmează
   să fie comunicat (când se află, se schimbă `o_b`, `i` și pasul 3 în `T`, plus `L.*.loc.brasov` și `pick_b` în `worker/cozonaci.js`, `worker/kb.js` și `llms.txt`).
 - Termenul e în trei locuri: `end` în JS-ul din `cozonaci.py` (cronometrul și închiderea formularului), `TERMEN` în `worker/cozonaci.js` (refuză comenzile după), textele din `T`.
 - `worker/cozonaci.js`, tabel propriu în D1, `cozonaci_comenzi` (se creează singur): `/api/cozonaci` salvează comanda și duce la `/cozonaci/comanda/<cod>`
