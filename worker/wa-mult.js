@@ -115,3 +115,86 @@ ${sel.map(card).join("") || '<div class="card mt"><p class="val" style="color:#f
 <a class="btn b-ghost mt" href="/checkin">Înapoi la panou</a>`;
   return H.html(H.shell("Mulțumiri pe WhatsApp", inner, `<script src="/assets/js/wa-invit.js?v=${JS_VERSION}"></script>`));
 }
+
+// Mesajul de cozonaci „Dar din Dar” (17 dec 2026), trimis pe WhatsApp de aceiași trei colegi, pe aceleași liste (wa_mult_cui).
+// Pagina /checkin/cozonaci-wa. Sunt scoși cei dezabonați și cei care au deja o comandă de cozonaci (după telefon sau e-mail).
+// Apăsarea se marchează separat, în `inscrieri.wa_coz_trimis` / `wa_coz_de`.
+const LINK_REEL = "https://www.facebook.com/share/r/1E6DGeEVef/";
+const tel9 = (t) => String(t || "").replace(/\D/g, "").slice(-9);
+
+// „Mai sunt 8 zile” era corect pe 17 decembrie; numărul se calculează după ziua trimiterii (ora României).
+function zilePanaLaCraciun(acum = new Date()) {
+  const azi = acum.toLocaleDateString("en-CA", { timeZone: "Europe/Bucharest" });
+  const n = Math.round((Date.parse("2026-12-25") - Date.parse(azi)) / 86400000);
+  return n === 1 ? "Mai este o zi" : `Mai sunt ${n} zile`;
+}
+
+// Textul, cu tot cu emoticon, este al lui Iustin (17 dec 2026); nu se rescrie. Se schimbă doar prenumele și semnătura.
+export function waCozMessage(row) {
+  const pr = String(row.wa_mult_prenume || "").trim();
+  return [
+    `${pr ? `${pr}, un cozonac` : "Un cozonac"}, două familii fericite. 🎄`,
+    `Al nostru îi bucură pe cei dragi ție și duce un dar unui copil care așteaptă sărbătorile:\n${LINK_REEL}`,
+    `${zilePanaLaCraciun()} până la Crăciun! Luni, 21 decembrie, închidem comenzile, ca să avem timp să pregătim toți cozonacii. Îți opresc unul?`,
+    `${row.wa_mult_cui}, JCI Brașov`,
+  ].join("\n\n");
+}
+
+async function ensureCozCols(env) {
+  for (const col of ["wa_coz_trimis TEXT", "wa_coz_de TEXT"]) {
+    try { await env.DB.prepare(`ALTER TABLE inscrieri ADD COLUMN ${col}`).run(); } catch (e) {}
+  }
+}
+
+export async function handleWaCoz(request, env, url, s, H) {
+  const p = url.pathname;
+  if (p === "/api/echipa/wa-coz-trimis") {
+    if (request.method !== "POST" || !H.sameOrigin(request)) return H.json({ error: "method" }, 405);
+    const b = await request.json().catch(() => ({}));
+    await ensureCozCols(env);
+    await env.DB.prepare("UPDATE inscrieri SET wa_coz_trimis=datetime('now'), wa_coz_de=? WHERE id=? AND eveniment=? AND wa_mult_cui IS NOT NULL")
+      .bind(String(s.who || "").slice(0, 40), Number(b.id) || 0, EVENT).run();
+    return H.json({ ok: true });
+  }
+  if (p !== "/checkin/cozonaci-wa" && p !== "/checkin/cozonaci-wa/") return null;
+  await ensureCozCols(env);
+  const r = await env.DB.prepare(
+    "SELECT id, nume, telefon, email, wa_mult_cui, wa_mult_prenume, wa_coz_trimis, wa_coz_de FROM inscrieri " +
+    "WHERE eveniment=? AND wa_mult_cui IS NOT NULL AND dezabonat IS NULL ORDER BY nume COLLATE NOCASE"
+  ).bind(EVENT).all();
+  let com = [];
+  try { com = (await env.DB.prepare("SELECT telefon, email FROM cozonaci_comenzi WHERE anulat_la IS NULL").all()).results || []; } catch (e) {}
+  const telCom = new Set(com.map((c) => tel9(c.telefon)).filter((t) => t.length === 9));
+  const mailCom = new Set(com.map((c) => String(c.email || "").trim().toLowerCase()).filter(Boolean));
+  const rows = (r.results || []).filter((x) => !telCom.has(tel9(x.telefon)) && !mailCom.has(String(x.email || "").trim().toLowerCase()));
+  const q = url.searchParams.get("cine");
+  const who = String(s.who || "").trim().toLowerCase();
+  const cine = CUI.includes(q) ? q : CUI.find((c) => who.startsWith(c.toLowerCase())) || "Iustin";
+  const esc = H.esc;
+  const grup = (c) => rows.filter((x) => x.wa_mult_cui === c);
+  const tab = (c) => {
+    const g = grup(c);
+    return `<a class="btn ${c === cine ? "b-blue" : "b-ghost"}" href="/checkin/cozonaci-wa?cine=${c}">${c} (${g.length}, rămase ${g.filter((x) => !x.wa_coz_trimis).length})</a>`;
+  };
+  const g = grup(cine);
+  const sel = [...g.filter((x) => !x.wa_coz_trimis), ...g.filter((x) => x.wa_coz_trimis)];
+  const net = g.filter((x) => !x.wa_coz_trimis).length;
+  const card = (x) => {
+    const nr = waNumber(x.telefon);
+    const msg = waCozMessage(x);
+    const btn = nr
+      ? `<div class="acts"><a class="btn ${x.wa_coz_trimis ? "b-ghost" : "b-green"}" data-wa="${x.id}" data-api="/api/echipa/wa-coz-trimis" href="https://wa.me/${nr}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${x.wa_coz_trimis ? "Retrimite pe WhatsApp" : "Trimite pe WhatsApp"}</a></div>`
+      : `<p class="muted mt">Număr de telefon lipsă sau incomplet.</p>`;
+    return `<div class="card mt" id="p${x.id}"><p class="val" style="color:#fff">${esc(x.nume)}</p>
+<p class="muted">${esc(x.telefon || "fără telefon")}</p>
+<p class="muted mt" style="white-space:pre-wrap">${esc(msg)}</p>
+<p class="muted mt" data-st="${x.id}">${x.wa_coz_trimis ? `Trimis pe WhatsApp: ${esc(oraRo(x.wa_coz_trimis))}${x.wa_coz_de ? ", de " + esc(x.wa_coz_de) : ""}` : ""}</p>${btn}</div>`;
+  };
+  const inner = `<p class="k">Panoul echipei</p><h1>Cozonaci pe WhatsApp</h1>
+<div class="card mt"><p class="lab">INSTRUCȚIUNI</p><p class="muted mt">Fiecare trimite doar lista lui. Mesajele se trimit pe rând, în serii de cel mult 10, cu pauză de câteva minute între serii, ca numărul să nu fie restricționat de WhatsApp. Cei care au comandat deja cozonaci nu apar în listă.</p></div>
+<div class="acts">${CUI.map(tab).join("")}</div>
+<div class="card mt"><p class="lab">LISTA LUI ${esc(cine.toUpperCase())}, NETRIMISE</p><p class="big">${net}<span style="font-size:18px;color:#B9BBD6"> din ${g.length}</span></p></div>
+${sel.map(card).join("") || '<div class="card mt"><p class="val" style="color:#fff">Nicio persoană în această listă.</p></div>'}
+<a class="btn b-ghost mt" href="/checkin">Înapoi la panou</a>`;
+  return H.html(H.shell("Cozonaci pe WhatsApp", inner, `<script src="/assets/js/wa-invit.js?v=${JS_VERSION}"></script>`));
+}
